@@ -35,12 +35,25 @@ for (const name of ["WEB_CONCURRENCY", "NODE_APP_INSTANCE", "PM2_INSTANCES"]) {
 }
 const trustedProxies = (process.env.TRUSTED_PROXIES || "").split(",").map(v => v.trim()).filter(Boolean);
 
+function timeoutMs(name: string, fallback: number, max: number): number {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || !Number.isInteger(value) || value <= 0 || value > max) {
+    throw new Error(`${name} phải là số nguyên mili-giây trong (0, ${max}].`);
+  }
+  return value;
+}
+
 export const env = {
   port: parseInt(process.env.PORT || "3000", 10),
   databaseUrl,
   trustedProxies,
   jwtSecret,
   recommenderUrl: (process.env.RECOMMENDER_URL || "http://localhost:8000").replace(/\/$/, ""),
+  recommenderTimeoutMs: timeoutMs("RECOMMENDER_TIMEOUT_MS", 15_000, 600_000),
+  recommenderChatTimeoutMs: timeoutMs("RECOMMENDER_CHAT_TIMEOUT_MS", 240_000, 600_000),
+  agentTimeoutMs: timeoutMs("AGENT_TIMEOUT_MS", 90_000, 600_000),
   adminPasscode,
   isProd,
   // Origin tuyệt đối để dựng link trong email (reset mật khẩu...). KHÔNG lấy Host header

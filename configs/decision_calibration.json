@@ -1,0 +1,27 @@
+{
+  "version": "poc-2026-12-06-t1.50-n15",
+  "model": "laya:multilingual",
+  "model_digest": "2840506e1f978aeb696a6f84af43ecc7fca95754cb63a67bafe6132532d384eb",
+  "question_version": "intent-vi-1-901e6c71ed9c",
+  "temperature": 1.5000000000000009,
+  "min_margin": 0.05,
+  "assist_labels": [
+    "definition",
+    "comparison",
+    "debug",
+    "howto"
+  ],
+  "thresholds": {
+    "definition": 0.99,
+    "comparison": 0.99,
+    "debug": 0.5,
+    "howto": 0.99
+  },
+  "fitted_on": {
+    "split": "calibration",
+    "n": 67,
+    "n_unresolved": 15,
+    "date": "2026-12-06T10:02:57+0700",
+    "note": "fit temperature on calibration; thresholds on calibration-unresolved; holdout chưa dùng"
+  }
+}

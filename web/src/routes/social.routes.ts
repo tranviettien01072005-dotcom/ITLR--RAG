@@ -1,13 +1,14 @@
 import { validateUploads } from "../middleware/uploads";
-import path from "node:path";
 import { Router, Request, Response, NextFunction } from "express";
 import multer from "multer";
-import { query } from "../db/pool";
+import { z } from "zod";
+import { query, withTransaction } from "../db/pool";
 import { requireAuth, signToken, setAuthCookie } from "../middleware/auth";
 import { friendStatus, areFriends } from "../services/social";
 import { fetchPosts } from "../services/posts";
 import { sendToUser, isOnline } from "../services/realtime";
 import { sendBufferWithRange } from "../services/http-range";
+import { IMAGE_EXTENSIONS, PDF_EXTENSIONS, uploadExtension, uploadName } from "../services/upload-files";
 import { UserCard, ProfileRow, DmRow, DmMediaRow, DmSharedPost, DmSharedCourse } from "../db/types";
 
 export const socialRouter = Router();
@@ -18,19 +19,17 @@ const avatarUpload = multer({
   fileFilter: (_req, file, cb) => cb(null, /^image\//.test(file.mimetype)),
 });
 
-const DM_DOC_EXT = new Set([".pdf"]);
-const DM_IMG_EXT = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp"]);
-const extOf = (name: string) => path.extname(name || "").toLowerCase();
-const utf8name = (name: string) => Buffer.from(name, "latin1").toString("utf8");
+const DM_PAGE_SIZE = 200;
+const DM_EXPORT_LIMIT = 10_000;
 
 const dmUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 20 * 1024 * 1024, files: 3, fields: 20, parts: 24 },
   fileFilter: (_req, file, cb) => {
-    const e = extOf(file.originalname);
-    if (file.fieldname === "image") cb(null, DM_IMG_EXT.has(e));
+    const e = uploadExtension(file.originalname);
+    if (file.fieldname === "image") cb(null, IMAGE_EXTENSIONS.has(e));
     else if (file.fieldname === "video") cb(null, /^video\//.test(file.mimetype));
-    else if (file.fieldname === "doc") cb(null, DM_DOC_EXT.has(e));
+    else if (file.fieldname === "doc") cb(null, PDF_EXTENSIONS.has(e));
     else cb(null, false);
   },
 });
@@ -82,9 +81,8 @@ socialRouter.get("/api/avatar/:id", requireAuth, async (req, res) => {
   if (!u || !u.avatar_data) return res.status(404).end();
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");
-  res.setHeader("Cache-Control", "private, no-store");
-  res.setHeader("Content-Type", u.avatar_mime || "image/jpeg");
   res.setHeader("Cache-Control", "private, max-age=120");
+  res.setHeader("Content-Type", u.avatar_mime || "image/jpeg");
   res.send(u.avatar_data);
 });
 
@@ -99,7 +97,7 @@ socialRouter.post("/account/profile", requireAuth, async (req, res) => {
   const name = String(req.body?.name || "").trim().slice(0, 80);
   if (name) {
     await query("UPDATE users SET name = $1 WHERE id = $2", [name, req.user!.id]);
-    setAuthCookie(res, signToken({ id: req.user!.id, email: req.user!.email, name, role: req.user!.role }));
+    setAuthCookie(res, signToken({ ...req.user!, name }));
   }
   res.redirect("/account");
 });
@@ -124,18 +122,27 @@ socialRouter.get("/u/:id", requireAuth, async (req, res) => {
 });
 
 socialRouter.post("/api/friends/request", requireAuth, async (req, res) => {
-  const to = parseInt(req.body?.to, 10);
+  const parsed = z.coerce.number().int().positive().max(2147483647).safeParse(req.body?.to);
+  if (!parsed.success) return res.status(400).json({ error: "Không hợp lệ." });
+  const to = parsed.data;
   const me = req.user!.id;
   if (Number.isNaN(to) || to === me) return res.status(400).json({ error: "Không hợp lệ." });
   const exists = await query("SELECT 1 FROM users WHERE id = $1", [to]);
   if (!exists.length) return res.status(404).json({ error: "Người dùng không tồn tại." });
-  const cur = await friendStatus(me, to);
-  if (cur !== "none") return res.status(409).json({ error: "Đã có quan hệ kết bạn.", status: cur });
   const intro = String(req.body?.intro || "").trim().slice(0, 300);
-  await query(
-    "INSERT INTO friendships (requester_id, addressee_id, status, intro) VALUES ($1,$2,'pending',$3) ON CONFLICT DO NOTHING",
-    [me, to, intro || null]
-  );
+  const result = await withTransaction(async q => {
+    // Both directions take the same pair lock before reading, so reciprocal requests
+    // cannot both observe an empty relationship in separate database snapshots.
+    await q("SELECT pg_advisory_xact_lock($1, $2)", [Math.min(me, to), Math.max(me, to)]);
+    const status = await friendStatus(me, to, q);
+    if (status !== "none") return { created: false, status };
+    const inserted = await q(
+      "INSERT INTO friendships (requester_id, addressee_id, status, intro) VALUES ($1,$2,'pending',$3) ON CONFLICT DO NOTHING RETURNING id",
+      [me, to, intro || null]
+    );
+    return { created: inserted.length > 0, status: "pending_out" };
+  });
+  if (!result.created) return res.status(409).json({ error: "Đã có quan hệ kết bạn.", status: result.status });
   res.json({ ok: true, status: "pending_out" });
   sendToUser(to, "friend_request", { from: me, name: req.user!.name, intro: intro || "" });
 });
@@ -200,18 +207,18 @@ socialRouter.get("/messages", requireAuth, async (req, res) => {
     active = ur[0] || null;
     if (active) {
       active.online = isOnline(active.id);
-      messages = await enrichMessages(
-        await query<DmRow>(
-          `SELECT ${DM_COLS} FROM direct_messages
-            WHERE (sender_id=$1 AND recipient_id=$2) OR (sender_id=$2 AND recipient_id=$1)
-            ORDER BY id`, [me, other]
-        )
+      const page = await query<DmRow>(
+        `SELECT ${DM_COLS} FROM direct_messages
+          WHERE (sender_id=$1 AND recipient_id=$2) OR (sender_id=$2 AND recipient_id=$1)
+          ORDER BY id DESC LIMIT ${DM_PAGE_SIZE}`, [me, other]
       );
+      messages = await enrichMessages(page.reverse());
       const read = await query<{ id: number }>(
         `UPDATE direct_messages SET read_at = now()
-          WHERE recipient_id = $1 AND sender_id = $2 AND read_at IS NULL RETURNING id`, [me, other]
+          WHERE recipient_id = $1 AND sender_id = $2 AND read_at IS NULL AND id = ANY($3::int[]) RETURNING id`,
+        [me, other, messages.map(m => m.id)]
       );
-      if (read.length) sendToUser(other, "dm_read", { by: me, at: new Date().toISOString() });
+      if (read.length) sendToUser(other, "dm_read", { by: me, ids: read.map(m => m.id), at: new Date().toISOString() });
     }
   }
   res.render("messages", { title: "Tin nhắn", friends, active, messages, me });
@@ -246,7 +253,7 @@ socialRouter.post(
       return res.status(400).json({ error: "Hãy nhập nội dung hoặc đính kèm ảnh/video/tài liệu." });
     }
 
-    const docOriginal = doc ? utf8name(doc.originalname) : null;
+    const docOriginal = doc ? uploadName(doc.originalname) : null;
     const rows = await query<DmRow>(
       `INSERT INTO direct_messages
          (sender_id, recipient_id, content, image_data, image_mime, video_data, video_mime,
@@ -272,17 +279,24 @@ socialRouter.post("/api/messages/:userId/typing", requireAuth, async (req, res) 
   sendToUser(other, "typing", { from: me, name: req.user!.name });
 });
 
+const readMessagesSchema = z.object({
+  ids: z.array(z.number().int().positive().max(2147483647)).min(1).max(DM_PAGE_SIZE),
+}).strict();
+
 socialRouter.post("/api/messages/:userId/read", requireAuth, async (req, res) => {
   const me = req.user!.id;
   const other = parseInt(req.params.userId, 10);
   if (Number.isNaN(other)) return res.status(400).json({ error: "Không hợp lệ." });
+  const parsed = readMessagesSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Cần danh sách tin nhắn đã hiển thị (tối đa 200)." });
   if (!(await areFriends(me, other))) return res.status(403).json({ error: "Chỉ với bạn bè." });
   const rows = await query<{ id: number }>(
     `UPDATE direct_messages SET read_at = now()
-      WHERE recipient_id = $1 AND sender_id = $2 AND read_at IS NULL RETURNING id`, [me, other]
+      WHERE recipient_id = $1 AND sender_id = $2 AND read_at IS NULL AND id = ANY($3::int[]) RETURNING id`,
+    [me, other, [...new Set(parsed.data.ids)]]
   );
   res.json({ ok: true, count: rows.length });
-  if (rows.length) sendToUser(other, "dm_read", { by: me, at: new Date().toISOString() });
+  if (rows.length) sendToUser(other, "dm_read", { by: me, ids: rows.map(row => row.id), at: new Date().toISOString() });
 });
 
 function htmlEscape(s: string): string {
@@ -299,14 +313,14 @@ socialRouter.get("/api/messages/:userId/export", requireAuth, async (req, res) =
 
   const [meRow] = await query<{ name: string }>("SELECT name FROM users WHERE id=$1", [me]);
   const [otherRow] = await query<{ name: string }>("SELECT name FROM users WHERE id=$1", [other]);
-  const msgs = await enrichMessages(
-    await query<DmRow>(
-      `SELECT ${DM_COLS} FROM direct_messages
-        WHERE (sender_id=$1 AND recipient_id=$2) OR (sender_id=$2 AND recipient_id=$1)
-        ORDER BY id`,
-      [me, other]
-    )
+  const page = await query<DmRow>(
+    `SELECT ${DM_COLS} FROM direct_messages
+      WHERE (sender_id=$1 AND recipient_id=$2) OR (sender_id=$2 AND recipient_id=$1)
+      ORDER BY id DESC LIMIT ${DM_EXPORT_LIMIT}`,
+    [me, other]
   );
+  const msgs = await enrichMessages(page.reverse());
+  const truncated = page.length === DM_EXPORT_LIMIT;
 
   const meName = htmlEscape(meRow?.name || "Tôi");
   const otherName = htmlEscape(otherRow?.name || "Bạn");
@@ -349,7 +363,7 @@ socialRouter.get("/api/messages/:userId/export", requireAuth, async (req, res) =
   footer{text-align:center;color:var(--muted);font-size:.8rem;margin-top:28px}
 </style></head>
 <body><div class="wrap">
-<header><h1>💬 Lịch sử trò chuyện</h1><p>${meName} &amp; ${otherName} · ${msgs.length} tin nhắn · Xuất lúc ${htmlEscape(exportedAt)}</p></header>
+<header><h1>💬 Lịch sử trò chuyện</h1><p>${meName} &amp; ${otherName} · ${msgs.length} tin nhắn · Xuất lúc ${htmlEscape(exportedAt)}</p>${truncated ? "<p>Chỉ xuất 10.000 tin nhắn gần nhất.</p>" : ""}</header>
 <div class="log">
 ${rows || '<p style="text-align:center;color:var(--muted)">Chưa có tin nhắn nào.</p>'}
 </div>
@@ -368,16 +382,28 @@ ${rows || '<p style="text-align:center;color:var(--muted)">Chưa có tin nhắn 
 socialRouter.get("/api/messages/:userId", requireAuth, async (req, res) => {
   const other = parseInt(req.params.userId, 10);
   const after = parseInt((req.query.after as string) || "0", 10) || 0;
+  const before = parseInt((req.query.before as string) || "0", 10) || 0;
   if (Number.isNaN(other)) return res.status(400).json({ error: "Không hợp lệ." });
   if (!(await areFriends(req.user!.id, other))) return res.status(403).json({ error: "Chỉ xem được với bạn bè." });
+  const page = before > 0
+    ? await query<DmRow>(
+        `SELECT ${DM_COLS} FROM direct_messages
+          WHERE ((sender_id=$1 AND recipient_id=$2) OR (sender_id=$2 AND recipient_id=$1)) AND id < $3
+          ORDER BY id DESC LIMIT ${DM_PAGE_SIZE + 1}`, [req.user!.id, other, before]
+      )
+    : await query<DmRow>(
+        `SELECT ${DM_COLS} FROM direct_messages
+          WHERE ((sender_id=$1 AND recipient_id=$2) OR (sender_id=$2 AND recipient_id=$1)) AND id > $3
+          ORDER BY id LIMIT ${DM_PAGE_SIZE + 1}`, [req.user!.id, other, after]
+      );
+  const hasMore = page.length > DM_PAGE_SIZE;
   const rows = await enrichMessages(
-    await query<DmRow>(
-      `SELECT ${DM_COLS} FROM direct_messages
-        WHERE ((sender_id=$1 AND recipient_id=$2) OR (sender_id=$2 AND recipient_id=$1)) AND id > $3
-        ORDER BY id`, [req.user!.id, other, after]
-    )
+    (hasMore ? page.slice(0, DM_PAGE_SIZE) : page).sort((a, b) => a.id - b.id)
   );
-  res.json({ messages: rows, me: req.user!.id });
+  res.json({ messages: rows, me: req.user!.id,
+             has_more: before > 0 ? false : hasMore,
+             has_older: before > 0 ? hasMore : undefined,
+             next_before: before > 0 && hasMore ? rows[0]?.id ?? null : null });
 });
 
 socialRouter.get("/api/messages/media/:id/:kind", requireAuth, async (req, res) => {

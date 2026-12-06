@@ -1,0 +1,29 @@
+--- date ---
+2026-12-06T10:07:45+07:00
+--- free ---
+               total        used        free      shared  buff/cache   available
+Mem:            14Gi        13Gi       248Mi       2.7Gi       4.2Gi       1.5Gi
+Swap:          4.0Gi       4.0Gi       128Ki
+--- tags ---
+{"models":[{"name":"laya:multilingual","model":"laya:multilingual","modified_at":"2026-12-06T02:55:11.891460098Z","size":683340362,"digest":"2840506e1f978aeb696a6f84af43ecc7fca95754cb63a67bafe6132532d384eb","details":{"parent_model":"","format":"onnx","family":"laya","families":["laya"],"parameter_size":"322M","quantization_level":"F16/F32"}}]}
+--- ps ---
+{"models":[{"name":"laya:multilingual","model":"laya:multilingual","size":683340362,"digest":"2840506e1f978aeb696a6f84af43ecc7fca95754cb63a67bafe6132532d384eb","details":{"parent_model":"","format":"onnx","family":"laya","families":["laya"],"parameter_size":"322M","quantization_level":"F32"},"expires_at":"2026-12-06T03:37:40.546158615Z","size_vram":0,"context_length":1024,"device":"cpu"}]}
+--- proc ---
+pid 291450
+VmHWM:	    3776 kB
+VmRSS:	    3772 kB
+VmSwap:	       0 kB
+Threads:	1
+utime_ticks 21 stime_ticks 3
+pid 291458
+VmHWM:	   15612 kB
+VmRSS:	   14656 kB
+VmSwap:	       0 kB
+Threads:	9
+utime_ticks 9 stime_ticks 4
+pid 291479
+VmHWM:	 2038636 kB
+VmRSS:	 2038636 kB
+VmSwap:	       0 kB
+Threads:	17
+utime_ticks 23185 stime_ticks 640

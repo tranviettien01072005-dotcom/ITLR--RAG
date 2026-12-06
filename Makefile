@@ -4,7 +4,7 @@ VENV := .venv
 PY := $(VENV)/bin/python
 PIP := $(VENV)/bin/pip
 
-.PHONY: venv install build serve test eval-quick eval-full load-models clean
+.PHONY: venv install build serve test lint eval-quick eval-full load-models clean
 
 venv:
 	python3 -m venv $(VENV)
@@ -28,6 +28,9 @@ serve:
 test:
 	$(PY) -m pytest -q
 
+lint:
+	$(PY) -m ruff check itlr scripts eval tests
+
 eval-quick:
 	$(PY) eval/run_all.py --quick
 
@@ -35,4 +38,6 @@ eval-full:
 	$(PY) eval/run_all.py
 
 clean:
-	rm -rf var/artifacts reports
+	# Runtime data, model weights and historical evidence are never build cleanup.
+	rm -rf build dist .pytest_cache .ruff_cache web/dist web/coverage
+	rm -f .coverage reports/pytest.xml

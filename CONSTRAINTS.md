@@ -1,14 +1,13 @@
 # Sàn chất lượng ITLR–RAG
 
 Đây là mức tối thiểu để bàn giao; **không hạ ngưỡng, không bỏ kiểm tra, không che lỗi** để
-đạt PASS. Quy trình làm việc: [AGENTS](AGENTS.md). Cách chạy: [TESTING](docs/TESTING.md).
+đạt PASS. Quy trình làm việc: [PROJECT_MEMORY](docs/PROJECT_MEMORY.md). Cách chạy: [TESTING](docs/TESTING.md).
 Metric và giới hạn: [EVALUATION](docs/EVALUATION.md). Bảo mật: [SECURITY](docs/SECURITY.md).
 
 ## 1. Kiểm thử và hồi quy
 
-Mốc hiện hành (local, Linux, commit `f14c428`, không thay đổi code runtime): **510 Python PASS/0 skip**, coverage
-statements **68,27%**; **166 Web PASS**, lines **52,41%**. Đây là số đo, không phải threshold
-CI enforce; so sánh cùng phạm vi đo sau thay đổi.
+Mốc kiểm chứng và phạm vi coverage nằm ở [PROJECT_MEMORY](docs/PROJECT_MEMORY.md).
+Coverage local là số đo, chưa phải ngưỡng CI.
 
 | Ràng buộc | Cách kiểm |
 |---|---|
@@ -81,8 +80,8 @@ faithfulness `null`; xem [certification](reports/FINAL_E2E_CERTIFICATION.md).
 | Search p95 | báo cáo latency lịch sử, không phải SLO runtime | ≤1,5s cho `/api/search` |
 | Chat template p95 | cùng nguồn | ≤2,0s |
 | Chat LLM p95 | **SLO 45s; FAIL trên CPU hiện tại** | đạt trên hardware mới + cold/warm |
-| Python coverage | 67,63% statements trên `itlr/` (gồm pipelines) | ≥60% trên `itlr/` không tính pipelines |
-| Web line coverage | 52,41% | chưa chốt floor |
+| Python coverage | 72% statements trên `itlr/` (gồm pipelines) | ≥60% trên `itlr/` không tính pipelines |
+| Web line coverage | 56,44% | chưa chốt floor |
 | Kích thước file | chatbot 991 dòng, recommender 884 dòng | file mới ~≤800 dòng |
 
 Đây là đề xuất, không phải ngưỡng đã đạt. Thay đổi sàn phải sửa tài liệu này, ghi lý do và

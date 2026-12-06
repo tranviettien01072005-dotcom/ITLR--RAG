@@ -18,6 +18,8 @@ declare global {
   namespace Express {
     interface Request {
       user?: AuthUser;
+      /** Verified JWT expiry, used to bound long-lived realtime connections. */
+      authExpiresAt?: number;
     }
   }
 }
@@ -46,12 +48,14 @@ export async function loadUser(req: Request, res: Response, next: NextFunction):
   const token = req.cookies?.[COOKIE];
   let userId: number | undefined;
   let tokenVersion = 0;
+  let expiresAt: number | undefined;
   if (token) {
     try {
       const payload = jwt.verify(token, env.jwtSecret) as AuthUser & { iat?: number; exp?: number; tv?: number };
       if (Number.isSafeInteger(payload.id) && payload.id > 0) {
         userId = payload.id;
         tokenVersion = Number.isSafeInteger(payload.tv) ? payload.tv! : 0;
+        if (Number.isFinite(payload.exp)) expiresAt = payload.exp! * 1000;
       }
     } catch {}
   }
@@ -61,7 +65,10 @@ export async function loadUser(req: Request, res: Response, next: NextFunction):
       [userId],
     );
     // A password change/reset bumps token_version, so previously issued JWTs stop working.
-    if (row && (row.token_version ?? 0) === tokenVersion) req.user = row;
+    if (row && (row.token_version ?? 0) === tokenVersion) {
+      req.user = row;
+      req.authExpiresAt = expiresAt;
+    }
   }
   res.locals.user = req.user || null;
   res.locals.path = req.path;
@@ -97,20 +104,6 @@ export function requireAdminAccess(req: Request, res: Response, next: NextFuncti
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {
   if (!req.user) {
     res.redirect("/login?next=" + encodeURIComponent(req.originalUrl));
-    return;
-  }
-  next();
-}
-
-export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
-  if (!req.user) {
-    res.redirect("/login");
-    return;
-  }
-  if (req.user.role !== "admin") {
-    res
-      .status(403)
-      .render("error", { title: "403", message: "Bạn không có quyền truy cập trang này." });
     return;
   }
   next();

@@ -1,20 +1,37 @@
 import { handleChat, handleChatStream } from "./chat.handlers";
 import { validateUploads } from "../middleware/uploads";
-import path from "node:path";
 import { Router, Request, Response, NextFunction } from "express";
 import multer from "multer";
 import { z } from "zod";
-import { query } from "../db/pool";
-import { recomputeLessonProgress, syncCourseEnrollments } from "../services/lesson-progress";
+import { query, withTransaction } from "../db/pool";
+import { recomputeLessonProgress, saveCourseProgress, syncCourseEnrollments, withCourseProgress } from "../services/lesson-progress";
 import { requireAuth } from "../middleware/auth";
 import { extractText, appendCatalogRow } from "../services/dataset";
 import { addClient, broadcast, sendToUser, isOnline } from "../services/realtime";
 import { acceptedFriendIds } from "../services/social";
 import { sendBufferWithRange } from "../services/http-range";
+import { IMAGE_EXTENSIONS, PDF_EXTENSIONS, uploadExtension, uploadName } from "../services/upload-files";
 
 export const apiRouter = Router();
 
 apiRouter.get("/realtime", requireAuth, async (req, res) => {
+  const uid = req.user!.id;
+  const expiresAt = req.authExpiresAt;
+  if (expiresAt === undefined || expiresAt <= Date.now()) return res.status(401).json({ error: "Phiên đã hết hạn." });
+  const wasOnline = isOnline(uid);
+  let remove: () => void = () => {};
+  try {
+    // Register while holding a user-row read lock. Password revocation/account deletion
+    // waits for this transaction, then closes the registered socket via revokeUser().
+    const valid = await withTransaction(async q => {
+      const [row] = await q<{ token_version: number }>("SELECT token_version FROM users WHERE id = $1 FOR SHARE", [uid]);
+      if (!row || row.token_version !== (req.user!.token_version ?? 0)) return false;
+      remove = addClient(uid, res, expiresAt);
+      return true;
+    });
+    if (!valid) return res.status(401).json({ error: "Phiên không còn hiệu lực." });
+    if (res.destroyed || res.writableEnded) { remove(); return; }
+  } catch (error) { remove(); throw error; }
   res.status(200).set({
     "Content-Type": "text/event-stream; charset=utf-8",
     "Cache-Control": "no-cache, no-transform",
@@ -25,11 +42,10 @@ apiRouter.get("/realtime", requireAuth, async (req, res) => {
   res.write("retry: 5000\n\n");
   res.write('event: ready\ndata: {"ok":true}\n\n');
 
-  const uid = req.user!.id;
-  const wasOnline = isOnline(uid);
-  const remove = addClient(uid, res);
-
-  const ping = setInterval(() => { try { res.write(": ping\n\n"); } catch {  } }, 25000);
+  const ping = setInterval(() => {
+    if (res.destroyed || res.writableEnded) { clearInterval(ping); return; }
+    try { res.write(": ping\n\n"); } catch { remove(); res.end(); }
+  }, 25000);
   res.once("close", async () => {
     clearInterval(ping);
     remove();
@@ -75,46 +91,39 @@ apiRouter.delete("/conversations/:id", requireAuth, async (req, res) => {
 });
 
 const saveSchema = z.object({
-  course_id: z.coerce.number().int(),
+  course_id: z.coerce.number().int().positive().max(2147483647),
   status: z.enum(["saved", "in_progress", "completed"]).optional(),
   progress: z.coerce.number().int().min(0).max(100).optional(),
-});
+}).refine(({ status, progress }) => progress === undefined || status === undefined ||
+  (status === "saved" ? progress === 0 : status === "completed" ? progress === 100 : progress > 0 && progress < 100));
 
 apiRouter.post("/save", requireAuth, async (req, res) => {
   const parsed = saveSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Dữ liệu không hợp lệ." });
-  const { course_id, status = "saved", progress = 0 } = parsed.data;
+  const { course_id, status, progress } = parsed.data;
 
   const exists = await query("SELECT 1 FROM courses WHERE item_id = $1", [course_id]);
   if (!exists.length) return res.status(404).json({ error: "Khóa học không tồn tại." });
 
-  const rows = await query<{ status: string; progress: number }>(
-    `INSERT INTO enrollments (user_id, course_id, status, progress, updated_at)
-       VALUES ($1, $2, $3, $4, now())
-     ON CONFLICT (user_id, course_id)
-       DO UPDATE SET status = EXCLUDED.status, progress = EXCLUDED.progress, updated_at = now()
-     RETURNING status, progress`,
-    [req.user!.id, course_id, status, progress]
-  );
-  res.json({ ok: true, enrollment: rows[0] });
+  const pct = progress ?? (status === "completed" ? 100 : status === "in_progress" ? 1 : 0);
+  const requested = status === undefined && progress === undefined ? {} : {
+    status: status ?? (pct === 0 ? "saved" : pct === 100 ? "completed" : "in_progress"), progress: pct,
+  };
+  const enrollment = await withCourseProgress(course_id, q => saveCourseProgress(req.user!.id, course_id, requested, q));
+  res.json({ ok: true, enrollment });
 });
 
 apiRouter.post("/unsave", requireAuth, async (req, res) => {
   const id = parseInt(req.body?.course_id, 10);
   if (Number.isNaN(id)) return res.status(400).json({ error: "Thiếu course_id." });
-  await query("DELETE FROM enrollments WHERE user_id = $1 AND course_id = $2", [req.user!.id, id]);
+  await withCourseProgress(id, q => q("DELETE FROM enrollments WHERE user_id = $1 AND course_id = $2", [req.user!.id, id]));
   res.json({ ok: true });
 });
-
-const ALLOWED = new Set([".pdf"]);
-const IMG_EXT = new Set([".jpg", ".jpeg", ".png", ".gif", ".webp"]);
-const extOf = (name: string) => path.extname(name || "").toLowerCase();
-const utf8name = (name: string) => Buffer.from(name, "latin1").toString("utf8");
 
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 20, parts: 22 },
-  fileFilter: (_req, file, cb) => cb(null, ALLOWED.has(extOf(file.originalname))),
+  fileFilter: (_req, file, cb) => cb(null, PDF_EXTENSIONS.has(uploadExtension(file.originalname))),
 });
 
 apiRouter.post("/courses/:id/attachments", requireAuth, upload.single("file"), validateUploads, async (req, res) => {
@@ -125,8 +134,8 @@ apiRouter.post("/courses/:id/attachments", requireAuth, upload.single("file"), v
   const exists = await query("SELECT 1 FROM courses WHERE item_id = $1", [courseId]);
   if (!exists.length) return res.status(404).json({ error: "Khóa học không tồn tại." });
 
-  const original = utf8name(req.file.originalname);
-  const text = await extractText(req.file.buffer, extOf(original));
+  const original = uploadName(req.file.originalname);
+  const text = await extractText(req.file.buffer, uploadExtension(original));
   const approved = req.user!.role === "admin";
   const rows = await query(
     `INSERT INTO attachments (course_id, user_id, filename, mime, size, data, extracted_text, approved)
@@ -200,10 +209,10 @@ const postUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 20 * 1024 * 1024, files: 3, fields: 20, parts: 24 },
   fileFilter: (_req, file, cb) => {
-    const e = extOf(file.originalname);
-    if (file.fieldname === "image") cb(null, IMG_EXT.has(e));
+    const e = uploadExtension(file.originalname);
+    if (file.fieldname === "image") cb(null, IMAGE_EXTENSIONS.has(e));
     else if (file.fieldname === "video") cb(null, /^video\//.test(file.mimetype));
-    else if (file.fieldname === "doc") cb(null, ALLOWED.has(e));
+    else if (file.fieldname === "doc") cb(null, PDF_EXTENSIONS.has(e));
     else cb(null, false);
   },
 });
@@ -220,8 +229,8 @@ apiRouter.post(
     const doc = files?.doc?.[0];
     if (!content && !image && !video && !doc) return res.status(400).json({ error: "Hãy nhập nội dung hoặc đính kèm ảnh/video/tài liệu." });
 
-    const docOriginal = doc ? utf8name(doc.originalname) : null;
-    const text = doc ? await extractText(doc.buffer, extOf(doc.originalname)) : "";
+    const docOriginal = doc ? uploadName(doc.originalname) : null;
+    const text = doc ? await extractText(doc.buffer, uploadExtension(doc.originalname)) : "";
     const rows = await query<{ id: number; created_at: string }>(
       `INSERT INTO posts (user_id, content, image_data, image_mime, video_data, video_mime, doc_data, doc_mime, doc_original)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id, created_at`,
@@ -256,7 +265,6 @@ apiRouter.get("/media/post/:id/image", requireAuth, async (req, res) => {
   if (!p || !p.image_data) return res.status(404).send("Not found");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");
-  res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Content-Type", p.image_mime || "application/octet-stream");
   res.setHeader("Cache-Control", "private, max-age=86400");
   res.send(p.image_data);
@@ -340,10 +348,14 @@ apiRouter.post("/courses/:id/lessons", requireAuth, async (req, res) => {
   const exists = await query("SELECT 1 FROM courses WHERE item_id = $1", [courseId]);
   if (!exists.length) return res.status(404).json({ error: "Khóa học không tồn tại." });
   const approved = req.user!.role === "admin";
-  const rows = await query<{ id: number }>(
-    "INSERT INTO lessons (course_id, title, youtube_id, added_by, approved) VALUES ($1,$2,$3,$4,$5) RETURNING id",
-    [courseId, title, ytId, req.user!.id, approved]
-  );
+  const rows = await withCourseProgress(courseId, async q => {
+    const inserted = await q<{ id: number }>(
+      "INSERT INTO lessons (course_id, title, youtube_id, added_by, approved) VALUES ($1,$2,$3,$4,$5) RETURNING id",
+      [courseId, title, ytId, req.user!.id, approved]
+    );
+    if (approved) await syncCourseEnrollments(courseId, q);
+    return inserted;
+  });
   if (!approved) return res.json({ ok: true, pending: true });
   res.json({ ok: true, lesson: { id: rows[0].id, title, youtube_id: ytId, done: false } });
 });
@@ -356,9 +368,15 @@ apiRouter.post("/lessons/:id/complete", requireAuth, async (req, res) => {
   );
   if (!rows.length || !rows[0].approved) return res.status(404).json({ error: "Bài học không tồn tại." });
   const undo = req.body?.undo === true || req.body?.undo === "true";
-  if (undo) await query("DELETE FROM lesson_progress WHERE user_id = $1 AND lesson_id = $2", [req.user!.id, id]);
-  else await query("INSERT INTO lesson_progress (user_id, lesson_id) VALUES ($1,$2) ON CONFLICT DO NOTHING", [req.user!.id, id]);
-  const p = await recomputeLessonProgress(req.user!.id, rows[0].course_id);
+  const p = await withCourseProgress(rows[0].course_id, async q => {
+    // Recheck after taking the course lock: approval/deletion may have changed while waiting.
+    const [lesson] = await q<{ approved: boolean }>("SELECT approved FROM lessons WHERE id = $1", [id]);
+    if (!lesson?.approved) return null;
+    if (undo) await q("DELETE FROM lesson_progress WHERE user_id = $1 AND lesson_id = $2", [req.user!.id, id]);
+    else await q("INSERT INTO lesson_progress (user_id, lesson_id) VALUES ($1,$2) ON CONFLICT DO NOTHING", [req.user!.id, id]);
+    return recomputeLessonProgress(req.user!.id, rows[0].course_id, q);
+  });
+  if (!p) return res.status(404).json({ error: "Bài học không tồn tại." });
   res.json({ ok: true, done: !undo, ...p });
 });
 
@@ -375,13 +393,24 @@ apiRouter.delete("/lessons/:id", requireAuth, async (req, res) => {
   // Nội dung đã duyệt là tài sản của khóa học: người đóng góp không thể rút nó khỏi người học.
   if (l.approved && req.user!.role !== "admin")
     return res.status(403).json({ error: "Bài học đã được duyệt; cần admin để xóa." });
-  await query("DELETE FROM lessons WHERE id = $1", [id]);
-  // Removing an approved lesson changes every learner's denominator, not only the deleter's.
-  await syncCourseEnrollments(l.course_id);
-  const [me] = await query<{ status: string; progress: number }>(
-    "SELECT status, progress FROM enrollments WHERE user_id = $1 AND course_id = $2",
-    [req.user!.id, l.course_id],
-  );
+  const result = await withCourseProgress(l.course_id, async q => {
+    // Recheck authorization under the same lock that protects an administrator's approval.
+    const [current] = await q<{ added_by: number | null; approved: boolean }>(
+      "SELECT added_by, approved FROM lessons WHERE id = $1", [id]);
+    if (!current) return { denied: 404, me: undefined };
+    if (req.user!.role !== "admin" && (current.added_by !== req.user!.id || current.approved))
+      return { denied: 403, me: undefined };
+    await q("DELETE FROM lessons WHERE id = $1", [id]);
+    // Removing an approved lesson changes every learner's denominator, not only the deleter's.
+    if (current.approved) await syncCourseEnrollments(l.course_id, q);
+    const [me] = await q<{ status: string; progress: number }>(
+      "SELECT status, progress FROM enrollments WHERE user_id = $1 AND course_id = $2",
+      [req.user!.id, l.course_id],
+    );
+    return { denied: 0, me };
+  });
+  if (result.denied) return res.status(result.denied).json({ error: "Bài học không tồn tại hoặc không có quyền xóa." });
+  const me = result.me;
   res.json({ ok: true, ...(me || {}) });
 });
 

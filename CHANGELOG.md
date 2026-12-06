@@ -1,5 +1,157 @@
 # ITLR–RAG | Intelligent IT Learning Platform — Changelog
 
+## 2026-12-06 — Cleanup và chuẩn hóa quy trình
+
+- Tách bước publish catalog khỏi luồng điều phối refresh. Đồng bộ runbook Docker, DataLake và lệnh audit dependency với đường chạy hiện tại.
+
+- Dùng chung xử lý tên và phần mở rộng upload. Giảm logic lặp trong agent, chat và scripts.
+- `make clean` chỉ dọn output build/test. Thêm kiểm tra hồi quy bảo vệ dữ liệu runtime.
+- Bổ sung Ruff vào CI, cập nhật mức tối thiểu của filelock và bỏ khai báo trực tiếp thừa.
+- Tổ chức lại README, kiến trúc và runbook. Thêm hướng dẫn đóng góp và quy ước cho agent.
+
+
+## 2026-12-06 — POC Laya decision routing (NO-GO cho assist)
+
+- Thêm seam optional `itlr/decision/` (mode `off|shadow|assist`) sau rule unresolved;
+  `off` là mặc định, không tạo client, baseline không đổi. `assist` chỉ đổi nhãn khi qua
+  allowlist + threshold/margin + slot gate; nhãn không thay slot.
+- Contract validate schema/nhãn/xác suất/truncation/model; client httpx có deadline,
+  một inference đồng thời, cache bounded, circuit 5 lỗi/30s, fallback baseline; metric
+  low-cardinality, không log raw query. Không thay retrieval/generation/rubric/quyền.
+- Pin upstream: Ollaya 0.18.0 (SHA256 tarball) + `laya:multilingual` digest
+  `2840506e…d384eb` (683.340.362 bytes), Apache-2.0; không dùng Vega/reader 0.8B–27B.
+- Dataset 173 case tiếng Việt (AI-drafted, chưa human-verify) + benchmark A/B/C/D,
+  fault injection, acceptance gate đóng băng trước holdout.
+- **Kết quả: NO-GO assist.** Holdout: assist = baseline (0 accepted); Laya standalone
+  Macro-F1 0,394 vs baseline 0,431; p95 580ms (4 threads) / 486ms (8 threads) > 350ms;
+  deadline 350ms → 5/7 timeout, circuit mở; timeout không dừng CPU sidecar. Giữ `off`.
+- Báo cáo: [LAYA_DECISION_POC_2026-12-06](reports/LAYA_DECISION_POC_2026-12-06.md);
+  hợp đồng: [DECISION_POC](docs/DECISION_POC.md); deploy mẫu: `deploy/laya-poc/`.
+
+## 2026-12-06 — Hành trình dự án có agent (MVP expense-api)
+
+- Thêm lớp agent có giới hạn ở Python (`itlr/agent/`): kế hoạch 5 mốc/10 nhiệm vụ cho
+  dự án API quản lý chi tiêu, rubric tất định bằng AST, coach theo nhiệm vụ qua
+  `llm_client` và ba route `/api/agent/{plan,evaluate,coach}` với rate limit/concurrency
+  riêng, timeout từng tool và lỗi có cấu trúc.
+- Bài nộp chỉ được phân tích tĩnh; hệ thống **không chạy code**. Kết quả ghi rõ
+  `execution: "not_run"`; tiêu chí thiếu bằng chứng là `unknown` và không thể đạt.
+  Prompt injection trong bài nộp bị nhận diện và xử lý như dữ liệu.
+- Web là nguồn sự thật: thêm bảng `learning_plans`, `plan_milestones`, `plan_tasks`,
+  `task_submissions`, `agent_runs`, `agent_run_steps`, `task_messages`; mọi chuyển trạng
+  thái nằm trong transaction + `FOR UPDATE`, có idempotency key và unique constraint.
+- Thêm trang `/journey` + `/api/journey/*`: nhập mục tiêu/thời gian, xem kế hoạch,
+  nộp bài, nhận phản hồi theo tiêu chí, hỏi coach, xem bằng chứng và hủy tác vụ.
+  Web từ chối kết quả `passed` nếu còn tiêu chí bắt buộc `fail`/`unknown` (phòng thủ
+  hai lớp, không tin lời agent).
+- E2E trên PostgreSQL cô lập `itlr_journey_test`: bài sai → `needs_revision`, bài đúng →
+  `passed`, request trùng không tạo bản ghi thứ hai, user B không đọc/nộp/hỏi được dữ
+  liệu của A, trạng thái sống sót sau restart Web.
+
+## 2026-12-06 — Cải thiện trợ lý học CNTT tiếng Việt
+
+- Chạy thật bộ 11 case tiếng Việt với Ollama local `qwen2.5:0.5b` trước/sau; trước có
+  9/11 case `insufficient_evidence`, sau 11/11 case đạt checker (không dùng cloud).
+- Definition/comparison/debug/howto/learning-path dùng handler KB/catalog đã kiểm chứng
+  thay vì để model 0.5B phá câu trả lời; thêm hỏi làm rõ khi câu ngắn mơ hồ và từ chối
+  prompt injection trước retrieval.
+- Evidence selection của LLM vẫn fail-closed: output sai không được promote thành câu trả
+  lời; template/extractive chỉ trích nguồn khi identifier xuất hiện đúng trong tiêu đề.
+- Retrieval chat dùng `candidate_k=8`, evidence selection `max_tokens=512`, giảm prepare
+  từ 37,4s xuống 8,1s trên CPU; mở rộng hành động `cài/sửa` sang `install/fix`.
+- Thêm `eval/quality_cases_vi.jsonl`, `eval/eval_quality_vi.py`,
+  `tests/test_chatbot_quality_vi.py`; báo cáo
+  [ASSISTANT_QUALITY](reports/ASSISTANT_QUALITY_2026-12-06.md).
+
+## 2026-12-05 — Khắc phục audit P1/P2/P3 (security, data, RAG, vận hành)
+
+- **Crawler:** mỗi redirect được kiểm tra lại; tắt redirect tự động; trần body 16 MiB
+  (robots 512 KiB); `Content-Length` vượt trần bị từ chối trước khi đọc; giới hạn chuỗi
+  redirect. Không còn buffer response không giới hạn.
+- **API FastAPI:** trần body tổng 512 KiB (413), `extra="forbid"`, semaphore in-flight
+  search/chat (429 + Retry-After), `/ready` tách khỏi `/live`, HSTS cho TLS, che secret
+  trong log, nạp engine ngoài event loop cho SSE.
+- **LLM:** deadline đơn điệu bao trọn retry + stream; chỉ retry lỗi transport/timeout/
+  429/5xx; cloud base URL bắt buộc HTTPS trừ localhost proxy.
+- **RAG:** search có `item_type` dùng chấm điểm exact thay ANN top-N — hết false negative
+  khi item hợp lệ nằm ngoài top 128.
+- **Web:** DM/export/polling/comment/chat có `LIMIT` + `has_more`; SSE ngắt client chậm;
+  pool PostgreSQL có timeout; upload kiểm tra kích thước JPEG; CSV chặn formula injection;
+  CSRF của avatar đi qua header, không còn trong URL; avatar/post image không ghi đè
+  `Cache-Control`; timeout recommender validate và mặc định 15s; dashboard song song hoá;
+  asset version ổn định theo release.
+- **DataLake:** PostgreSQL `scram-sha-256`, chỉ loopback; bỏ credential mặc định; service
+  bind `127.0.0.1`; bỏ Docker socket/root container; SQL comment tham số hoá; chatbot chỉ
+  cho SELECT một câu, giới hạn 200 dòng; MinIO/Spark dùng biến môi trường.
+- **Vận hành:** API image chạy UID 10001; Compose production bỏ `build:` (bắt buộc image
+  digest/tag bất biến), thêm CPU/memory limit; `pyproject.toml` bổ sung dependency
+  observability; `make clean` không xoá reports đã track; `npm audit` 0 lỗ hổng.
+
+## 2026-12-05 — Sửa lỗi tái lập môi trường và đồng bộ tài liệu
+
+- Chặn `opentelemetry-*` ở `<1.46` trong `requirements.txt`: bản 1.46 đổi
+  `get_logger(version, logger_provider)` thành keyword-only, còn `fastapi 0.165` vẫn gọi
+  positional nên mọi request API ném `TypeError`. Cài mới không pin trước đây làm 31 test
+  API/observability fail; sau khi pin và thêm regression test, full Python suite **551 PASS**.
+- `scripts/datalake_sync.py::import_resources --sync-web` kiểm tra thêm xung đột URL với
+  catalog Web (URL đã tồn tại dưới `item_id` khác) trước khi ghi SQLite/Web, đúng như
+  `docs/DATALAKE.md`; merge rows vào `ITEMS_CSV` để ID cộng đồng cấp tiếp sau ID lake và
+  fail nếu ID cộng đồng đã trùng; không truyền `ITLR_LAKE_*` sang Node. Thêm regression test.
+- `scripts/export_curated_snapshot.py` seed `item_map` từ snapshot hiện có trước khi cấp ID
+  mới (DB collect rỗng không còn cấp lại ID 1..N trùng legacy) và từ chối URL trùng sau
+  chuẩn hóa. `scripts/import_curated_snapshot.py` validate đủ trường bắt buộc, ID hợp lệ và
+  uniqueness nội bộ trước khi mở DB, tránh ghi dở dang.
+- Đồng bộ số liệu corpus hiện hành 263 trang (255 EN, 8 VI) trong README, `docs/RAG.md`,
+  `AGENTS.md`; nêu rõ index chỉ đổi sau rebuild/probe/reload.
+- Accessibility: `<main>` nhận `tabindex="-1"` cho skip link; `workspace.js` fallback
+  `MediaQueryList.addListener` cho Safari cũ; license rỗng hiển thị “xem tại nguồn”.
+
+## 2026-12-04 — Mở rộng corpus chính thức
+
+- Crawl allowlist cuối 272 URL có robots/rate-limit, kết quả 263 snapshot sau loại 9 bản
+  trùng hoàn toàn. Thêm 145 trang PostgreSQL/FastAPI/OWASP/Kubernetes/Docker, gồm 8 trang VI.
+- Giữ nguyên 118 snapshot và stable IDs cũ. Thêm exporter snapshot atomic, policy/hash/ID
+  validation. Duplicate mới được đánh quality='duplicate' để builder loại theo query hiện có.
+- Lưu bốn giấy phép chính thức và attribution. Trang course hiển thị license từ nguồn.
+- Publish/import qua lake đã cập nhật Web lên 269 item (263 nguồn thật + 6 demo), giữ 3
+  enrollment. Không tự build/activate index RAG hoặc gọi LLM trả phí.
+- [Kết quả và giới hạn](reports/corpus-expansion-2026-12-04/VERIFICATION.md).
+
+## 2026-12-04 — Data Lake hai chiều
+
+- Thêm bridge PostgreSQL → MinIO Parquet, manifest SHA256 và pointer cho snapshot hoàn tất.
+- Thêm publish/import snapshot tài nguyên curated qua MinIO, dùng lại validator ingestion
+  và transactional Web upsert. Giữ stable IDs, nguồn/license và enrollment; kiểm conflict trước ghi.
+- CLI import curated cũ giữ entrypoint và defaults, cho phép truyền file/collect DB để reuse.
+- MinIO native build từ source tag chính thức đã chạy thật. Round-trip 118 tài nguyên,
+  Web courses 6 → 124, enrollment giữ 3, retry không nhân đôi. Export lỗi giữ pointer cũ.
+- 74 Python test liên quan PASS; full Python/model/Spark/Dagster chưa chạy trong phiên này.
+  [Kiểm chứng](reports/datalake-2026-12-04/VERIFICATION.md).
+
+## 2026-12-04 — Đồng bộ giao diện workspace
+
+- Chuyển CSS, mobile navigation và sidebar thành thành phần chung. Đồng bộ theme qua
+  trang chủ/search/learning/chat/blog/friends/messages/account/profile/course và xác thực/quản trị.
+- Điều hướng đánh dấu trang hiện hành, giữ badge realtime và form logout có CSRF.
+  Menu mobile thay thanh điều hướng cũ. Các route và payload nghiệp vụ tiếp tục dùng hiện có.
+- CSS `[hidden]` giữ nút Dừng ẩn khi chat idle. Bỏ animation entrance trì hoãn form và
+  các khoảng trống tạm thời. Form đăng nhập được ưu tiên trước nội dung giới thiệu trên mobile.
+- Typecheck/lint/build, **175 Web test PASS** (thêm 9 test header/navigation), lines 52,41%.
+  Chrome thật kiểm tra 11 trang ở 320/390/1024/1440px, xác thực và bốn trang quản trị.
+  [Bằng chứng](reports/workspace-ui-2026-12-04/VERIFICATION.md).
+
+## 2026-12-04 — Dashboard workspace
+
+- Thiết kế lại `/dashboard` với sidebar xanh mực, typography Inter tự host, vùng tiếp tục
+  học và thư viện responsive. Thống kê tổng hợp từ enrollment đã có.
+- Giữ endpoint, authentication, CSRF và các thao tác lưu/xóa/chia sẻ hiện hành.
+- Hỗ trợ menu mobile, focus bàn phím và reduced motion. CSS được scope theo dashboard.
+- Web typecheck/lint/build và 166 test PASS, lines 52,41%. Chrome kiểm tra bảy viewport
+  320–1440px, lưu/xóa qua PostgreSQL thử nghiệm, empty/error và reduced motion.
+- Gợi ý thành công dùng HTTP fixture synthetic. Xem
+  [bằng chứng](reports/dashboard-redesign-2026-12-04/VERIFICATION.md).
+
+
 ## Review độc lập + regression test cho refactor chatbot — 2026-11-02
 
 - Thêm `tests/test_chatbot_prepare_pipeline.py` (23 test, deterministic, không LLM thật):
@@ -573,3 +725,17 @@ BM25 shim are present. No dependency downloads (--no-index --no-deps --no-build-
 
 - Isolate mutable provider usage counters in snapshots (regression FAIL to PASS); remove unused private pointer helper and redundant builder path conversion.
 - Update architecture/data-flow documentation and ADR-011 status; preserve historical audit evidence. [Validation](reports/RESTRUCTURING_CONTINUATION_2026-10-30.md).
+
+
+## 2026-12-06 — Decision client fault corrections
+
+- HTTP inference now sends a digest-pinned model reference and server queue deadline.
+  The synchronous boundary uses cancellable async HTTP on the calling thread; total
+  deadline includes admission wait, response body and parsing. Trickle responses are rejected.
+- Half-open circuit exits on contract/HTTP failures and busy/cache paths.
+- Benchmark `other` is a valid class, distinct from fallback/abstention; reports now
+  expose policy acceptance separately. Saved assist-only outputs were recomputed in
+  `reports/laya-decision-poc-2026-12-06/metrics_correction.json`; no inference rerun.
+- Regression evidence: three new client cases failed before changes; focused/full
+  verification recorded in current session. Existing model benchmark remains historical.
+  Assist remains NO-GO and default off; no production deployment or paid provider calls.

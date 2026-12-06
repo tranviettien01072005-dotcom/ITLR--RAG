@@ -3,7 +3,6 @@
 Không gọi mạng thật trong unit test — mỗi phần nền tảng được inject hàm fetch/sleep.
 """
 
-import urllib.robotparser
 
 import pytest
 
@@ -180,7 +179,6 @@ class TestFetcher:
         assert calls["n"] == 1  # không giật máy chủ
 
     def test_robots_denied_raises_before_http(self):
-        ctx = RobotsCtx(fetcher=lambda u, t: "", ttl=3600.0)
         class Deny:
             @staticmethod
             def allowed(url):
@@ -212,7 +210,7 @@ def test_redirect_target_is_checked_before_fetching_and_each_hop_is_throttled(mo
 
     original_client = httpx.Client
     monkeypatch.setattr(httpx, "Client", lambda **kwargs: original_client(
-        **kwargs, transport=httpx.MockTransport(respond)))
+        **{**kwargs, "transport": httpx.MockTransport(respond)}))
     fetcher = HttpFetcher(robots=Robots(), rate_limiter=Rate(), max_retries=0)
     with pytest.raises(HttpError):
         fetcher.fetch("https://allowed.test/start")
@@ -240,7 +238,7 @@ def test_each_retry_and_allowed_redirect_obeys_rate_limit(monkeypatch):
 
     original_client = httpx.Client
     monkeypatch.setattr(httpx, "Client", lambda **kwargs: original_client(
-        **kwargs, transport=httpx.MockTransport(respond)))
+        **{**kwargs, "transport": httpx.MockTransport(respond)}))
     monkeypatch.setattr("itlr.collect.http.time.sleep", lambda _: None)
     fetcher = HttpFetcher(rate_limiter=Rate(), max_retries=1, backoff_base=0)
     assert fetcher.fetch("https://allowed.test/start") == (200, b"ok")
@@ -261,10 +259,49 @@ def test_private_redirect_never_reaches_transport(monkeypatch, target):
         return httpx.Response(200, content=b'private')
     original = httpx.Client
     monkeypatch.setattr(httpx, 'Client', lambda **kw: original(
-        **kw, transport=httpx.MockTransport(respond)))
+        **{**kw, "transport": httpx.MockTransport(respond)}))
     with pytest.raises(HttpError):
         HttpFetcher(max_retries=0).fetch('https://93.184.216.34/start')
     assert visited == ['https://93.184.216.34/start']
+
+
+def test_oversized_response_is_rejected_before_being_returned(monkeypatch):
+    import httpx
+
+    def respond(_request):
+        return httpx.Response(200, content=b"x" * 4096)
+
+    original = httpx.Client
+    monkeypatch.setattr(httpx, "Client", lambda **kw: original(
+        **{**kw, "transport": httpx.MockTransport(respond)}))
+    with pytest.raises(HttpError):
+        HttpFetcher(max_retries=0, max_bytes=1024).fetch("https://93.184.216.34/big")
+
+
+def test_declared_content_length_over_cap_is_rejected(monkeypatch):
+    import httpx
+
+    def respond(_request):
+        return httpx.Response(200, headers={"Content-Length": "4096"}, content=b"x")
+
+    original = httpx.Client
+    monkeypatch.setattr(httpx, "Client", lambda **kw: original(
+        **{**kw, "transport": httpx.MockTransport(respond)}))
+    with pytest.raises(HttpError):
+        HttpFetcher(max_retries=0, max_bytes=1024).fetch("https://93.184.216.34/big")
+
+
+def test_redirect_chain_is_bounded(monkeypatch):
+    import httpx
+
+    def respond(request):
+        return httpx.Response(302, headers={"Location": str(request.url) + "/next"})
+
+    original = httpx.Client
+    monkeypatch.setattr(httpx, "Client", lambda **kw: original(
+        **{**kw, "transport": httpx.MockTransport(respond)}))
+    with pytest.raises(HttpError):
+        HttpFetcher(max_retries=0, max_redirects=2).fetch("https://93.184.216.34/0")
 
 
 def test_robots_private_target_rejected_before_open(monkeypatch):
@@ -302,18 +339,17 @@ def test_private_dns_rejected(monkeypatch):
 
 
 def test_robots_redirect_guard_rejects_private_target(monkeypatch):
-    import urllib.request
-    def build_opener(handler):
-        # Exercise the redirect handler before it can open the redirected request.
-        class Opener:
-            def open(self, request, timeout):
-                handler.redirect_request(request, None, 302, 'redirect', {},
-                                         'https://127.0.0.1/robots.txt')
-                pytest.fail('Private robots redirect was not rejected')
-        return Opener()
-    monkeypatch.setattr(urllib.request, 'build_opener', build_opener)
+    import httpx
+    seen = []
+    def respond(request):
+        seen.append(str(request.url))
+        return httpx.Response(302, headers={'Location': 'https://127.0.0.1/robots.txt'})
+    original = httpx.Client
+    monkeypatch.setattr(httpx, 'Client', lambda **kw: original(
+        **{**kw, 'transport': httpx.MockTransport(respond)}))
     with pytest.raises(HttpError):
         RobotsCtx._default_fetch('https://93.184.216.34/robots.txt', 1)
+    assert seen == ['https://93.184.216.34/robots.txt']
 
 
 @pytest.mark.parametrize('url', ['http://224.0.0.1/', 'http://[ff02::1]/'])
@@ -321,3 +357,41 @@ def test_multicast_target_rejected(url):
     from itlr.collect.http import _validate_public_url
     with pytest.raises(HttpError):
         _validate_public_url(url)
+
+
+def test_dns_rebinding_is_rejected_at_transport_boundary(monkeypatch):
+    import socket
+    import httpx
+    calls, connections = [], []
+
+    def resolve(host, port, **kwargs):
+        calls.append(host)
+        address = '93.184.216.34' if len(calls) == 1 else '127.0.0.1'
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, '', (address, port))]
+
+    def connect(transport, request):
+        connections.append(str(request.url))
+        return httpx.Response(200, content=b'private data')
+
+    monkeypatch.setattr(socket, 'getaddrinfo', resolve)
+    monkeypatch.setattr(httpx.HTTPTransport, 'handle_request', connect)
+    with pytest.raises(HttpError):
+        HttpFetcher(max_retries=0).fetch('https://rebind.example/secret')
+    assert connections == []
+
+
+@pytest.mark.parametrize('url,host', [('https://public.example:8443/doc', 'public.example:8443'),
+                                   ('http://public.example/doc', 'public.example')])
+def test_transport_pins_ip_and_preserves_host_and_tls_name(monkeypatch, url, host):
+    import httpx
+    captured = []
+
+    def connect(transport, request):
+        captured.append(request)
+        return httpx.Response(200, content=b'public body')
+
+    monkeypatch.setattr(httpx.HTTPTransport, 'handle_request', connect)
+    assert HttpFetcher(max_retries=0).fetch(url) == (200, b'public body')
+    assert captured[0].url.host == '93.184.216.34'
+    assert captured[0].headers['host'] == host
+    assert captured[0].extensions['sni_hostname'] == 'public.example'

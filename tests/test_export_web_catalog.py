@@ -63,3 +63,14 @@ def test_refresh_drops_stale_crawl_rows_but_never_community_rows(tmp_path):
     export_web_catalog.export(source=source, dest=dest, snapshot=tmp_path / 's.jsonl', refresh=True)
     ids = {int(r['item_id']) for r in csv.DictReader(dest.open(newline=''))}
     assert ids == {5002, 9000}
+
+
+def test_refresh_rejects_community_id_collision_without_changing_outputs(tmp_path):
+    source, dest, snapshot = (tmp_path / name for name in ('source.csv', 'web.csv', 's.jsonl'))
+    _write(source, [_row(2, 'Incoming crawl')])
+    _write(dest, [_row(2, 'Community upload', origin='')])
+    before = dest.read_bytes()
+    with pytest.raises(ValueError, match='Community catalog IDs collide'):
+        export_web_catalog.export(source=source, dest=dest, snapshot=snapshot, refresh=True)
+    assert dest.read_bytes() == before
+    assert not snapshot.exists()

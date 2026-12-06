@@ -5,7 +5,12 @@ import logging
 logger = logging.getLogger("itlr.chatbot")
 
 
-def try_llm_response(system_prompt, user_message, history=None, *, output_schema=None):
+def _provider_options(output_schema, max_tokens):
+    return {key: value for key, value in (
+        ("output_schema", output_schema), ("max_tokens", max_tokens)) if value is not None}
+
+
+def try_llm_response(system_prompt, user_message, history=None, *, output_schema=None, max_tokens=None):
     """Sinh câu trả lời bằng LLM QUA llm_client (DeepSeek → OpenAI → Ollama).
 
     Hợp đồng giữ nguyên: trả str khi thành công, None khi lỗi/không cấu hình -> caller
@@ -15,7 +20,7 @@ def try_llm_response(system_prompt, user_message, history=None, *, output_schema
 
     messages = _messages(system_prompt, user_message, history)
     try:
-        return llm_client.chat(messages, **({"output_schema": output_schema} if output_schema is not None else {})).text
+        return llm_client.chat(messages, **_provider_options(output_schema, max_tokens)).text
     except llm_client.LLMError as exc:
         logger.warning("try_llm_response: LLM lỗi -> fallback template (%s)", exc)
         return None
@@ -30,7 +35,7 @@ def _history_msgs(history):
     return out
 
 
-def try_llm_response_stream(system_prompt, user_message, history=None, *, strict=False, output_schema=None):
+def try_llm_response_stream(system_prompt, user_message, history=None, *, strict=False, output_schema=None, max_tokens=None):
     """Bản streaming của try_llm_response QUA llm_client (DeepSeek → OpenAI → Ollama).
 
     Text đã yield là provisional. strict=True truyền LLMError cho caller để final
@@ -39,7 +44,7 @@ def try_llm_response_stream(system_prompt, user_message, history=None, *, strict
 
     messages = _messages(system_prompt, user_message, history)
     try:
-        yield from llm_client.stream(messages, **({"output_schema": output_schema} if output_schema is not None else {}))
+        yield from llm_client.stream(messages, **_provider_options(output_schema, max_tokens))
     except llm_client.LLMError as exc:
         if strict:
             raise
@@ -52,10 +57,10 @@ def _messages(system_prompt, user_message, history):
             {"role": "user", "content": user_message}]
 
 
-async def try_llm_response_astream(system_prompt, user_message, history=None, *, output_schema=None):
+async def try_llm_response_astream(system_prompt, user_message, history=None, *, output_schema=None, max_tokens=None):
     from contextlib import aclosing
     from itlr.chatbot import llm_client
-    options = {"output_schema": output_schema} if output_schema is not None else {}
+    options = _provider_options(output_schema, max_tokens)
     async with aclosing(llm_client.astream(_messages(system_prompt, user_message, history), **options)) as response:
         async for chunk in response:
             yield chunk

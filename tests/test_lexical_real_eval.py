@@ -19,7 +19,10 @@ def test_lexical_real_eval_runs_without_models(tmp_path):
     assert run.returncode == 0, run.stderr[-800:]
     report = json.loads(out.read_text(encoding="utf-8"))
     assert report["queries"] == 8
-    assert report["corpus_items"] == 118
+    snapshot_count = len((ROOT / "data/curated_resources.jsonl").read_text().splitlines())
+    assert report["corpus_items"] == snapshot_count
+    assert snapshot_count >= 118
+    assert f"{snapshot_count} checked-in items" in report["provenance"]
     assert report["measured_requests"] == 160
     assert 0.0 <= report["recall_at_5"] <= 1.0
     assert report["faithfulness"] is None

@@ -28,7 +28,7 @@ disabled until benchmark evidence supports enabling it. No paid API calls or pub
 
 The originating session authorized a commit named `itrl v2` and a non-force push, excluding
 model binaries and secrets. That historical authorization does not grant permission in a new
-session; follow the current request and [AGENTS](../../../AGENTS.md).
+session; follow the current request and [CONSTRAINTS](../../../CONSTRAINTS.md).
 
 ## Acceptance evidence
 

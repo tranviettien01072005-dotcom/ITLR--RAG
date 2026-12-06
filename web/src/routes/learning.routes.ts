@@ -2,6 +2,7 @@ import { Router } from "express";
 import { query } from "../db/pool";
 import { requireAuth } from "../middleware/auth";
 import { assess, buildRoadmap, diagnosticSchema, LearningResource, progressSchema, publicQuiz, tracks, Track, trackSchema } from "../services/learning";
+import { saveCourseProgress, withCourseProgress } from "../services/lesson-progress";
 
 export const learningRouter = Router();
 type Profile = { track: Track; goal: string; score: number; level: string; updated_at: string };
@@ -44,9 +45,6 @@ learningRouter.post("/api/learning/progress", requireAuth, async (req, res) => {
   if (!profile) return res.status(409).json({ error: "Hãy hoàn thành đánh giá đầu vào trước." });
   const allowed = buildRoadmap(profile.track, profile.level, await resources(req.user!.id)).some(s => s.resources.some(r => r.item_id === course_id));
   if (!allowed) return res.status(404).json({ error: "Tài nguyên không thuộc lộ trình hiện tại." });
-  const [enrollment] = await query(
-    `INSERT INTO enrollments (user_id, course_id, status, progress) VALUES ($1,$2,$3,$4)
-     ON CONFLICT (user_id, course_id) DO UPDATE SET status = EXCLUDED.status, progress = EXCLUDED.progress, updated_at = now()
-     RETURNING status, progress`, [req.user!.id, course_id, status, progress]);
+  const enrollment = await withCourseProgress(course_id, q => saveCourseProgress(req.user!.id, course_id, { status, progress }, q));
   res.json({ ok: true, enrollment });
 });

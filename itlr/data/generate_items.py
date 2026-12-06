@@ -543,10 +543,12 @@ def main():
         "topics", "instructor", "platform", "link",
     ]
     os.makedirs(config.DATA_DIR, exist_ok=True)
-    with open(config.ITEMS_CSV, "w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=fieldnames)
-        writer.writeheader()
-        writer.writerows(items)
+    from itlr.catalog_lock import catalog_lock
+    with catalog_lock(config.ITEMS_CSV):
+        with open(config.ITEMS_CSV, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(items)
 
     courses = sum(1 for i in items if i["type"] == "Khóa học")
     docs = sum(1 for i in items if i["type"] == "Tài liệu")

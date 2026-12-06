@@ -1,0 +1,35 @@
+decision backend transport — fallback baseline
+decision backend transport — fallback baseline
+decision backend transport — fallback baseline
+decision backend transport — fallback baseline
+decision backend transport — fallback baseline
+decision backend transport — fallback baseline
+call 0: result=False state=closed wall=2.7ms
+call 1: result=False state=closed wall=0.6ms
+call 2: result=False state=closed wall=0.4ms
+call 3: result=False state=closed wall=0.4ms
+call 4: result=False state=open wall=0.4ms
+call 5: result=False state=open wall=0.0ms
+call 6: result=False state=open wall=0.0ms
+after cooldown allow= open
+half-open probe result= False state= open
+--- metrics ---
+itlr_decision_requests_total{mode="shadow",outcome="transport"} 6.0
+itlr_decision_requests_total{mode="shadow",outcome="circuit_open"} 2.0
+itlr_decision_requests_created{mode="shadow",outcome="transport"} 1.7965265789075007e+09
+itlr_decision_requests_created{mode="shadow",outcome="circuit_open"} 1.7965265789097457e+09
+itlr_decision_duration_seconds_bucket{cache="miss",le="0.01",mode="shadow"} 6.0
+itlr_decision_duration_seconds_bucket{cache="miss",le="0.025",mode="shadow"} 6.0
+itlr_decision_duration_seconds_bucket{cache="miss",le="0.05",mode="shadow"} 6.0
+itlr_decision_duration_seconds_bucket{cache="miss",le="0.1",mode="shadow"} 6.0
+itlr_decision_duration_seconds_bucket{cache="miss",le="0.2",mode="shadow"} 6.0
+itlr_decision_duration_seconds_bucket{cache="miss",le="0.35",mode="shadow"} 6.0
+itlr_decision_duration_seconds_bucket{cache="miss",le="0.5",mode="shadow"} 6.0
+itlr_decision_duration_seconds_bucket{cache="miss",le="1.0",mode="shadow"} 6.0
+itlr_decision_duration_seconds_bucket{cache="miss",le="2.0",mode="shadow"} 6.0
+itlr_decision_duration_seconds_bucket{cache="miss",le="5.0",mode="shadow"} 6.0
+itlr_decision_duration_seconds_bucket{cache="miss",le="+Inf",mode="shadow"} 6.0
+itlr_decision_duration_seconds_count{cache="miss",mode="shadow"} 6.0
+itlr_decision_duration_seconds_sum{cache="miss",mode="shadow"} 0.004493412969168276
+itlr_decision_duration_seconds_created{cache="miss",mode="shadow"} 1.7965265789075334e+09
+itlr_decision_circuit_open 1.0

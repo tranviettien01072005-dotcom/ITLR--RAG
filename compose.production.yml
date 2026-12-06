@@ -31,19 +31,24 @@ services:
 
   api:
     image: ${API_IMAGE:?Set an immutable API_IMAGE release tag}
-    build: .
     restart: unless-stopped
     init: true
     env_file: ./deploy/api.env
     environment:
       WEB_CONCURRENCY: "1"
       ITLR_REQUIRE_ARTIFACT_MANIFEST: "1"
+      ITLR_TRUSTED_PROXIES: "172.30.0.0/24"
     volumes: ["./var:/app/var"]
+    user: "10001:10001"
     stop_grace_period: 45s
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 8G
 
   web:
     image: ${WEB_IMAGE:?Set an immutable WEB_IMAGE release tag}
-    build: ./web
     restart: unless-stopped
     init: true
     env_file: ./deploy/web.env
@@ -56,6 +61,11 @@ services:
       ITEMS_CSV: /app/var/data/web_items.csv
     volumes: ["./var/data:/app/var/data"]
     stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 1G
     depends_on:
       postgres:
         condition: service_healthy

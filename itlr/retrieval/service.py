@@ -22,13 +22,13 @@ class RetrievalService:
                                  top_k=1, candidate_k=1)
         return hits[0]['dense_score'] if hits else 0.
 
-    def search(self, query, *, top_k=8, item_type=None, min_relevance=0., use_reranker=True,
-               unique_items=False, vector=None):
+    def search(self, query, *, top_k=8, candidate_k=32, item_type=None, min_relevance=0.,
+               use_reranker=True, unique_items=False, vector=None):
         if not query.strip():
             return []
         allowed = {iid for iid,r in self.items.items() if not item_type or r['type']==item_type}
         hits = self.index.search(query, vector if vector is not None else self.vector(query),
-                                 top_k=top_k, allowed_item_ids=allowed,
+                                 top_k=top_k, candidate_k=candidate_k, allowed_item_ids=allowed,
                                  min_relevance=min_relevance, unique_items=unique_items,
                                  reranker=self.reranker if use_reranker else None)
         return [{**h,'item':self.items[int(h['item_id'])]} for h in hits]

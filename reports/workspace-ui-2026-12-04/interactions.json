@@ -1,0 +1,82 @@
+[
+  [
+    "login form visible",
+    true
+  ],
+  [
+    "search query",
+    "Python"
+  ],
+  [
+    "stop hidden while idle",
+    true
+  ],
+  [
+    "post form visible",
+    true
+  ],
+  [
+    "course detail visible",
+    true
+  ],
+  [
+    "password toggle",
+    "text"
+  ],
+  [
+    "mobile learning navigation",
+    "/learning"
+  ],
+  [
+    "reduced motion",
+    "none"
+  ],
+  [
+    "/admin",
+    1440,
+    200,
+    false
+  ],
+  [
+    "/admin",
+    390,
+    200,
+    false
+  ],
+  [
+    "/admin/courses",
+    1440,
+    200,
+    false
+  ],
+  [
+    "/admin/courses",
+    390,
+    200,
+    false
+  ],
+  [
+    "/admin/docs",
+    1440,
+    200,
+    false
+  ],
+  [
+    "/admin/docs",
+    390,
+    200,
+    false
+  ],
+  [
+    "/admin/pending",
+    1440,
+    200,
+    false
+  ],
+  [
+    "/admin/pending",
+    390,
+    200,
+    false
+  ]
+]

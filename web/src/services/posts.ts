@@ -47,9 +47,12 @@ export async function fetchPosts(
 
   const ids = posts.map((p) => p.id);
   const comments = await query<CommentRow>(
-    `SELECT c.id, c.post_id, c.content, c.created_at, u.name AS author
-       FROM post_comments c JOIN users u ON u.id = c.user_id
-      WHERE c.post_id = ANY($1::int[]) ORDER BY c.id`,
+    `SELECT id, post_id, content, created_at, author FROM (
+       SELECT c.id, c.post_id, c.content, c.created_at, u.name AS author,
+              row_number() OVER (PARTITION BY c.post_id ORDER BY c.id DESC) AS rn
+         FROM post_comments c JOIN users u ON u.id = c.user_id
+        WHERE c.post_id = ANY($1::int[])
+     ) recent WHERE rn <= 20 ORDER BY id`,
     [ids],
   );
   const byPost: Record<number, CommentRow[]> = {};

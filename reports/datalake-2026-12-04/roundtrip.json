@@ -1,0 +1,16 @@
+{
+  "before": {
+    "courses": 6,
+    "enrollments": 3,
+    "lessons": 0,
+    "lesson_progress": 0
+  },
+  "after": {
+    "courses": 124,
+    "enrollments": 3,
+    "lessons": 0,
+    "lesson_progress": 0
+  },
+  "imported_resources": 118,
+  "enrollments": 3
+}

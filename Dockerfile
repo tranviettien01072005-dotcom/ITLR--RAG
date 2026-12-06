@@ -36,14 +36,18 @@ COPY pytest.ini ./
 RUN python -c "import itlr.api.server" \
     && python -c "import itlr.collect.runner; import itlr.indexv2; import itlr.versioning"
 
-# Dữ liệu runtime (artifacts + SQLite crawl.db + HF cache) sống ngoài image
-RUN mkdir -p /app/var/artifacts /app/var/data/collect /app/var/hf
+# Dữ liệu runtime (artifacts + SQLite crawl.db + HF cache) sống ngoài image.
+# Chạy non-root: volume ./var trên host phải thuộc UID 10001 (xem deploy/DEPLOY.md).
+RUN mkdir -p /app/var/artifacts /app/var/data/collect /app/var/hf \
+    && useradd --uid 10001 --create-home --shell /usr/sbin/nologin itlr \
+    && chown -R itlr:itlr /app
+USER itlr
 
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=300s --retries=3 \
   CMD python -c "import sys,urllib.request; \
-r=urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=8); \
+r=urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=8); \
 sys.exit(0 if r.status==200 else 1)" || exit 1
 
 CMD ["uvicorn", "itlr.api.server:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-proxy-headers"]

@@ -39,7 +39,7 @@ class TestVersions:
 
     def test_activation_requires_marker_file(self, vroot):
         """Phiên bản không có MANIFEST 'activated ok' → CHƯA được phép kích hoạt."""
-        d = versioning.create_version_dir(vroot, "v_bad")
+        versioning.create_version_dir(vroot, "v_bad")
         with pytest.raises(versioning.VersionError):
             versioning.activate(vroot, "v_bad")
 

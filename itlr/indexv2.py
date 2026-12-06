@@ -143,6 +143,10 @@ def engine_probe(artifacts: str | Path, timeout=600) -> dict:
         "print('ENGINE_PROBE_OK', len(res['results']))\n"
     )
     env = {**os.environ, "ITLR_ARTIFACTS_DIR": str(Path(artifacts).resolve())}
+    # Reuse the build cache; without this the probe re-downloads the embedding and
+    # reranker models into ~/.cache/huggingface after build_embeddings_v2 already
+    # populated var/hf (observed as a multi-minute duplicate download).
+    env.setdefault("HF_HOME", str(config.ROOT / "var" / "hf"))
     try:
         r = subprocess.run([sys.executable, "-c", script], capture_output=True,
                            text=True, timeout=timeout, env=env, cwd=config.ROOT)

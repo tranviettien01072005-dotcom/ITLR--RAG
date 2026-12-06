@@ -17,6 +17,7 @@ import {
   hashResetToken,
   isValidResetTokenFormat,
 } from "../services/password";import { isMailConfigured, sendResetLink } from "../services/mailer";
+import { revokeUser } from "../services/realtime";
 import { env } from "../config/env";
 import { authLimiter } from "../middleware/security";
 
@@ -127,6 +128,7 @@ authRouter.post("/logout", (_req, res) => {
 // Thu hồi mọi JWT của tài khoản (mọi thiết bị) bằng cách tăng token_version.
 authRouter.post("/account/logout-all", requireAuth, async (req, res) => {
   await query("UPDATE users SET token_version = token_version + 1 WHERE id = $1", [req.user!.id]);
+  revokeUser(req.user!.id);
   clearAuthCookie(res);
   res.redirect("/login");
 });
@@ -291,6 +293,7 @@ authRouter.post("/reset/:token", authLimiter, async (req, res) => {
   });
   // Token đã bị người khác dùng trong lúc ta validate (race) -> chặn.
   if (!changed) return badLink();
+  revokeUser(userId);
   clearAuthCookie(res);
   res.redirect("/login");
 });
@@ -343,6 +346,8 @@ authRouter.post("/account/password", requireAuth, async (req, res) => {
     "UPDATE users SET password_hash = $1, token_version = token_version + 1 WHERE id = $2 RETURNING token_version",
     [hash, req.user!.id],
   );
+  // Close live SSE sockets too; the JWT alone does not terminate an open stream.
+  revokeUser(req.user!.id);
   // Keep this browser signed in while every other session's JWT becomes stale.
   setAuthCookie(res, signToken({ ...req.user!, token_version: updated?.token_version ?? 0 }));
   view({ ok: true });

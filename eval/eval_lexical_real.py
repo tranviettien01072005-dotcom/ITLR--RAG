@@ -1,6 +1,6 @@
 """Real-snapshot lexical retrieval benchmark; hand-authored single-annotator qrels.
 
-Scope: 118 checked-in curated resources, 8 queries, BM25/TF-IDF + MMR disabled.
+Scope: the checked-in curated snapshot, 8 frozen queries, BM25/TF-IDF + MMR disabled.
 No embeddings, reranker, or LLM. Labels are engineer-authored (one annotator), not a
 human panel; results are smoke/regression evidence, not production RAG quality.
 
@@ -96,7 +96,7 @@ def main() -> int:
     total_seconds = sum(latencies) / 1000
     report = {
         "scope": "lexical TF-IDF + BM25 over real curated snapshot; MMR off; no neural/reranker/LLM",
-        "provenance": "118 checked-in items; 8 engineer-authored single-annotator qrels; not a human panel",
+        "provenance": f"{len(items)} checked-in items; 8 engineer-authored single-annotator qrels; not a human panel",
         "queries": len(CASES),
         "corpus_items": len(items),
         "measured_requests": len(latencies),
@@ -111,7 +111,7 @@ def main() -> int:
         "hallucination": None,
         "llm_calls": 0,
         "measured_api_cost_usd": 0,
-        "limitations": "Single-annotator qrels, 118 documents, lexical only; neural/generation unmeasured.",
+        "limitations": f"Single-annotator qrels, {len(items)} documents, lexical only; neural/generation unmeasured.",
         "python": sys.version.split()[0],
         "cases": cases,
     }

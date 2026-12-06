@@ -27,7 +27,8 @@ Tài liệu chuẩn cho bảo mật hiện hành. Quyết định liên quan:
   toàn bị kiểm, thiếu/sai trả 403.
 - **Thu hồi phiên**: đổi/đặt lại mật khẩu và `POST /account/logout-all` tăng
   `users.token_version`, nên JWT cũ bị từ chối ở request kế tiếp; `POST /logout` chỉ xóa
-  cookie của thiết bị hiện tại.
+  cookie của thiết bị hiện tại. Realtime sockets được đóng khi thu hồi toàn bộ phiên;
+  lifecycle chi tiết được kiểm tại `web/src/services/realtime.ts`.
 - **Admin API**: `POST /admin/reload` yêu cầu `X-Admin-Token` khớp `ITLR_ADMIN_TOKEN` bằng
   `secrets.compare_digest` trên bytes; env rỗng ⇒ endpoint tắt (403), không có mặc định.
   Mỗi lần auth fail được log để audit (không log token).
@@ -66,18 +67,23 @@ Tài liệu chuẩn cho bảo mật hiện hành. Quyết định liên quan:
   dùng mật khẩu mặc định, hoặc chạy nhiều worker khi limiter/presence còn trong RAM.
 - Không log key, token, cookie, reset token, nội dung chat/tệp. `/metrics` chỉ mở cho loopback
   khi chưa cấu hình token; có token thì đòi token.
-- Provider base URL chỉ chấp nhận http/https (không `file:`/`javascript:`).
+- Provider base URL không nhận embedded credentials; cloud endpoint dùng HTTPS trừ
+  proxy localhost. Ollama local dùng HTTP(S) theo cấu hình operator.
 
 ## 6. Artifacts và chuỗi cung ứng
 
 - Pickle chỉ nạp từ builder tin cậy; `ITLR_REQUIRE_ARTIFACT_MANIFEST=1` kiểm SHA256 inventory
   trước khi nạp. Hash không xác nhận tác giả nếu attacker sửa được cả file và manifest.
 - Reload fail-closed: artifacts lỗi/thiếu giữ engine cũ, `/health` trả 503 khi không nạp được.
-- Dependencies: `pip-audit` **0 advisory**, `npm audit` **0 vulnerability**, `npm ls minimatch`
-  dùng override `^11.0.1` (11.0.3). Không có ignore list lỗ hổng trong CI.
-- Bandit: **0 High**, 27 Medium, 46 Low — Medium chủ yếu là pickle và URL do operator cấu
-  hình; triage ở [BANDIT_TRIAGE_2026-10-30](../reports/BANDIT_TRIAGE_2026-10-30.md).
-  Không dùng `# nosec` để che finding mới.
+- Dependencies/scans phải đo lại trên environment và lockfile hiện tại. Lệnh ở
+  [TESTING](TESTING.md), checkpoint ở [PROJECT_MEMORY](PROJECT_MEMORY.md); không suy kết quả
+  audit cũ thành không có lỗ hổng mới. CI không có ignore list advisory.
+- Static analysis không thay threat model/runtime testing. Triage pickle/URL lịch sử ở
+  [BANDIT_TRIAGE_2026-10-30](../reports/BANDIT_TRIAGE_2026-10-30.md); không dùng `# nosec`
+  để che finding mới. Ruff kiểm lỗi Python ở CI, không thay security scan.
+- Stack `DataLake/` là tùy chọn với SQL/credentials và dependency environment riêng.
+  Xem [DataLake README](../DataLake/README.md); không mở rộng các bảo đảm của Web/API
+  chính sang Streamlit legacy hoặc toàn lakehouse chưa được boot.
 
 ## 7. Ranh giới hạ tầng
 

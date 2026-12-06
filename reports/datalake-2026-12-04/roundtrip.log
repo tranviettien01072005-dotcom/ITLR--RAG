@@ -1,0 +1,10 @@
+[sync] Imported 118 resources; existing enrollments preserved
+[sync] Imported 118 resources; existing enrollments preserved
+EXPORT {'courses': 6, 'enrollments': 3, 'lessons': 0, 'lesson_progress': 0}
+Failed export preserved complete previous snapshot
+PUBLISH {'rows': 118, 'sha256': '34811da304d7e0b6645e2523c6557a84b9240345f3a420b6425c43fd4c8d3190'}
+Restored 118 real sources with stable IDs
+IMPORT {'rows': 118, 'sha256': '34811da304d7e0b6645e2523c6557a84b9240345f3a420b6425c43fd4c8d3190'}
+Restored 118 real sources with stable IDs
+RETRY {'rows': 118, 'sha256': '34811da304d7e0b6645e2523c6557a84b9240345f3a420b6425c43fd4c8d3190'}
+PostgreSQL real-source resources 118 enrollments preserved 3

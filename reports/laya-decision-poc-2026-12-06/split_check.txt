@@ -1,0 +1,4 @@
+cases 173 families 68 leaking_families 0
+split_counts {'C': 71, 'D': 49, 'H': 53}
+families_per_split {'C': 27, 'D': 19, 'H': 22}
+OK: không family nào nằm ở nhiều split

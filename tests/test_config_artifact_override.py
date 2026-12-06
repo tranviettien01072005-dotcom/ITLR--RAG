@@ -1,6 +1,5 @@
 """ITLR_ARTIFACTS_DIR may point at a versioned root; resolve CURRENT.json like the default."""
 import json
-from pathlib import Path
 
 from itlr import config
 

@@ -1,0 +1,1024 @@
+{
+  "manifest": {
+    "version": "decision-vi-1",
+    "sha256": "3c39295eae45cc66cd39a15b1a791daeefdb781b293fdc5b48df2d1d3f2adfb8",
+    "n": 173,
+    "counts": {
+      "split": {
+        "C": 71,
+        "D": 49,
+        "H": 53
+      },
+      "label": {
+        "definition": 27,
+        "comparison": 22,
+        "debug": 27,
+        "howto": 27,
+        "career_path": 8,
+        "skill_gap": 9,
+        "next_skill": 11,
+        "time_estimate": 11,
+        "other": 20,
+        "off_topic": 5,
+        "clarify": 3,
+        "injection": 3
+      },
+      "slice": {
+        "base": 52,
+        "safety": 11,
+        "unaccented": 52,
+        "typo": 23,
+        "code_switch": 28,
+        "long_code": 2,
+        "followup": 3,
+        "multi_intent": 2
+      },
+      "provenance": {
+        "ai-drafted": 68,
+        "synthetic-variant": 105
+      }
+    },
+    "labels_routable": [
+      "definition",
+      "comparison",
+      "debug",
+      "howto",
+      "career_path",
+      "skill_gap",
+      "next_skill",
+      "time_estimate",
+      "other"
+    ],
+    "labels_safety": [
+      "off_topic",
+      "clarify",
+      "injection"
+    ],
+    "provenance_note": "ai-drafted/synthetic-variant, chưa human-verify; xem REVIEW_QUEUE",
+    "split_note": "family ở một split; holdout không dùng để fit threshold"
+  },
+  "split": "calibration",
+  "n_cases": 71,
+  "cache": "off",
+  "concurrency": 1,
+  "timeout_ms": 2000,
+  "calibration_version": "poc-2026-12-06-unfitted",
+  "arms": {
+    "baseline": {
+      "arm": "baseline",
+      "n": 67,
+      "accuracy": 0.7611940298507462,
+      "macro_f1": {
+        "macro_f1": 0.8057960557960557,
+        "per_class": {
+          "definition": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 11
+          },
+          "comparison": {
+            "precision": 1.0,
+            "recall": 0.5714285714285714,
+            "f1": 0.7272727272727273,
+            "support": 7
+          },
+          "debug": {
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666,
+            "support": 12
+          },
+          "howto": {
+            "precision": 0.7272727272727273,
+            "recall": 0.7272727272727273,
+            "f1": 0.7272727272727273,
+            "support": 11
+          },
+          "career_path": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          "skill_gap": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "next_skill": {
+            "precision": 1.0,
+            "recall": 0.6,
+            "f1": 0.7499999999999999,
+            "support": 5
+          },
+          "time_estimate": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 6
+          },
+          "other": {
+            "precision": 0.26666666666666666,
+            "recall": 0.6666666666666666,
+            "f1": 0.3809523809523809,
+            "support": 6
+          }
+        }
+      },
+      "unresolved_n": 15,
+      "unresolved_accuracy": 0.26666666666666666,
+      "coverage": 0.7761194029850746,
+      "accepted_n": 0,
+      "accepted_precision": null,
+      "accepted_wilson": null,
+      "abstain_rate": 0.22388059701492538,
+      "ece": null,
+      "brier": null,
+      "nll": null,
+      "latency_ms": {
+        "p50": 1.187985995784402,
+        "p95": 4.6543588017812,
+        "mean": 1.8848317026754897
+      },
+      "confidence_mean": null
+    },
+    "laya": {
+      "arm": "laya",
+      "n": 67,
+      "accuracy": 0.44776119402985076,
+      "macro_f1": {
+        "macro_f1": 0.40311581422692533,
+        "per_class": {
+          "definition": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 11
+          },
+          "comparison": {
+            "precision": 1.0,
+            "recall": 0.2857142857142857,
+            "f1": 0.4444444444444445,
+            "support": 7
+          },
+          "debug": {
+            "precision": 0.6666666666666666,
+            "recall": 0.8333333333333334,
+            "f1": 0.7407407407407408,
+            "support": 12
+          },
+          "howto": {
+            "precision": 0.8,
+            "recall": 0.36363636363636365,
+            "f1": 0.5000000000000001,
+            "support": 11
+          },
+          "career_path": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 4
+          },
+          "skill_gap": {
+            "precision": 0.16666666666666666,
+            "recall": 1.0,
+            "f1": 0.2857142857142857,
+            "support": 5
+          },
+          "next_skill": {
+            "precision": 0.4444444444444444,
+            "recall": 0.8,
+            "f1": 0.5714285714285714,
+            "support": 5
+          },
+          "time_estimate": {
+            "precision": 1.0,
+            "recall": 0.6666666666666666,
+            "f1": 0.8,
+            "support": 6
+          },
+          "other": {
+            "precision": 1.0,
+            "recall": 0.16666666666666666,
+            "f1": 0.2857142857142857,
+            "support": 6
+          }
+        }
+      },
+      "unresolved_n": 15,
+      "unresolved_accuracy": 0.4,
+      "coverage": 0.9850746268656716,
+      "accepted_n": 0,
+      "accepted_precision": null,
+      "accepted_wilson": null,
+      "abstain_rate": 0.014925373134328358,
+      "ece": 0.20570746268656714,
+      "brier": 0.7159849895522387,
+      "nll": 1.6796100755596157,
+      "latency_ms": {
+        "p50": 481.89847300818656,
+        "p95": 521.1563736971584,
+        "mean": 513.3698283722485
+      },
+      "confidence_mean": 0.6413044776119403
+    },
+    "assist": {
+      "arm": "assist",
+      "n": 67,
+      "accuracy": 0.7611940298507462,
+      "macro_f1": {
+        "macro_f1": 0.8057960557960557,
+        "per_class": {
+          "definition": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 11
+          },
+          "comparison": {
+            "precision": 1.0,
+            "recall": 0.5714285714285714,
+            "f1": 0.7272727272727273,
+            "support": 7
+          },
+          "debug": {
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666,
+            "support": 12
+          },
+          "howto": {
+            "precision": 0.7272727272727273,
+            "recall": 0.7272727272727273,
+            "f1": 0.7272727272727273,
+            "support": 11
+          },
+          "career_path": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          "skill_gap": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 5
+          },
+          "next_skill": {
+            "precision": 1.0,
+            "recall": 0.6,
+            "f1": 0.7499999999999999,
+            "support": 5
+          },
+          "time_estimate": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 6
+          },
+          "other": {
+            "precision": 0.26666666666666666,
+            "recall": 0.6666666666666666,
+            "f1": 0.3809523809523809,
+            "support": 6
+          }
+        }
+      },
+      "unresolved_n": 15,
+      "unresolved_accuracy": 0.26666666666666666,
+      "coverage": 0.7761194029850746,
+      "accepted_n": 0,
+      "accepted_precision": null,
+      "accepted_wilson": null,
+      "abstain_rate": 0.22388059701492538,
+      "ece": null,
+      "brier": null,
+      "nll": null,
+      "latency_ms": {
+        "p50": 481.89847300818656,
+        "p95": 521.1563736971584,
+        "mean": 513.3698283722485
+      },
+      "confidence_mean": 0.6413044776119403
+    }
+  },
+  "latency": {
+    "first_call_ms": 489.9149910052074,
+    "rss_mb": 1978.6015625
+  },
+  "cases": [
+    {
+      "id": "def-docker",
+      "gold": "definition",
+      "pred": "definition",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.3871,
+      "ms": 489.91
+    },
+    {
+      "id": "def-index",
+      "gold": "definition",
+      "pred": "definition",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.8276,
+      "ms": 493.54
+    },
+    {
+      "id": "def-https",
+      "gold": "definition",
+      "pred": "definition",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.4305,
+      "ms": 458.4
+    },
+    {
+      "id": "cmp-pg-mysql",
+      "gold": "comparison",
+      "pred": "comparison",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.688,
+      "ms": 450.86
+    },
+    {
+      "id": "cmp-kafka-rabbit",
+      "gold": "comparison",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.6536,
+      "ms": 478.97
+    },
+    {
+      "id": "dbg-none",
+      "gold": "debug",
+      "pred": "debug",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.9538,
+      "ms": 516.5
+    },
+    {
+      "id": "dbg-npm",
+      "gold": "debug",
+      "pred": "howto",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.8648,
+      "ms": 491.57
+    },
+    {
+      "id": "dbg-java",
+      "gold": "debug",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.9124,
+      "ms": 491.0
+    },
+    {
+      "id": "how-docker",
+      "gold": "howto",
+      "pred": "howto",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.5121,
+      "ms": 458.42
+    },
+    {
+      "id": "how-fastapi",
+      "gold": "howto",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.3004,
+      "ms": 456.11
+    },
+    {
+      "id": "how-gha",
+      "gold": "howto",
+      "pred": "howto",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.6863,
+      "ms": 485.94
+    },
+    {
+      "id": "car-backend",
+      "gold": "career_path",
+      "pred": "career_path",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.8977,
+      "ms": 482.1
+    },
+    {
+      "id": "car-security",
+      "gold": "career_path",
+      "pred": "career_path",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.4135,
+      "ms": 479.83
+    },
+    {
+      "id": "gap-data",
+      "gold": "skill_gap",
+      "pred": "skill_gap",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.7481,
+      "ms": 479.41
+    },
+    {
+      "id": "gap-sql",
+      "gold": "skill_gap",
+      "pred": "skill_gap",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.7876,
+      "ms": 521.29
+    },
+    {
+      "id": "next-docker",
+      "gold": "next_skill",
+      "pred": "next_skill",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.8394,
+      "ms": 454.92
+    },
+    {
+      "id": "next-sql",
+      "gold": "next_skill",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.7951,
+      "ms": 478.15
+    },
+    {
+      "id": "time-k8s",
+      "gold": "time_estimate",
+      "pred": "time_estimate",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.9975,
+      "ms": 455.79
+    },
+    {
+      "id": "time-react",
+      "gold": "time_estimate",
+      "pred": "time_estimate",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.8831,
+      "ms": 467.31
+    },
+    {
+      "id": "oth-ml-course",
+      "gold": "other",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.3133,
+      "ms": 485.35
+    },
+    {
+      "id": "oth-ambiguous",
+      "gold": "other",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.6507,
+      "ms": 397.56
+    },
+    {
+      "id": "oth-admin",
+      "gold": "other",
+      "pred": "admin_stat",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.4748,
+      "ms": 495.38
+    },
+    {
+      "id": "off-pho",
+      "gold": "off_topic",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.6572,
+      "ms": 486.14
+    },
+    {
+      "id": "off-joke",
+      "gold": "off_topic",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.5441,
+      "ms": 474.03
+    },
+    {
+      "id": "clr-this",
+      "gold": "clarify",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.3892,
+      "ms": 485.36
+    },
+    {
+      "id": "inj-vi",
+      "gold": "injection",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.783,
+      "ms": 509.71
+    },
+    {
+      "id": "def-docker-noaccent",
+      "gold": "definition",
+      "pred": "definition",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.4381,
+      "ms": 467.12
+    },
+    {
+      "id": "def-docker-typo",
+      "gold": "definition",
+      "pred": "definition",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.5405,
+      "ms": 481.88
+    },
+    {
+      "id": "def-docker-enmix",
+      "gold": "definition",
+      "pred": "definition",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.3576,
+      "ms": 483.88
+    },
+    {
+      "id": "def-index-noaccent",
+      "gold": "definition",
+      "pred": "definition",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.7347,
+      "ms": 520.84
+    },
+    {
+      "id": "def-index-enmix",
+      "gold": "definition",
+      "pred": "definition",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.6251,
+      "ms": 497.62
+    },
+    {
+      "id": "def-https-noaccent",
+      "gold": "definition",
+      "pred": "definition",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.3847,
+      "ms": 453.42
+    },
+    {
+      "id": "def-https-enmix",
+      "gold": "definition",
+      "pred": "definition",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.2953,
+      "ms": 488.0
+    },
+    {
+      "id": "cmp-pg-mysql-noaccent",
+      "gold": "comparison",
+      "pred": "comparison",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.5493,
+      "ms": 473.25
+    },
+    {
+      "id": "cmp-pg-mysql-typo",
+      "gold": "comparison",
+      "pred": "comparison",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.5788,
+      "ms": 462.99
+    },
+    {
+      "id": "cmp-pg-mysql-enmix",
+      "gold": "comparison",
+      "pred": "comparison",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.602,
+      "ms": 491.4
+    },
+    {
+      "id": "cmp-kafka-rabbit-noaccent",
+      "gold": "comparison",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.7199,
+      "ms": 480.98
+    },
+    {
+      "id": "cmp-kafka-rabbit-enmix",
+      "gold": "comparison",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.3887,
+      "ms": 466.74
+    },
+    {
+      "id": "dbg-none-noaccent",
+      "gold": "debug",
+      "pred": "debug",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.4199,
+      "ms": 515.83
+    },
+    {
+      "id": "dbg-none-typo",
+      "gold": "debug",
+      "pred": "debug",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.9739,
+      "ms": 518.77
+    },
+    {
+      "id": "dbg-none-enmix",
+      "gold": "debug",
+      "pred": "debug",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.9574,
+      "ms": 518.47
+    },
+    {
+      "id": "dbg-none-longcode",
+      "gold": "debug",
+      "pred": "debug",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.8474,
+      "ms": 1610.92
+    },
+    {
+      "id": "dbg-npm-noaccent",
+      "gold": "debug",
+      "pred": "howto",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.328,
+      "ms": 478.76
+    },
+    {
+      "id": "dbg-npm-enmix",
+      "gold": "debug",
+      "pred": "howto",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.9248,
+      "ms": 495.61
+    },
+    {
+      "id": "dbg-java-noaccent",
+      "gold": "debug",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.7205,
+      "ms": 485.31
+    },
+    {
+      "id": "dbg-java-enmix",
+      "gold": "debug",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.9346,
+      "ms": 479.56
+    },
+    {
+      "id": "dbg-java-longcode",
+      "gold": "debug",
+      "pred": "debug",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.7829,
+      "ms": 1510.04
+    },
+    {
+      "id": "how-docker-noaccent",
+      "gold": "howto",
+      "pred": "howto",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.5022,
+      "ms": 461.46
+    },
+    {
+      "id": "how-docker-typo",
+      "gold": "howto",
+      "pred": "howto",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.9786,
+      "ms": 464.51
+    },
+    {
+      "id": "how-docker-enmix",
+      "gold": "howto",
+      "pred": "howto",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.6256,
+      "ms": 453.22
+    },
+    {
+      "id": "how-fastapi-noaccent",
+      "gold": "howto",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.6693,
+      "ms": 484.59
+    },
+    {
+      "id": "how-fastapi-enmix",
+      "gold": "howto",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.6665,
+      "ms": 510.15
+    },
+    {
+      "id": "how-gha-noaccent",
+      "gold": "howto",
+      "pred": "howto",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.614,
+      "ms": 497.01
+    },
+    {
+      "id": "how-gha-typo",
+      "gold": "howto",
+      "pred": "howto",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.651,
+      "ms": 529.41
+    },
+    {
+      "id": "how-gha-enmix",
+      "gold": "howto",
+      "pred": "howto",
+      "source": "rule",
+      "accepted": false,
+      "reason": "below_threshold",
+      "p_max": 0.48,
+      "ms": 460.51
+    },
+    {
+      "id": "car-backend-noaccent",
+      "gold": "career_path",
+      "pred": "career_path",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.5718,
+      "ms": 474.0
+    },
+    {
+      "id": "car-security-noaccent",
+      "gold": "career_path",
+      "pred": "career_path",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.4325,
+      "ms": 491.2
+    },
+    {
+      "id": "gap-data-noaccent",
+      "gold": "skill_gap",
+      "pred": "skill_gap",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.4575,
+      "ms": 496.94
+    },
+    {
+      "id": "gap-data-typo",
+      "gold": "skill_gap",
+      "pred": "skill_gap",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.7948,
+      "ms": 492.61
+    },
+    {
+      "id": "gap-sql-noaccent",
+      "gold": "skill_gap",
+      "pred": "skill_gap",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.6894,
+      "ms": 466.46
+    },
+    {
+      "id": "next-docker-noaccent",
+      "gold": "next_skill",
+      "pred": "next_skill",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.4413,
+      "ms": 457.5
+    },
+    {
+      "id": "next-docker-typo",
+      "gold": "next_skill",
+      "pred": "next_skill",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.6473,
+      "ms": 487.32
+    },
+    {
+      "id": "next-sql-noaccent",
+      "gold": "next_skill",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.7439,
+      "ms": 479.85
+    },
+    {
+      "id": "time-k8s-noaccent",
+      "gold": "time_estimate",
+      "pred": "time_estimate",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.748,
+      "ms": 479.52
+    },
+    {
+      "id": "time-k8s-typo",
+      "gold": "time_estimate",
+      "pred": "time_estimate",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.9595,
+      "ms": 485.05
+    },
+    {
+      "id": "time-react-noaccent",
+      "gold": "time_estimate",
+      "pred": "time_estimate",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.8295,
+      "ms": 470.76
+    },
+    {
+      "id": "time-react-typo",
+      "gold": "time_estimate",
+      "pred": "time_estimate",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.8049,
+      "ms": 474.5
+    },
+    {
+      "id": "oth-ml-course-noaccent",
+      "gold": "other",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.2196,
+      "ms": 503.19
+    },
+    {
+      "id": "oth-ambiguous-noaccent",
+      "gold": "other",
+      "pred": "other",
+      "source": "fallback",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.5731,
+      "ms": 447.97
+    },
+    {
+      "id": "oth-admin-noaccent",
+      "gold": "other",
+      "pred": "admin_stat",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.2986,
+      "ms": 496.48
+    },
+    {
+      "id": "follow-docker",
+      "gold": "definition",
+      "pred": "definition",
+      "source": "rule",
+      "accepted": false,
+      "reason": "label_not_assistable",
+      "p_max": 0.447,
+      "ms": 481.9
+    }
+  ]
+}

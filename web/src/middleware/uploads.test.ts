@@ -18,6 +18,15 @@ it("quarantines invalid files before invoking the route", () => {
   validateUploads(req as never, res as never, (() => { next = true; }) as never);
   expect(status).toBe(415); expect(next).toBe(false); expect(req.file).toBeUndefined();
 });
+function jpeg(width: number, height: number): Buffer {
+  const sof = Buffer.from([0xff, 0xc0, 0x00, 0x11, 0x08, 0, 0, 0, 0, 0x03, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1]);
+  sof.writeUInt16BE(height, 5); sof.writeUInt16BE(width, 7);
+  return Buffer.concat([Buffer.from([0xff, 0xd8]), sof, Buffer.from([0xff, 0xd9])]);
+}
+it("accepts a normal JPEG and rejects a decompression bomb by declared dimensions", () => {
+  expect(inspectUpload(file("ok.jpg", "image/jpeg", jpeg(800, 600)))).toBe("image/jpeg");
+  expect(() => inspectUpload(file("bomb.jpg", "image/jpeg", jpeg(20000, 20000)))).toThrow();
+});
 it("rejects oversized Office entries before inflation", () => {
   const zip = Buffer.alloc(31); zip.writeUInt32LE(0x04034b50, 0); zip.writeUInt32LE(30_000_000, 22);
   expect(() => inspectUpload(file("bomb.docx", "application/octet-stream", zip))).toThrow();

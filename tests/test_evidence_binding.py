@@ -215,7 +215,7 @@ def test_prompt_budget_not_applied_for_invalid_values():
 
 def test_prepare_budget_wiring_and_binding_remain_full(client, monkeypatch):
     """_evidence_sys_prompt routes env budget into the selection view only."""
-    from itlr.chatbot.chatbot import _evidence_char_budget, _evidence_sys_prompt
+    from itlr.chatbot.chatbot import _evidence_sys_prompt
     excerpt = EXCERPTS[0]
     assert len(excerpt) > 120
     evidence = [{"item_id": 5061, "title": "contextlib", "url": "https://docs.python.org/x",

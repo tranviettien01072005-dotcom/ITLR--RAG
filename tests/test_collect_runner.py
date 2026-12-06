@@ -51,6 +51,13 @@ def _rss_xml(items):
 
 
 class TestRunner:
+    def test_internally_created_store_is_closed_after_run(self, tmp_path, monkeypatch):
+        from itlr import config
+        monkeypatch.setattr(config, "COLLECT_DB", tmp_path / "owned.db")
+        runner = CollectRunner(SourceSet({}, ()), fetcher=StubFetcher({}))
+        runner.run(sources=())
+        assert runner.store is None
+
     def test_full_flow_rss_new_then_recheck_skip(self, tmp_path):
         ss = _sourceset(tmp_path)
         store = CollectStore(tmp_path / "c.db")

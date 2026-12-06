@@ -1,0 +1,20 @@
+{
+  "catalog": {
+    "crawl:owasp-cheatsheets": 30,
+    "crawl:python-official": 70,
+    "legacy:synthetic": 6,
+    "crawl:kubernetes-vietnamese": 8,
+    "crawl:kubernetes-official": 28,
+    "crawl:docker-official": 13,
+    "crawl:fastapi-official": 36,
+    "crawl:postgresql-official": 42,
+    "crawl:mdn-official": 36
+  },
+  "enrollments_preserved": 3,
+  "snapshot_tables": {
+    "courses": 269,
+    "enrollments": 3,
+    "lessons": 0,
+    "lesson_progress": 0
+  }
+}

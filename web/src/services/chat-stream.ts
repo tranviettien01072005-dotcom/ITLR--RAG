@@ -55,10 +55,9 @@ export async function* readChatEvents(body: ReadableStream<Uint8Array>): AsyncGe
         if (finalized && event.type !== "done") throw new Error("Event after final response");
         if (event.type === "text") {
           totalText += event.text.length;
-          if (finalized || totalText > 1_000_000) throw new Error("Invalid stream sequence");
+          if (totalText > 1_000_000) throw new Error("Invalid stream sequence");
         }
         if (event.type === "final") {
-          if (finalized) throw new Error("Duplicate final response");
           finalized = true;
         }
         if (event.type === "done" && !finalized) throw new Error("Missing final response");

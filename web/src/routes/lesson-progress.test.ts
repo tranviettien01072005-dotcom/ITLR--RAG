@@ -2,7 +2,10 @@ import { beforeEach, expect, it, vi } from "vitest";
 import type { Request, Response } from "express";
 
 const mocks = vi.hoisted(() => ({ query: vi.fn() }));
-vi.mock("../db/pool", () => ({ query: mocks.query }));
+vi.mock("../db/pool", () => ({ query: mocks.query,
+  withTransaction: (fn: (q: typeof mocks.query) => Promise<unknown>) => fn(
+    ((sql: string, ...args: unknown[]) => sql.includes("pg_advisory_xact_lock") ? Promise.resolve([]) : mocks.query(sql, ...args)) as typeof mocks.query),
+}));
 vi.mock("../middleware/auth", () => ({
   requireAuth: (_req: unknown, _res: unknown, next: () => void) => next(),
   requireAdminAccess: (_req: unknown, _res: unknown, next: () => void) => next(),
@@ -32,7 +35,7 @@ function sqlCalls() {
   return mockedQuery.mock.calls.map(call => String(call[0]));
 }
 
-beforeEach(() => mockedQuery.mockReset());
+beforeEach(() => { mockedQuery.mockReset(); });
 
 it("refuses to complete a lesson that is not approved", async () => {
   mockedQuery.mockResolvedValueOnce([{ course_id: 10, approved: false }]);
@@ -49,6 +52,7 @@ it("refuses to complete a lesson that is not approved", async () => {
 it("computes progress from approved lessons only in one atomic upsert", async () => {
   mockedQuery
     .mockResolvedValueOnce([{ course_id: 10, approved: true }])
+    .mockResolvedValueOnce([{ approved: true }])
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce([{ status: "in_progress", progress: 50 }]);
   const res = response();
@@ -64,33 +68,49 @@ it("computes progress from approved lessons only in one atomic upsert", async ()
 });
 
 it("resyncs every affected enrollment when a lesson is approved", async () => {
-  mockedQuery.mockResolvedValueOnce([{ course_id: 10 }]).mockResolvedValueOnce([]);
+  mockedQuery.mockResolvedValueOnce([{ course_id: 10 }]).mockResolvedValueOnce([{ course_id: 10 }]).mockResolvedValueOnce([]);
   const res = response();
   await handler(adminRouter, "/lessons/:id/approve")(
     { params: { id: "3" }, headers: {}, get: () => undefined } as unknown as Request,
     res as unknown as Response,
     vi.fn(),
   );
-  expect(mockedQuery.mock.calls[0][0]).toMatch(/UPDATE lessons[\s\S]*RETURNING course_id/);
+  expect(mockedQuery.mock.calls[1][0]).toMatch(/UPDATE lessons[\s\S]*RETURNING course_id/);
   const sync = sqlCalls().find(text => text.includes("DISTINCT user_id FROM lesson_progress"));
   expect(sync).toBeDefined();
 });
 
 it("resyncs every affected enrollment when a lesson is deleted", async () => {
   mockedQuery
-    .mockResolvedValueOnce([{ course_id: 10, added_by: 7 }])
+    .mockResolvedValueOnce([{ course_id: 10, added_by: 7, approved: true }])
+    .mockResolvedValueOnce([{ added_by: 7, approved: true }])
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce([{ status: "in_progress", progress: 50 }]);
   const res = response();
   await handler(apiRouter, "/lessons/:id")(
-    { params: { id: "5" }, user: { id: 7, role: "user" } } as unknown as Request,
+    { params: { id: "5" }, user: { id: 7, role: "admin" } } as unknown as Request,
     res as unknown as Response,
     vi.fn(),
   );
   expect(res.json).toHaveBeenCalledWith({ ok: true, status: "in_progress", progress: 50 });
   const sync = sqlCalls().find(text => text.includes("DISTINCT user_id FROM lesson_progress"));
   expect(sync).toBeDefined();
+});
+
+it("removing a pending lesson preserves existing self-reported progress on a lesson-less resource", async () => {
+  mockedQuery.mockImplementation(async (sql: string) => {
+    if (sql.startsWith("SELECT course_id")) return [{ course_id: 10, added_by: 7, approved: false }];
+    if (sql.startsWith("SELECT added_by")) return [{ added_by: 7, approved: false }];
+    if (sql.startsWith("SELECT status")) return [{ status: "completed", progress: 100 }];
+    return [];
+  });
+  const res = response();
+  await handler(apiRouter, "/lessons/:id")(
+    { params: { id: "5" }, user: { id: 7, role: "user" } } as unknown as Request,
+    res as unknown as Response, vi.fn());
+  expect(sqlCalls().some(text => text.includes("DISTINCT user_id FROM lesson_progress"))).toBe(false);
+  expect(res.json).toHaveBeenCalledWith({ ok: true, status: "completed", progress: 100 });
 });
 
 it("reserves deletion of an approved lesson to admins", async () => {

@@ -58,6 +58,18 @@ def load_qrels(path):
     return qrels
 
 
+def sample_negatives(candidates, relevant, selected, neg_per_query, n_items, rng):
+    """Hard negatives must exclude every relevant item, including positives beyond pos_cap."""
+    excluded = set(relevant) | set(selected)
+    available = [p for p in range(n_items) if p not in excluded]
+    if neg_per_query < 0 or neg_per_query > len(available):
+        raise ValueError("Requested negatives exceed the available non-relevant items")
+    hard = list(dict.fromkeys(p for p in candidates if 0 <= p < n_items and p not in excluded))
+    negs = hard[:int(neg_per_query * 0.7)]
+    remaining = [p for p in available if p not in set(negs)]
+    return negs + rng.choice(remaining, size=neg_per_query - len(negs), replace=False).tolist()
+
+
 def build_training_data(ctx, qrels, pos_for_id, neg_per_query, pos_cap, with_cross, rng, noisy=False):
     """Sinh (X, y, groups, qids) từ qrels với HARD NEGATIVE MINING.
 
@@ -72,18 +84,15 @@ def build_training_data(ctx, qrels, pos_for_id, neg_per_query, pos_cap, with_cro
         pos = [(pos_for_id[i], g) for i, g in q["rel"].items() if i in pos_for_id and g >= 1]
         if not pos:
             continue
+        all_pos = {pos_for_id[i] for i, g in q["rel"].items()
+                   if i in pos_for_id and g >= 1}
         rng.shuffle(pos)
         pos = pos[:pos_cap]
-        pos_set = {p for p, _ in pos}
+        selected = {p for p, _ in pos}
         query = perturb(q["query"]) if noisy else q["query"]
 
         cand = P.candidate_generation(ctx, query, hard_cfg)
-        hard = [p for p in cand if p not in pos_set][: int(neg_per_query * 0.7)]
-        negs = list(hard)
-        while len(negs) < neg_per_query:
-            c = int(rng.integers(0, n_items))
-            if c not in pos_set and c not in set(negs):
-                negs.append(c)
+        negs = sample_negatives(cand, all_pos, selected, neg_per_query, n_items, rng)
 
         positions = [p for p, _ in pos] + negs
         labels = [g for _, g in pos] + [0] * len(negs)

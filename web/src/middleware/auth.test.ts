@@ -23,6 +23,7 @@ it("uses the current account role after an admin demotion", async () => {
   await loadUser(req, res, vi.fn());
   expect(req.user?.role).toBe("user");
   expect(res.locals.user?.role).toBe("user");
+  expect(req.authExpiresAt).toBeGreaterThan(Date.now());
 });
 
 it("does not authenticate a deleted account using its unexpired cookie", async () => {

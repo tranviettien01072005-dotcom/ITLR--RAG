@@ -1,0 +1,28 @@
+# POC sidecar. Cần `OLLAYA_API_KEY` trong môi trường; không commit key.
+services:
+  ollaya:
+    build: .
+    image: itlr-ollaya-poc:0.18.0
+    environment:
+      OLLAYA_MODELS: /models
+      OLLAYA_HOST: 0.0.0.0:11435
+      OLLAYA_API_KEY: ${OLLAYA_API_KEY:?set OLLAYA_API_KEY}
+      OLLAYA_READ_ONLY: "1"
+      OLLAYA_DEVICE: cpu
+      OLLAYA_THREADS: "4"
+      OLLAYA_MAX_LOADED_MODELS: "1"
+      OLLAYA_MAX_QUEUE: "8"
+      OLLAYA_KEEP_ALIVE: 30m
+    volumes:
+      - laya-models:/models
+    ports:
+      - "127.0.0.1:11435:11435"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 3g
+
+volumes:
+  laya-models: {}

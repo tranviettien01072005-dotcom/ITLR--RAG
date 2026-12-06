@@ -1,0 +1,1603 @@
+{
+  "selection": "Authored official documentation URL allowlist; availability/content checks automated; not human evaluation",
+  "attempted": 264,
+  "ok": [
+    {
+      "url": "https://docs.python.org/3/tutorial/appetite.html",
+      "hash": "19a9acc8644af5ffa3164962f420f0dc587e5336104b714b41918a421b5cf80e",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/interpreter.html",
+      "hash": "4c8f54489f995a9b10317c35fc9cad69f1ce1f38ea9a2bac7b49ba6e9c28d5dc",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/introduction.html",
+      "hash": "44950268b2dbbc328b65314c4a8207634a5b14c5e2b43f023b4ea4538092e4a7",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/controlflow.html",
+      "hash": "d8071a253daaa3a399962c670c2a0722bc8cb97966f14cbc2c8673091c8fff7a",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/datastructures.html",
+      "hash": "69c6bfd488be36c306415b39b604000e089ef1dacdde3d0487e0b0ac6ba62324",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/modules.html",
+      "hash": "a3bb2f51f771cccf04aff7f4edfde9f62a9dd9b91c73467dbba2566388477597",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/inputoutput.html",
+      "hash": "394895e6103a0c24b4e5e4469fe467691544c2507028fa245007fb363d07a4fc",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/errors.html",
+      "hash": "9ff22f889330cf54b62bce49b723ce986f488e3d1e9e027c8e05fed4d0b4b950",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/classes.html",
+      "hash": "bc395a85358e2605ba636d8fe35ded95608a1538f212d2f5b9216338c06a756c",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/stdlib.html",
+      "hash": "e2bd000d79d406f5ba018a96a0e639600ca43627b7aeb8772471b624a5dcfe5a",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/stdlib2.html",
+      "hash": "f4080e1051abb813a404001dd892fa3db47186296ecd1abb707ac2b77b7f069a",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/venv.html",
+      "hash": "c9420135f2e11576d49b950834b7a6e5932226bde111de5f3730c052be288399",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/whatnow.html",
+      "hash": "ab37203da57be07b99c32976ce3e1e97886e2a8fa80178d3f0786f889ee10f55",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/interactive.html",
+      "hash": "3c55377ed67358424f898846bba39894ef07ecc42c3dabc37fe2ca452793eba8",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/tutorial/floatingpoint.html",
+      "hash": "a1e762fb949186cc1c2edcc37072a621ec708f8e48b53ba215325e8685adca8c",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/functions.html",
+      "hash": "43964fcb4f9e3a95aa784b43371140b25d458670ecb8f47b783d9eee40c82b32",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/stdtypes.html",
+      "hash": "2e3122fb787bf90e6ddfbbc830cd72ddcf985ea8c3ade36683883e26c4dcc897",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/exceptions.html",
+      "hash": "f8ba8e57593c457629c68b4985494edcce5aa93f034b7c073d369b4bf1373380",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/string.html",
+      "hash": "f246f52b92c69c352ee303ccce9f6656f5b2bbd7c9d544a0621f875509cba9b1",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/re.html",
+      "hash": "859c28e9090bc4ce86e363eafbd5ca4a338d602239a44ba1ca25da3e066789ee",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/datetime.html",
+      "hash": "aa7f893709924e5ac6df41c05f031de9c3d1ebd4bb04d1f78b55259138615a4d",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/collections.html",
+      "hash": "ffe637d124efb301c1d00fe19cf0d4fc04b375c74bf3431d6142334fdc451483",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/heapq.html",
+      "hash": "bc1ff4cea8e1060156f2154bee601e2858a068bcaa0fcd157c5da0bdd426d10a",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/array.html",
+      "hash": "f0a12bf4dbc90075f5c618dfba3bf036b7d44f78071d0faeb58b563001be4589",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/enum.html",
+      "hash": "dd1357a8b9598602b3d2951a4485adadcf805ae9b6e5a482fb4b5273d36a9e17",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/math.html",
+      "hash": "eac25594eb41ff7455e16aac53bbaab157b7b7ccdf83ba5793f90d329d886fbe",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/random.html",
+      "hash": "a19016105bffce5bf577845f201295544002adf2296497200c6025271059cdce",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/statistics.html",
+      "hash": "4ff1a3d619af8848170518afb560ce5d68bbd36474ec57b769bb38fb637deeec",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/itertools.html",
+      "hash": "e11994e9e473a0cc6f5a45ab76567fa9ede02fdf4756a343505b95e8ac69b1c2",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/functools.html",
+      "hash": "4e2e295318daaf06b5853917228e1e509ca18b8e43b0130959100e6fbd99e631",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/pathlib.html",
+      "hash": "c265de222b361c5a11b4e71ee9c72daca1210d31cb543d0e2b6c8ca12f62d08c",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/os.html",
+      "hash": "76e36c582c26a478012b4bfbd797e0553280636550d3fba3e5779dc2df18b384",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/io.html",
+      "hash": "611be6f7c37eda357565db8ccbf14ba3dc2c78f813b054e9f35f750e5eb0d7ed",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/time.html",
+      "hash": "9d9ec455aa43e12da82b1ed25e379dad1c57cc94e0ca4cf6c6785e374c49794f",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/argparse.html",
+      "hash": "07fc90c3ece180a0146c1fc2facfd709701e2917760bf8c0271813cfeed8f211",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/logging.html",
+      "hash": "a7c42fa34a89348f412e591c4c487757fe4fa38bcc14a99af372034dd788cf28",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/json.html",
+      "hash": "f6fa6d8b1475698ca837324ce04ffbb636fd27b2dad0e31f98257a26fa4aa177",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/csv.html",
+      "hash": "fcd96b49351f7da134ed298b30ff4b0aebcbb806f2edf39f9a8d978893ffb841",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/sqlite3.html",
+      "hash": "21c1441cc166fb85869b0405c90d4529fb2fa68cfb0ddb1893589f985eaa342a",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/urllib.request.html",
+      "hash": "767cc94084348f36eee8a0ae8d0b32b84e55fdaf3f9ecaf6d3fd068893ba183c",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/http.client.html",
+      "hash": "ab3085f4d98d61f8331a0d65717c9c75a2c2e45a6b3382fbea3a7f72afeeebaa",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/unittest.html",
+      "hash": "5e6a776ce7b13e5f7badfb18abe4d28441865d5afd746ae52fbc162fbb348e0b",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/doctest.html",
+      "hash": "6262f4d09a59babbd0eaeca606f89347c65c529922a60a0c342546fc5cc59641",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/typing.html",
+      "hash": "a2496123512d511dae0fded892a45ca25dc03028587ce641d97108e321752bfa",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/dataclasses.html",
+      "hash": "b4fea5fc37377a33762c37717da22c20211df2b0b49a0c3a9e1c37f170f9ae44",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/asyncio.html",
+      "hash": "f0f2fa73e6e640d116fad3da67c8b3e2cc4bdc82ec42f50fcdd54fdd09ccda30",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/concurrent.futures.html",
+      "hash": "0b1575c12aaf6bf2e19890d242e583927a7ce8c5930a19c5ef5a996e79c89091",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/threading.html",
+      "hash": "99d5a7983b3d86a1bce106a97b612d602b2bc69d9011d2f65c68c6ebaa5c5757",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/subprocess.html",
+      "hash": "e4e9f6e6ae953acc57942fb16226f6f4f8ae28a50a1ea313ee633309eeaf4013",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/venv.html",
+      "hash": "a13e6eb6ef160349f245aedc06210f4baa9cfdd361d52966a0ff5a9b6c807c49",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/zipfile.html",
+      "hash": "b739a49e6a5c6a6f4f0c83381b129a8e270c3773246897124c963946981d766c",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/tempfile.html",
+      "hash": "5f8f826e5c20e1e9ad0bbccdce55604f3a8bcd6c646b93807fbab04d43cffb9e",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/shutil.html",
+      "hash": "d202fd695be2cec78e9ccdacacbb4460529def997353482a6241b8f2fe9ece87",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/secrets.html",
+      "hash": "dfb88b524688e8daabb5138845f96c5e7a228bb2b2ea985c18741027dbee201d",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/hashlib.html",
+      "hash": "fa7ba9eedf92227d01f574f9a781b3b66e4a6c447f66da928e14b8e3db9735d8",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/hmac.html",
+      "hash": "24c87a5b3125487067ea659e21904ca93cfc4fe8ea0b205fafb4f7cce51336b1",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/ipaddress.html",
+      "hash": "16bef1123a04a80fdd90640d28649b628740bfa08f634a632d28478a2460d517",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/socketserver.html",
+      "hash": "b64d9d105e4bb8312a3268e2685e0adde483b758171836679d41d548d319ab35",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/socket.html",
+      "hash": "318bf3f1dd25e018568b5984aba425a106768046298c7fe3b704439108bf0e73",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/http.server.html",
+      "hash": "9c781a3fe771023a161d849b4dc8f999316c8a32c63ff00c7625f42226b83f78",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/email.html",
+      "hash": "0847d46feb1558e534f62f3343a00e68ee93353be15098195eaea779b16af8a7",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/base64.html",
+      "hash": "aaefd49011b8428c7f1997d5da1ef55d4abc1e1bbc8ae3fed1ef05351e7f1cb7",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/configparser.html",
+      "hash": "c116e617f4acc8c0d2467a37fb661bedac1299a80017b44dbb27ad7e88a1e84f",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/pprint.html",
+      "hash": "ed923d852c38715b996b8c94781bb06a73801e8a3e766c0e65b05a529a9267fb",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/uuid.html",
+      "hash": "ed2028bd8254f6f2eb38493c0666723d2077a571a67cc44bd7f0164e87ee1d00",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/decimal.html",
+      "hash": "5a660e0ce3845cc4680170679c9d7f949848f11d40f1ab516461c88c9babb733",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/fractions.html",
+      "hash": "cafd7cea56fc8db8c5e7c1901b765d3a502051c9923360b8a3c353a8a84bb662",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/contextlib.html",
+      "hash": "d89da0555bae4d99820fe9271f8a554b6b2803cd8b06dc080c5830d6e42a1ada",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/inspect.html",
+      "hash": "91a857e4fc2d4c5a261a2dfe9a4665d267eaa853e5d5572c0a08b001fe5677d1",
+      "cached": true
+    },
+    {
+      "url": "https://docs.python.org/3/library/copy.html",
+      "hash": "54359cb16e544e46902388feedd70d6403a46c59853d1b80500ecb11a22901a0",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML",
+      "hash": "5124668f3b1b78fd882193a1ce24bf286ade85ece61cc900382daf531611e9bc",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS",
+      "hash": "759e3b235772e24495bc36e564d9ca01216c949c6365486b2c31d827d09a2a1b",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
+      "hash": "3066c1a94a2b1567b6761640cbc282f5945b4096edb9fd836353561232a82c86",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+      "hash": "c92ef480f2f244cf8bcd627c1697563882f767fb53fdebaa6529de85d503b421",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model",
+      "hash": "b857c9b0e5f6e3dbe67fb9b4ee76bc373913b0ad932e8ab1bc8f1cf9d03255e1",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility",
+      "hash": "76ec8dbd5d4849b7829057689b8259d7814dc1a6a70491b89999564344c76e5d",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/a",
+      "hash": "80922ec056d856f53cd2902413a8414ef83e82747addc77fd283a0c54a695550",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/form",
+      "hash": "27e1081b14b1548c690dfea4298370d6b8311a09bf746648db1d149e298c98f6",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input",
+      "hash": "f6032ab408c9fb48197ddeb3620d7dc4c71f8dc5f19c60afa021027bfde9bbc5",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button",
+      "hash": "0acc41a985ee5419245ec1223877ec5c5e588c987758b02142fec2abdade8300",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/table",
+      "hash": "4fb75e7098d9acf6cf3abdedcac40e1936d65ccc67cafb68e91d62fb0a7be249",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img",
+      "hash": "4b95236edfc26427f92b082533950e7fca9197bfc88e9f67004290164fc19b4d",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/section",
+      "hash": "cfef4c77a76f321ed31e3b80a4bedf9ac35cc903fa24b364ba8489ff7ba9514c",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/display",
+      "hash": "dae394756ad535ed2eb0f107f988c1bb9183cfb48a278ce4e2c395e158ae26e3",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/margin",
+      "hash": "f37974588f59757e8acc150c58e1f0babb4e5803b9cfe86c753fd0826ddb4af3",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/padding",
+      "hash": "b7960a3d9475540def98e54c04997937f94b0bb8a7c30c0e746616842a780382",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/color",
+      "hash": "d8328ead5c42b5becc2076d2fc9f230447cdb8837e3b8a363565234103cef192",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/flex",
+      "hash": "ca2b3a30ec35489a4f013de1511eae932b42b59e9fa3e52a2260a2d965d84d95",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/grid",
+      "hash": "bf3fb8aefe369a087e926299c6c60621dfde806968ae09a42a3abef593f78f4e",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_media_queries/Using_media_queries",
+      "hash": "bc64a10d64dee26f89628a99c5b04def9f88c397afaba6d22d8c0edf81b3c70a",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Introduction",
+      "hash": "1a3fe5fc7f59bd705e8a7451776c74b9cd14864cb8144da77c7e46a1efac4ab8",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Grammar_and_types",
+      "hash": "a8561c769ef8404a1c0040a2d51255b6f7e290f48e8562cc04e924d5391242dc",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Control_flow_and_error_handling",
+      "hash": "a1dd78fa73fc898713799936c7a00d8d2516e72bb8764367b04e50d71a2bdb28",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Loops_and_iteration",
+      "hash": "00809fcac6097efe158babdf39355d9695c4b3277a33e06f9944c1ae879fe395",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Functions",
+      "hash": "59c8b905189ae129d9be6cbf75bf7472486790ba264610deccdd86c81d4d4316",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Indexed_collections",
+      "hash": "f4748cd9b2165910d53e83f0c4362a83a74660b7bf4c8dd73b6ddd57d4a71353",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Working_with_objects",
+      "hash": "a3dce04ddab7b750b941e190b56acc4ee9a0ded9cf427fdb2c97b8fb8956a8dd",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Using_promises",
+      "hash": "ff6986134a7fe821ace8f397994075d0006e13c6bcc196126d2c3c364835de76",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/async_function",
+      "hash": "47077e4e302483f413a3c75372561b2f823f63954707c197a4696a356ad790a0",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch",
+      "hash": "b23ecd142bb94603165eea5acda6b504a1b5bc1a7be6f6604281825088b6153d",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelector",
+      "hash": "52d7c81bc0959fd3fd23160de222f82917b6e4a9844846b33b9b3b6893e0afc7",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener",
+      "hash": "b7bf56b28e194733d69fec0080f0f8c0a37d900edda9258e90ffbd8e52b31769",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods",
+      "hash": "dc67908cd836d679d3e958487ac588eb707e4b5b5a8003bb7d3276a91daf6bab",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status",
+      "hash": "844f306cdc39b944436d8f3d04d595849183b0b08376be2efadec0804946e897",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS",
+      "hash": "dfd465a3fc22cbe605e7741f4f1595d9a0e61b38dadde9548d0370332d01f470",
+      "cached": true
+    },
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Security",
+      "hash": "0ab472ae577c94d92d10bb85819e747c5faf8bbc18ce8623d88c1cec07bd1d8a",
+      "cached": true
+    },
+    {
+      "url": "https://docs.docker.com/get-started/",
+      "hash": "7047102e12f9486e1c04047d4e9338463c00d900a8b43a353f7e85deb9801f6d",
+      "cached": true
+    },
+    {
+      "url": "https://docs.docker.com/get-started/docker-overview/",
+      "hash": "425c6d7d90af58e9420ea0947ca7f66f4b0c07eebe2c521ab92cec4282705e6d",
+      "cached": true
+    },
+    {
+      "url": "https://docs.docker.com/get-started/introduction/",
+      "title": "Get started with Docker containers",
+      "hash": "67fe1bfc745f2de61b12c402f4899fdfd399339f9a77826269c81f9366d158dc",
+      "chars": 679,
+      "license": "Apache-2.0; https://github.com/docker/docs/blob/main/LICENSE"
+    },
+    {
+      "url": "https://docs.docker.com/get-started/introduction/get-docker-desktop/",
+      "hash": "58de9f4028658c6a423252ce874793c25076c6953e5f4010a03f15d5041dfb74",
+      "cached": true
+    },
+    {
+      "url": "https://docs.docker.com/get-started/introduction/develop-with-containers/",
+      "title": "Get started with Docker containers",
+      "hash": "67fe1bfc745f2de61b12c402f4899fdfd399339f9a77826269c81f9366d158dc",
+      "chars": 679,
+      "license": "Apache-2.0; https://github.com/docker/docs/blob/main/LICENSE"
+    },
+    {
+      "url": "https://docs.docker.com/get-started/introduction/build-and-push-first-image/",
+      "title": "Get started with Docker containers",
+      "hash": "67fe1bfc745f2de61b12c402f4899fdfd399339f9a77826269c81f9366d158dc",
+      "chars": 679,
+      "license": "Apache-2.0; https://github.com/docker/docs/blob/main/LICENSE"
+    },
+    {
+      "url": "https://docs.docker.com/get-started/introduction/whats-next/",
+      "title": "Get started with Docker containers",
+      "hash": "67fe1bfc745f2de61b12c402f4899fdfd399339f9a77826269c81f9366d158dc",
+      "chars": 679,
+      "license": "Apache-2.0; https://github.com/docker/docs/blob/main/LICENSE"
+    },
+    {
+      "url": "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/",
+      "hash": "eb26756f6691ea30f1db31836986c96fba5d2413c6db643bf0dccc69fbca3702",
+      "cached": true
+    },
+    {
+      "url": "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-an-image/",
+      "hash": "4756d6a7258a271ee7b424ddce18f5ef2137fd09f485578b24046ef74cd4265e",
+      "cached": true
+    },
+    {
+      "url": "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-registry/",
+      "hash": "76e1c203cb918ab795255626ccb4a7ff7d5e03cb5628ea86c4fc7859c168be6c",
+      "cached": true
+    },
+    {
+      "url": "https://docs.docker.com/get-started/docker-concepts/building-images/writing-a-dockerfile/",
+      "hash": "09b4ea4bd8738d8b3ce87b65637bf944f9933424bf5fc0cabcb8b874e052d5fb",
+      "cached": true
+    },
+    {
+      "url": "https://docs.docker.com/get-started/docker-concepts/running-containers/publishing-ports/",
+      "hash": "158b6360a7c526a4070f7b39f4405a78dbe1655eb2745d769727dfa666cc0f37",
+      "cached": true
+    },
+    {
+      "url": "https://docs.docker.com/get-started/workshop/",
+      "title": "Get started with Docker containers",
+      "hash": "67fe1bfc745f2de61b12c402f4899fdfd399339f9a77826269c81f9366d158dc",
+      "chars": 679,
+      "license": "Apache-2.0; https://github.com/docker/docs/blob/main/LICENSE"
+    },
+    {
+      "url": "https://docs.docker.com/get-started/workshop/02_our_app/",
+      "title": "Get started with Docker containers",
+      "hash": "67fe1bfc745f2de61b12c402f4899fdfd399339f9a77826269c81f9366d158dc",
+      "chars": 679,
+      "license": "Apache-2.0; https://github.com/docker/docs/blob/main/LICENSE"
+    },
+    {
+      "url": "https://docs.docker.com/get-started/workshop/03_updating_app/",
+      "title": "Get started with Docker containers",
+      "hash": "67fe1bfc745f2de61b12c402f4899fdfd399339f9a77826269c81f9366d158dc",
+      "chars": 679,
+      "license": "Apache-2.0; https://github.com/docker/docs/blob/main/LICENSE"
+    },
+    {
+      "url": "https://docs.docker.com/get-started/workshop/05_persisting_data/",
+      "title": "Get started with Docker containers",
+      "hash": "67fe1bfc745f2de61b12c402f4899fdfd399339f9a77826269c81f9366d158dc",
+      "chars": 679,
+      "license": "Apache-2.0; https://github.com/docker/docs/blob/main/LICENSE"
+    },
+    {
+      "url": "https://docs.docker.com/get-started/workshop/06_bind_mounts/",
+      "title": "Get started with Docker containers",
+      "hash": "67fe1bfc745f2de61b12c402f4899fdfd399339f9a77826269c81f9366d158dc",
+      "chars": 679,
+      "license": "Apache-2.0; https://github.com/docker/docs/blob/main/LICENSE"
+    },
+    {
+      "url": "https://docs.docker.com/get-started/workshop/07_multi_container/",
+      "title": "Get started with Docker containers",
+      "hash": "67fe1bfc745f2de61b12c402f4899fdfd399339f9a77826269c81f9366d158dc",
+      "chars": 679,
+      "license": "Apache-2.0; https://github.com/docker/docs/blob/main/LICENSE"
+    },
+    {
+      "url": "https://docs.docker.com/get-started/workshop/08_using_compose/",
+      "hash": "0262514d815794392569330e26f34102f5d70e8d7f3a79cfdc1e1be02f8bd1ae",
+      "cached": true
+    },
+    {
+      "url": "https://docs.docker.com/compose/intro/compose-application-model/",
+      "hash": "407a1e0715a4a23362851266727aa8df9c664209895f035f48263053d70aec6a",
+      "cached": true
+    },
+    {
+      "url": "https://docs.docker.com/reference/dockerfile/",
+      "hash": "4ee3fd055dd80a3dcf7a14cde8b483e85689ca7f518d161158ad5db71caf5191",
+      "cached": true
+    },
+    {
+      "url": "https://docs.docker.com/engine/security/",
+      "hash": "d3104a055251cb462071d09fa281e770e9fba393a1c1d98c54a603378205965a",
+      "cached": true
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/tutorial-start.html",
+      "title": "Chapter 1. Getting Started",
+      "hash": "d627a2f40a2f9d283a6ba74836acecc746dcfbef27485f52ae8a8f31348f43a9",
+      "chars": 736,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/tutorial-createdb.html",
+      "title": "1.3. Creating a Database",
+      "hash": "53f191521bec1ee8c8dec7eb8233829da343f53f0f6892093e03bf8def14fa4b",
+      "chars": 5092,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/tutorial-table.html",
+      "title": "2.3. Creating a New Table",
+      "hash": "1b0a35f437bc26359472c22eb7d5be8f56a2453a69d5d0bfb2a04849e1edd55f",
+      "chars": 2697,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/tutorial-populate.html",
+      "title": "2.4. Populating a Table With Rows",
+      "hash": "8b058822eccf5b994306ce8775e44f8532d4f703bb2dc8ac62beae77f1905b1d",
+      "chars": 2673,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/tutorial-select.html",
+      "title": "2.5. Querying a Table",
+      "hash": "952a7c6b51ac7d93bfc5f808abcc75cc833e107122fa3b28e220f29ba8258179",
+      "chars": 4017,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/tutorial-join.html",
+      "title": "2.6. Joins Between Tables",
+      "hash": "2707d09bee666c8e138c2ee9c68392f91c811faf9c6216b4c79d6fc2f0337058",
+      "chars": 6341,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/tutorial-agg.html",
+      "title": "2.7. Aggregate Functions",
+      "hash": "cd3968cd2211036bc26e46f59cd704609b698ae85f3dc86412c32fcd23514136",
+      "chars": 4685,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/tutorial-update.html",
+      "title": "2.8. Updates",
+      "hash": "375e5f62099ed15f0be260d4beb4a6dadb2342a93b199d486f788de8ad931a38",
+      "chars": 1213,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/tutorial-delete.html",
+      "title": "2.9. Deletions",
+      "hash": "d12abac8d5e9ab45b184b2468b8106761546c2a73d4ba273d478f47748e28c2d",
+      "chars": 1366,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/tutorial-fk.html",
+      "title": "3.3. Foreign Keys",
+      "hash": "bbab4640f74e9040e3465fc535e95abf24582be7fd42ae00fd6122e4b8362a79",
+      "chars": 2055,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/tutorial-transactions.html",
+      "title": "3.4. Transactions",
+      "hash": "a8aa805d5d282a4885aab4b0fa6d975120351864fa0351af8fe0c7c6356a3967",
+      "chars": 6822,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/tutorial-window.html",
+      "title": "3.5. Window Functions",
+      "hash": "f4865c915fbc4eb3c6f27ed4fc0a76ce610b87f97e178f403b5d39a8f80a26ad",
+      "chars": 7862,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/tutorial-views.html",
+      "title": "3.2. Views",
+      "hash": "b52ea2aef0da9b3b69124366bae5bc58ef7e00f7b5e5bdaebbe47a3ccee75ee0",
+      "chars": 1409,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/ddl-basics.html",
+      "title": "5.1. Table Basics",
+      "hash": "696c75ab8c098e194d7463c5ee48d57093eff64929785800dd80a17a007b4bc4",
+      "chars": 4952,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/ddl-constraints.html",
+      "title": "5.5. Constraints",
+      "hash": "087a6aa242475f254f175069166104ad30f8793abee97d95f1e7fda46d66598c",
+      "chars": 12000,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/ddl-schemas.html",
+      "title": "5.10. Schemas",
+      "hash": "5ed1a6d7dd71c496536e582c566dd42e62b85eb4dc8d341c26490e6dc8468b16",
+      "chars": 12000,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/ddl-priv.html",
+      "title": "5.8. Privileges",
+      "hash": "70d959b27c8db4d54e84bd94009737c57f4e4882b93cd7df5a128706db4c40bc",
+      "chars": 12000,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/ddl-rowsecurity.html",
+      "title": "5.9. Row Security Policies",
+      "hash": "b232e464ea3342ea5c2e1f5387c8da09ac5df5616aaab431876fe4ac68632fde",
+      "chars": 12000,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/queries-table-expressions.html",
+      "title": "7.2. Table Expressions",
+      "hash": "b9962c64712250f31ead8bf0db3cf61b8b3c73233f85f3e568b3825145980020",
+      "chars": 12000,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/queries-select-lists.html",
+      "title": "7.3. Select Lists",
+      "hash": "773e80636d173ea98d8e49ec6d070f25d3600c8c8f5ffccefd05d287210f42d1",
+      "chars": 5241,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/queries-union.html",
+      "title": "7.4. Combining Queries (UNION, INTERSECT, EXCEPT)",
+      "hash": "96d6e05c0544859dd3cdd2e0fef9fd51062de2d0d09b86db688e6d8b13834a94",
+      "chars": 2870,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/queries-order.html",
+      "title": "7.5. Sorting Rows (ORDER BY)",
+      "hash": "63b29bd6bf70510f0170d9a648221dce889b1a9e716928fa9d8ae46b1de73297",
+      "chars": 3687,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/queries-limit.html",
+      "title": "7.6. LIMIT and OFFSET",
+      "hash": "c00580a1d52ab9eb812064c84c700b9fd06edef3082aade6a0b19177b0d73c5d",
+      "chars": 2391,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/queries-with.html",
+      "title": "7.8. WITH Queries (Common Table Expressions)",
+      "hash": "566aec7cf0a850edf45f1b2c720c5db82fc8237dc1f144872344d26165d0e887",
+      "chars": 12000,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/datatype-numeric.html",
+      "title": "8.1. Numeric Types",
+      "hash": "c211fe82fb9df3875a6d594c17571a8fb68f57d77737301cbb577a64e91b083a",
+      "chars": 12000,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/datatype-character.html",
+      "title": "8.3. Character Types",
+      "hash": "04110a93239f4e139ae74a0b8b665ba72d88d79daef2ea8d1e4f5b6b0479c8b2",
+      "chars": 7146,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/datatype-datetime.html",
+      "title": "8.5. Date/Time Types",
+      "hash": "8af6a40368ee22841c8645aabf8e2b23cdcc2efd49cef00b2a59bc649ab3fccd",
+      "chars": 12000,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/datatype-json.html",
+      "title": "8.14. JSON Types",
+      "hash": "de6e971c3faf1834d5e7b00b9bc21f9a05ce85043a0d70a3bd89d29d943640dc",
+      "chars": 12000,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/indexes.html",
+      "title": "Chapter 11. Indexes",
+      "hash": "aa2d9c1ec74511eb6499a43ba09d965893cffd96c7be7daf3bb4ed87ac44e0ea",
+      "chars": 1342,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/textsearch.html",
+      "title": "Chapter 12. Full Text Search",
+      "hash": "6d26f374062c52090c528f9b51caf7b47f4883af779710f5cafd4c4664001b54",
+      "chars": 1521,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/intro-whatis.html",
+      "title": "1.  What Is PostgreSQL?",
+      "hash": "fe8088cc8436c3bd341e7973c31600f05babd97b32a629d5d316c13daad7eb0a",
+      "chars": 1479,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/transaction-iso.html",
+      "title": "13.2. Transaction Isolation",
+      "hash": "37749681c65be28c655a8a589cd900a2ae56313f70d17ac80762abb08fb251a4",
+      "chars": 12000,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/mvcc.html",
+      "title": "Chapter 13. Concurrency Control",
+      "hash": "4f5b1f324fb7f08448315d95a20f9e09be54842bf745e8db8a497905b76722d1",
+      "chars": 1576,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/sql-explain.html",
+      "title": "EXPLAIN",
+      "hash": "2f4337ca62cf6fecddc0c3f07be34ceeddb92476bd77a2e3f859fa0c9be0500c",
+      "chars": 12000,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/using-explain.html",
+      "title": "14.1. Using EXPLAIN",
+      "hash": "47b76958cb7003daf4dc845c628f955a08f01cc9eb815a25172b24768400a121",
+      "chars": 12000,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/performance-tips.html",
+      "title": "Chapter 14. Performance Tips",
+      "hash": "061ec301489ee778bc4b1659fbafb1c36aee3f907288f5acd5a609d0136ea759",
+      "chars": 1503,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/backup-dump.html",
+      "title": "25.1. SQL Dump",
+      "hash": "00dd1fec2cebc37de1d81f4a26e2675e05b7efa162171863f117f334b314767f",
+      "chars": 9804,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/backup-file.html",
+      "title": "25.2. File System Level Backup",
+      "hash": "ec0339f1a5fbeb8e42cc865d1120d296721494bb35e6f1459891c367688347ae",
+      "chars": 4939,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/client-authentication.html",
+      "title": "Chapter 20. Client Authentication",
+      "hash": "e449f73c7c0337effe2c6907d6c301058761ed24eb3e9115027948a841f2ea53",
+      "chars": 2756,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/sql-createindex.html",
+      "title": "CREATE INDEX",
+      "hash": "68dfe0a771a516166f2ff4d48a0d8404dae93e228feeacefe08731101bcdcf91",
+      "chars": 12000,
+      "license": "PostgreSQL; https://www.postgresql.org/about/licence/"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/first-steps/",
+      "title": "First Steps - FastAPI First Steps¶",
+      "hash": "f068da4c9b32ee227b519afe75249be0ae1321e88d53f3aa635c9a8a62079a6d",
+      "chars": 12000,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/path-params/",
+      "title": "Path Parameters - FastAPI Path Parameters¶",
+      "hash": "65c1d6c4d4f5998003091e31bef294553e89e6f37fe31ed9657024660999d2a9",
+      "chars": 10373,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/query-params/",
+      "title": "Query Parameters - FastAPI Query Parameters¶",
+      "hash": "ef49ed2a29f5d9ab557fb0a3b1e241579bba2acf18547b1e1bd8ed72d61c2882",
+      "chars": 5756,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/body/",
+      "title": "Request Body - FastAPI Request Body¶",
+      "hash": "c1d125930531a531613e67526c275cc9778282ef454d8a3fda900e1b1bac4a3a",
+      "chars": 7309,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/query-params-str-validations/",
+      "title": "Query Parameters and String Validations - FastAPI Query Parameters and String Validations¶",
+      "hash": "88f4ace354f3f6abbbd77f932d6f62aacc88bbfa29aa93f21a845cfdf8bb722a",
+      "chars": 12000,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/path-params-numeric-validations/",
+      "title": "Path Parameters and Numeric Validations - FastAPI Path Parameters and Numeric Validations¶",
+      "hash": "a645eac81a3a6e6464f3dd23985a9df7b148112792aa72a27877077b958da0d6",
+      "chars": 11326,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/body-multiple-params/",
+      "title": "Body - Multiple Parameters - FastAPI Body - Multiple Parameters¶",
+      "hash": "28564d336975ced3487bca03a599214c8c5eab9f0c1e86814000c1a28e2f3874",
+      "chars": 9043,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/body-fields/",
+      "title": "Body - Fields - FastAPI Body - Fields¶",
+      "hash": "75d6ca6ad0dcc687f12b41c66391f34fc7ee1663f539397088d710b6c9dc09d8",
+      "chars": 4572,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/body-nested-models/",
+      "title": "Body - Nested Models - FastAPI Body - Nested Models¶",
+      "hash": "08dbebf0ecc44ab40a1004ccddddb9bcd244beb93f24e3b45c3009a04e53e973",
+      "chars": 9145,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/response-model/",
+      "title": "Response Model - Return Type - FastAPI Response Model - Return Type¶",
+      "hash": "4a643298ce71047eeb82b0ca6e78ca87b3ae5348562f1efb0848712c31d6c9d6",
+      "chars": 12000,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/extra-models/",
+      "title": "Extra Models - FastAPI Extra Models¶",
+      "hash": "833e82abd84e930e80f7d6b9370e456baa00bafc19e5c2e029f60c898f8f3635",
+      "chars": 8568,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/request-files/",
+      "title": "Request Files - FastAPI Request Files¶",
+      "hash": "c08ad92d56823c12f4e2eb933927ec8066067fb6ae906557c14c80c65ea86c53",
+      "chars": 12000,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/handling-errors/",
+      "title": "Handling Errors - FastAPI Handling Errors¶",
+      "hash": "1156346319e70574d2081112d9fa2b2a88e014535ea4544c20111628b1572064",
+      "chars": 12000,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/path-operation-configuration/",
+      "title": "Path Operation Configuration - FastAPI Path Operation Configuration¶",
+      "hash": "7b501c50e5834e71475888d111a9ed55a0c81bba36c60eca97ef62c13f0b6231",
+      "chars": 6025,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/encoder/",
+      "title": "JSON Compatible Encoder - FastAPI JSON Compatible Encoder¶",
+      "hash": "b2d1832233d7db463c30c78e51b6a2c5bd465712461884ec4cfebc74ecd6a8f7",
+      "chars": 1912,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/body-updates/",
+      "title": "Body - Updates - FastAPI Body - Updates¶",
+      "hash": "fcb4f21e7af222dc2774ce8ef40427ec3d63b1be4d96794052fc9608f1878894",
+      "chars": 7403,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/dependencies/",
+      "title": "Dependencies - FastAPI Dependencies¶",
+      "hash": "945f44f7dff0dbb518b74d285413f4c31c52961e6193b3801717e08ee7e618b4",
+      "chars": 12000,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/dependencies/classes-as-dependencies/",
+      "title": "Classes as Dependencies - FastAPI Classes as Dependencies¶",
+      "hash": "f52dc52595af433d18af835fbb172e08ef7c99f41bef4c53e476a378b3b671c8",
+      "chars": 12000,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/security/first-steps/",
+      "title": "Security - First Steps - FastAPI Security - First Steps¶",
+      "hash": "75e642e22efa82a65bcffeda299885236c269e046a4161a08d880208ef62baf0",
+      "chars": 9532,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/security/simple-oauth2/",
+      "title": "Simple OAuth2 with Password and Bearer - FastAPI Simple OAuth2 with Password and Bearer¶",
+      "hash": "02b8a50e5f2c6c6776f601a6727a2e6360481dd61e8269dbb8527bb1070a9d9d",
+      "chars": 12000,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/",
+      "title": "OAuth2 with Password (and hashing), Bearer with JWT tokens - FastAPI OAuth2 with Password (and hashing), Bearer with JWT tokens¶",
+      "hash": "9b30a9a38358cba42e0cf0ddddc2e45ceef6ba8537dd9e0680963a2cbd930959",
+      "chars": 12000,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/middleware/",
+      "title": "Middleware - FastAPI Middleware¶",
+      "hash": "0d286a9d3a0c6560fea5dfd1459604b0158aee2cba80c2c8ff6e9a6628d20e4f",
+      "chars": 4052,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/cors/",
+      "title": "CORS (Cross-Origin Resource Sharing) - FastAPI CORS (Cross-Origin Resource Sharing)¶",
+      "hash": "816a4ff4b0114e7a388efcd3c54f3ae74c7f8e6dc42ff03d9f9406d951d747a0",
+      "chars": 5205,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/sql-databases/",
+      "title": "SQL (Relational) Databases - FastAPI SQL (Relational) Databases¶",
+      "hash": "1b7fe2fdf727e618f6f1199d4dc1e7fea1e1f57781457a2211862bf4c94ba424",
+      "chars": 12000,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/bigger-applications/",
+      "title": "Bigger Applications - Multiple Files - FastAPI Bigger Applications - Multiple Files¶",
+      "hash": "4982394f5c27aed9589084333af678087cafc0e7c65b7535be5df903baaf58c4",
+      "chars": 12000,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/background-tasks/",
+      "title": "Background Tasks - FastAPI Background Tasks¶",
+      "hash": "da6b50ed533231b8171a98244ad17a6709c1dd9f9ed9655980200df794b1b65d",
+      "chars": 7289,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/metadata/",
+      "title": "Metadata and Docs URLs - FastAPI Metadata and Docs URLs¶",
+      "hash": "8ea76e8219664627c656a8afc62388cd1e9214ac0e0af3d20e6c731607e4f0bd",
+      "chars": 7439,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/static-files/",
+      "title": "Static Files - FastAPI Static Files¶",
+      "hash": "350c8fcdf3ef6e4f9cfd4fabddc611c0ffabb88d64e3316575a0c416ca92ebf3",
+      "chars": 1933,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/testing/",
+      "title": "Testing - FastAPI Testing¶",
+      "hash": "dcdf1ca33ead38db2695d5e1d11e2110db98a56f52efa866d74b8e2d76bc1e26",
+      "chars": 11233,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/debugging/",
+      "title": "Debugging - FastAPI Debugging¶",
+      "hash": "ceb215f02fe2ff63b911735e092f40b3d78fe483141f2088b8aa2ba417cde066",
+      "chars": 2289,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/advanced/events/",
+      "title": "Lifespan Events - FastAPI Lifespan Events¶",
+      "hash": "1f4d08584f706d865ead37e38e11ae226dea3c98ec7067770133f0f660481d46",
+      "chars": 9844,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/advanced/websockets/",
+      "title": "WebSockets - FastAPI WebSockets¶",
+      "hash": "e2b609a42ad479b4ac220a1787cd3629400b92fb76b018196b16efbf68bdc142",
+      "chars": 12000,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/deployment/concepts/",
+      "title": "Deployments Concepts - FastAPI Deployments Concepts¶",
+      "hash": "3ef195b841d12f8132139d601dbb3d4e8e5c1ca0964c4d23802f4ed4c1eefd75",
+      "chars": 12000,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/deployment/docker/",
+      "title": "FastAPI in Containers - Docker - FastAPI FastAPI in Containers - Docker¶",
+      "hash": "1cc65e9b82d4bc04174e7e60b0651790102e302ea79b11c0bb0a13116719149e",
+      "chars": 12000,
+      "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html",
+      "title": "Authentication - OWASP Cheat Sheet Series Authentication Cheat Sheet¶",
+      "hash": "d11c712d33569e29b308da0ffdefadaf3c9da3b2ca31db2c8ab014f29e347d87",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html",
+      "title": "Authorization - OWASP Cheat Sheet Series Authorization Cheat Sheet¶",
+      "hash": "86ddd0ad20ed715fa6aa796b020dd6b955a322f9cb8fd1e589e533677dcd96ed",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html",
+      "title": "Session Management - OWASP Cheat Sheet Series Session Management Cheat Sheet¶",
+      "hash": "93935135354e24d257eeaf3a8ac5e7cff26c6ec6e51f8dbe8f5e3db7c0479104",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+      "title": "Password Storage - OWASP Cheat Sheet Series Password Storage Cheat Sheet¶",
+      "hash": "3742b3f1720206fd1b67e3606cacc5930ab214f68e0b5a7574c2c63f3d546ef7",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html",
+      "title": "Forgot Password - OWASP Cheat Sheet Series Forgot Password Cheat Sheet¶",
+      "hash": "0591e11e49be284e7c536c328172f215b6a51d197503293955bd4363bc48e968",
+      "chars": 9791,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html",
+      "title": "Multifactor Authentication - OWASP Cheat Sheet Series Multifactor Authentication Cheat Sheet¶",
+      "hash": "8c91a515bab151f91a0ecac13f0347322db74a079cd9d4c95ef06120ab786bfc",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html",
+      "title": "Cross Site Scripting Prevention - OWASP Cheat Sheet Series Cross Site Scripting Prevention Cheat Sheet¶",
+      "hash": "d0b4c5d5380174e287c0906f8d534af2fa300ed236bf628a4d9e586e2caccd2f",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html",
+      "title": "SQL Injection Prevention - OWASP Cheat Sheet Series SQL Injection Prevention Cheat Sheet¶",
+      "hash": "e9fde8cd4fc1f0ab000432d2a49b6c278f27cf38350d059b25959351b99769d2",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html",
+      "title": "Input Validation - OWASP Cheat Sheet Series Input Validation Cheat Sheet¶",
+      "hash": "a4a66df9d8a5e49cee2c33184fa6784ddc4f29f5bd7bab282b26a7bbffde855a",
+      "chars": 9951,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html",
+      "title": "REST Security - OWASP Cheat Sheet Series REST Security Cheat Sheet¶",
+      "hash": "1650c9f9d3d97efcc224adda86930390b9ef8fcb5be57116fb6a9bd67bfb639f",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/REST_Assessment_Cheat_Sheet.html",
+      "title": "REST Assessment - OWASP Cheat Sheet Series REST Assessment Cheat Sheet¶",
+      "hash": "12595477b93583b70bc5cb6f89d7e84e8c9445d4fce99f645554a21b3a8a35bf",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html",
+      "title": "HTTP Headers - OWASP Cheat Sheet Series HTTP Security Response Headers Cheat Sheet¶",
+      "hash": "b156f6b061ae7fe752f853c31b4632aa0d4ed40e289feccba96699cc8f8325a1",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html",
+      "title": "Content Security Policy - OWASP Cheat Sheet Series Content Security Policy Cheat Sheet¶",
+      "hash": "fcc225b05d8534662097116bad9d3fe928467ee4cd852329fa2aca835ba29617",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html",
+      "title": "File Upload - OWASP Cheat Sheet Series File Upload Cheat Sheet¶",
+      "hash": "1d7977297724e126547c671e6fc736c20c4af86381063816f70e78304a7e42f1",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html",
+      "title": "Logging - OWASP Cheat Sheet Series Logging Cheat Sheet¶",
+      "hash": "bdfc1b343e2e59dc93409f7bc825de18a16f25df9667c6193b57716a915b753c",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html",
+      "title": "Error Handling - OWASP Cheat Sheet Series Error Handling Cheat Sheet¶",
+      "hash": "d8fc8da775ed855b14ac86b428ad574accceabcf93e86e5468879c61add4d622",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html",
+      "title": "Secrets Management - OWASP Cheat Sheet Series Secrets Management Cheat Sheet¶",
+      "hash": "f2a1b0ff22cbb69abdd888980fc6cdf217929099fbb05ff7489a690f4652adc2",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html",
+      "title": "Server Side Request Forgery Prevention - OWASP Cheat Sheet Series Server-Side Request Forgery Prevention Cheat Sheet¶",
+      "hash": "caad2b7e60af7d95b4cc7a84722d8b3398515b7b0066c1ae7ba789c65e567954",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html",
+      "title": "Transport Layer Security - OWASP Cheat Sheet Series Transport Layer Security Cheat Sheet¶",
+      "hash": "d70f0b56f532347fa10165a0f0cd7975f8f1cd23c5b3c42d295a04a47ae49388",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html",
+      "title": "WebSocket Security - OWASP Cheat Sheet Series WebSocket Security Cheat Sheet¶",
+      "hash": "b18ae29ccacfd60d3b5728a78f9c488e9cf92285dd9e4638684a87dab04e77fa",
+      "chars": 11499,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html",
+      "title": "Docker Security - OWASP Cheat Sheet Series Docker Security Cheat Sheet¶",
+      "hash": "cb8362725d886de94c296d89d58eb62ef318900565f12e11d576188f220d901a",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Kubernetes_Security_Cheat_Sheet.html",
+      "title": "Kubernetes Security - OWASP Cheat Sheet Series Kubernetes Security Cheat Sheet¶",
+      "hash": "01ead16c58cc5bc6ce13ea551d95bdad420c01e1d2a680ede6fe9bebdf01a625",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Dependency_Graph_SBOM_Cheat_Sheet.html",
+      "title": "Dependency Graph SBOM - OWASP Cheat Sheet Series Dependency Graph & SBOM Best Practices Cheat Sheet¶",
+      "hash": "0a599e1f4b645e9ab9f046981cc9950d4ffb317e00a04deee89988da587b1768",
+      "chars": 4131,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Third_Party_Javascript_Management_Cheat_Sheet.html",
+      "title": "Third Party Javascript Management - OWASP Cheat Sheet Series Third Party JavaScript Management Cheat Sheet¶",
+      "hash": "18c12963e006d1cc60fe95cdb5cb0c8798b959c97a60d70b06708c616cf53c29",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html",
+      "title": "Transaction Authorization - OWASP Cheat Sheet Series Transaction Authorization Cheat Sheet¶",
+      "hash": "218237f92e5aa0622a19c6d9993c2e98d0cf39506de8dd8c69602c58a77bd3c1",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html",
+      "title": "Unvalidated Redirects and Forwards - OWASP Cheat Sheet Series Unvalidated Redirects and Forwards Cheat Sheet¶",
+      "hash": "db8e630c1377efdf920dd58e604abacfd484c541d40806e7672afebb1ad79b66",
+      "chars": 7343,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html",
+      "title": "OAuth2 - OWASP Cheat Sheet Series OAuth 2.0 Protocol Cheatsheet¶",
+      "hash": "3b3fa44e464dc8fc2d0dec17e25850c9a7431560c7e18e0bdddf692757477d9a",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Secure_Cloud_Architecture_Cheat_Sheet.html",
+      "title": "Secure Cloud Architecture - OWASP Cheat Sheet Series Cloud Architecture Security Cheat Sheet¶",
+      "hash": "1939fee17a30d04aeb659081ccb7ea60ad0611963b33d4016ada8e71db636339",
+      "chars": 12000,
+      "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/overview/",
+      "title": "Overview",
+      "hash": "e181faf0d59088880daf17dcbbfbad8a0c0d097dc081c5e986024ee720412765",
+      "chars": 9917,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/overview/components/",
+      "title": "Kubernetes Components",
+      "hash": "726e6c986cce387eb464c45ac52eb1736f5a80a8543baed6b98a166a1353a2ac",
+      "chars": 2867,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/architecture/",
+      "title": "Cluster Architecture",
+      "hash": "e348546d9a913c8ac5ac8622c85dadcb8a70fd19ee9fabfcc2e837004a2f9f09",
+      "chars": 10846,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/architecture/nodes/",
+      "title": "Nodes",
+      "hash": "56c6ea50b8d6a15a2079215ced7d0cb200ba1b9b486e7d7300a51ada601444ad",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/containers/images/",
+      "title": "Images",
+      "hash": "90ad0802a8f39f39ff96787221cb9c06940af2149548391f3b9cf248f753988c",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/containers/container-environment/",
+      "title": "Container Environment",
+      "hash": "137b983fb5a48df1288f42bd42b535c0e0d08c4bde77344e874a17025adbf2b6",
+      "chars": 1975,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/",
+      "title": "Pods",
+      "hash": "fa0051d6c6e9d3bdf153b710f8c4f7cb1d2815a8aeb884e5adad876a6e0c9b12",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/",
+      "title": "Pod Lifecycle",
+      "hash": "517133a5f10f2092bb84f583e8855fd69c4059a5aed62ea65876f41ea33e4231",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+      "title": "Deployments",
+      "hash": "9f6869b1601186477f509e35b7a4579521dff9520e5f6c7cb26032bc2d5718d4",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/",
+      "title": "StatefulSets",
+      "hash": "fa3a20de9cbfa6ac3acc5610ed0aec8acb64f697acc39f83e40547f47bd05ac7",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/",
+      "title": "DaemonSet",
+      "hash": "b0b1053eaf40072fbbb0fa342ff8d01fc03d6fa98b2cc683f63e712e67350d3a",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
+      "title": "Jobs",
+      "hash": "113aeb2f2d97dc8e46d2ebd3c458564a1d62c73fcbb8123943378a4a214015b9",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
+      "title": "CronJob",
+      "hash": "f4f95f6fefc9a6d073ca5e9cb0287246c3b12257d78751fe74c02c929239f87f",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/services-networking/service/",
+      "title": "Service",
+      "hash": "e807abec8238ca3966dba86c10f40003667add2f29b3b34692ae0768fd779727",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/services-networking/ingress/",
+      "title": "Ingress",
+      "hash": "5af06ff6f1f68bfe772693f86289e1a299f7a0714fb96d956575d41298e889f6",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/",
+      "title": "DNS for Services and Pods",
+      "hash": "b573cc14519e8b12bc25a80b6c1c6e50726f4a8dbeb4d7fed5ed9ccc9867451e",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/",
+      "title": "Network Policies",
+      "hash": "57f3675b03e4a9ff96bfdda544e881e6b5dc134aa3e33234da0efede64d0fa34",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/storage/volumes/",
+      "title": "Volumes",
+      "hash": "0947cc791542d9603a8cc1d3b078be398ec1433e2423b2c39431958b4bd8f594",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/",
+      "title": "Persistent Volumes",
+      "hash": "2a850ea4063874db05330a5135069ffe66b3ec4e2ab9daaf5c903e11ae006d71",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/configuration/configmap/",
+      "title": "ConfigMaps",
+      "hash": "3711e12d5ae6b760eb0c3aa1ca34d7671a3c166f26033c2c3fecccf0a7091807",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/configuration/secret/",
+      "title": "Secrets",
+      "hash": "70d5a19f87e815e9f7598bdfad7509bdc5fae5a0cbf99a7877ac7802d3e3e7ac",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/security/rbac-good-practices/",
+      "title": "Role Based Access Control Good Practices",
+      "hash": "680357b3bd3cf9abc7d506c908da15616c9ee2e0c46a3d55a39821e6d54f3dcf",
+      "chars": 11221,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/security/pod-security-standards/",
+      "title": "Pod Security Standards",
+      "hash": "f85ca16b524c4ce83ffea37b3c98acea14ff0befa8e188068728451eb29f7bdc",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/",
+      "title": "Resource Management for Pods and Containers",
+      "hash": "a4bd665ac05c8e493f37970f28e4879a06c9290f46f93cd48e37cf5e71affb14",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/",
+      "title": "Configure Liveness, Readiness and Startup Probes",
+      "hash": "12538e3452e51d19745630ea5c8ab57ce761d3faa2a69870fe76b7d1aa73a6ff",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/",
+      "title": "Debug Pods",
+      "hash": "a51e4357dd6014112223da5695cb956a35b0a8f906bd505133b549e374173877",
+      "chars": 7574,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/",
+      "title": "Debug Services",
+      "hash": "bb7c7a553b80dd17033d783308acba61c61c0a0bcc9e757abaed735464a43aee",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    },
+    {
+      "url": "https://kubernetes.io/docs/concepts/cluster-administration/logging/",
+      "title": "Logging Architecture",
+      "hash": "14915641bf901ffed7a1673ab81036016b7bcb2e8b17478c927904a5e68e5b3a",
+      "chars": 12000,
+      "license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE"
+    }
+  ],
+  "failed": [
+    {
+      "url": "https://www.postgresql.org/docs/18/backup-online.html",
+      "reason": "HTTP 404"
+    },
+    {
+      "url": "https://www.postgresql.org/docs/18/auth-pg-hba.html",
+      "reason": "HTTP 404"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/status-codes/",
+      "reason": "HTTP 404"
+    },
+    {
+      "url": "https://fastapi.tiangolo.com/tutorial/forms/",
+      "reason": "HTTP 404"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Request_Forgery_Prevention_Cheat_Sheet.html",
+      "reason": "HTTP 404"
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html",
+      "reason": "Missing title/source text"
+    }
+  ],
+  "retrieved_at": "2026-12-04T10:34:06Z"
+}

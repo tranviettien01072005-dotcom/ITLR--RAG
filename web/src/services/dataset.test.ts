@@ -25,6 +25,15 @@ it.each([base, `${base},${provenance}`])("appends rows matching the existing cat
   expect(row.split(",")).toHaveLength(header.split(",").length);
 });
 
+it("neutralizes spreadsheet formulas from user-supplied fields", async () => {
+  writeFileSync(state.csv, `${base}\n`);
+  const { appendCatalogRow } = await import("./dataset");
+  await appendCatalogRow({ title: "=HYPERLINK(\"http://evil\")", description: "@SUM(1+1)" } as never);
+  const row = readFileSync(state.csv, "utf8").trimEnd().split("\n")[1];
+  expect(row).toContain("'=HYPERLINK");
+  expect(row).toContain("'@SUM");
+});
+
 it("rejects an unknown header without appending data", async () => {
   const original = "item_id,title,unknown\n";
   writeFileSync(state.csv, original);
@@ -43,6 +52,17 @@ it("serializes concurrent appends so IDs remain unique and ordered", async () =>
   ]);
   expect(ids.sort((a, b) => a - b)).toEqual([1, 2, 3]);
   expect(readFileSync(state.csv, "utf8").trimEnd().split("\n")).toHaveLength(4);
+});
+
+it("serializes appends across independent module instances", async () => {
+  writeFileSync(state.csv, `${base}\n`);
+  const first = await import("./dataset");
+  vi.resetModules();
+  const second = await import("./dataset");
+  const ids = await Promise.all(Array.from({ length: 10 }, (_, i) =>
+    (i % 2 ? first : second).appendCatalogRow({ title: `Row ${i}`, description: "D" })));
+  expect(new Set(ids).size).toBe(10);
+  expect(readFileSync(state.csv, "utf8").trimEnd().split("\n")).toHaveLength(11);
 });
 
 it("allocates the next id from the maximum row, not the last line", async () => {

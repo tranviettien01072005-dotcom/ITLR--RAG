@@ -24,7 +24,8 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install -r requirements.txt '.[dev]'
+      - run: python -m ruff check itlr scripts eval tests
       - run: python -m pip check
       - run: python -m compileall -q itlr scripts eval
       - run: python -m pytest -q tests --junitxml=reports/pytest.xml

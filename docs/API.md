@@ -13,7 +13,8 @@ Một worker (`--workers 1`); rate limit lưu trong RAM theo IP.
 | Method | Path | Auth | Mô tả |
 |---|---|---|---|
 | GET | `/live` | — | liveness, luôn `{"status":"ok"}` |
-| GET | `/health` | — | readiness: engine đã nạp artifacts, số items, CF, fingerprint |
+| GET | `/ready` | — | readiness tường minh: engine đã nạp artifacts, số items, CF, fingerprint |
+| GET | `/health` | — | readiness (tương thích): cùng payload `/ready` |
 | GET | `/metrics` | token nếu có cấu hình, ngược lại chỉ loopback | Prometheus text: đếm request, latency TB/max theo route |
 | POST | `/api/search` | rate `SEARCH` (120/phút mặc định) | tìm kiếm lai |
 | POST | `/api/chat` | rate `CHAT` (30/phút) | chat non-stream (sync) |
@@ -26,7 +27,10 @@ Một worker (`--workers 1`); rate limit lưu trong RAM theo IP.
 
 Rate limit đọc lại mỗi request: `ITLR_RATE_SEARCH_PER_MIN`, `ITLR_RATE_CHAT_PER_MIN`,
 `ITLR_RATE_ADMIN_PER_MIN` (`0` = tắt bucket đó). Vượt ngưỡng → `429` + `Retry-After`.
-Client IP lấy từ kết nối trực tiếp; chỉ tin forwarding header khi proxy được khai báo.
+Client IP lấy từ kết nối trực tiếp; chỉ tin `X-Forwarded-For` khi peer nằm trong
+`ITLR_TRUSTED_PROXIES`. Ngoài rate/phút còn có trần request đang xử lý đồng thời
+(`ITLR_CONCURRENCY_SEARCH`, `ITLR_CONCURRENCY_CHAT`; mặc định 16/8) → `429` khi đầy.
+Thân request tổng tối đa 512 KiB và field lạ bị từ chối (`422`).
 
 ### Request/response
 
@@ -68,7 +72,7 @@ data: {"type":"done"}
 **`POST /admin/reload`** — header `X-Admin-Token` phải khớp `ITLR_ADMIN_TOKEN`; env rỗng
 ⇒ endpoint tắt (403). Trả fingerprint mới. Reload nạp engine trước khi swap; lỗi giữ engine cũ.
 
-**`GET /health`** ví dụ:
+**`GET /health`** ví dụ payload (số items/version chỉ minh họa, không phải inventory hiện tại):
 
 ```json
 {"status":"ok","engine":"ready","cf":false,"items":118,
@@ -77,6 +81,33 @@ data: {"type":"done"}
 
 `artifacts` chỉ đổi sau reload thành công; đây là fingerprint của engine đang phục vụ,
 không phải nội dung `CURRENT.json`. Thiếu artifacts/model → `503`.
+
+### Agent học tập (`itlr/api/agent_routes.py`)
+
+Các route **stateless**: Web giữ trạng thái bền vững và quyền; API chỉ đề xuất/phân tích.
+Rate bucket `AGENT` (mặc định 20/phút) + trần chạy đồng thời 4; body vẫn bị giới hạn 512 KiB
+và field lạ bị từ chối.
+
+| Method | Path | Mô tả |
+|---|---|---|
+| GET | `/api/agent/capabilities` | dự án MVP, số mốc/nhiệm vụ, giới hạn, danh sách tool |
+| POST | `/api/agent/plan` | sinh kế hoạch 5 mốc/10 nhiệm vụ từ mục tiêu + đầu vào |
+| POST | `/api/agent/evaluate` | rubric tất định trên bài nộp; **không chạy code** |
+| POST | `/api/agent/coach` | trả lời/gợi ý theo nhiệm vụ, có retrieval + citation |
+
+Mọi response là envelope:
+
+```json
+{"ok": true, "result": {"...": "..."}, "error": null,
+ "steps": [{"seq":1,"tool":"analyze_submission","status":"succeeded",
+            "duration_ms":4,"summary":"","error_code":""}]}
+```
+
+Lỗi tool/timeout trả `ok:false`, `result:null`, `error.code` (`tool_timeout`,
+`tool_failed`, `run_timeout`) và HTTP `502/504`; không có kết quả một phần.
+Kết quả đánh giá luôn có `execution: "not_run"` và `analysis_mode` (`static_ast|pattern|text`).
+Tiêu chí thiếu bằng chứng là `unknown` và chặn `passed`. Xem
+[AGENT_JOURNEY](AGENT_JOURNEY.md) để biết state machine và giới hạn.
 
 ## 2. Web (`web/src/`)
 
@@ -95,7 +126,7 @@ Base URL local: `http://localhost:3000`.
   `NODE_ENV=production`). Không có API token dạng bearer cho trình duyệt.
 - Cookie `csrf` (không HttpOnly) sinh theo phiên; request ghi phải gửi lại giá trị qua
   header `x-csrf-token` hoặc field `_csrf`. Thiếu/sai → 403.
-- Giới hạn: 300 request/phút/IP toàn cục; 20 lần/phút/15 phút cho login/register/reset
+- Giới hạn: 300 request/phút/IP toàn cục; 20 lần/15 phút cho login/register/reset
   (bỏ qua request thành công).
 
 ### Nhóm route
@@ -103,8 +134,9 @@ Base URL local: `http://localhost:3000`.
 | Nhóm | Ví dụ |
 |---|---|
 | Auth | `GET/POST /login`, `/register`, `/forgot`, `/reset/:token`, `/account`, `POST /logout`, `POST /account/logout-all` |
-| Trang | `/`, `/search`, `/courses/:id`, `/dashboard`, `/blog`, `/chat`, `/learning` |
+| Trang | `/`, `/search`, `/courses/:id`, `/dashboard`, `/blog`, `/chat`, `/learning`, `/journey` |
 | Học tập | `POST /api/learning/diagnostic`, `POST /api/learning/progress` |
+| Hành trình dự án | `POST /api/journey/start`, `POST /api/journey/tasks/:id/submit`, `POST /api/journey/tasks/:id/chat`, `POST /api/journey/runs/:id/cancel` |
 | Chat | `POST /api/chat`, `POST /api/chat/stream` (SSE), `GET /api/conversations`, `DELETE /api/conversations/:id` |
 | Tài liệu | `POST /api/courses/:id/attachments`, `GET /api/download/:id`, `GET /api/attachment/:id/text`, `DELETE /api/attachments/:id` |
 | Cộng đồng | `POST /api/posts/:id/like`, `POST /api/posts/:id/comments`, `POST /api/friends/request`, `GET /api/messages/:userId` |

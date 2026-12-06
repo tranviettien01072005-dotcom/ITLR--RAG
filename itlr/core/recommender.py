@@ -10,11 +10,11 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 # Keep legacy helper imports and historical pickle lookups available.
 from itlr.core.display import (
-    _collapse_repeats,
-    _SPACE_BEFORE_PUNCT_RE,
-    _SPACE_BEFORE_PERIOD_RE,
-    _SPACE_AFTER_COMMA_RE,
-    _SENTENCE_GLUE_RE,
+    _collapse_repeats as _collapse_repeats,
+    _SPACE_BEFORE_PUNCT_RE as _SPACE_BEFORE_PUNCT_RE,
+    _SPACE_BEFORE_PERIOD_RE as _SPACE_BEFORE_PERIOD_RE,
+    _SPACE_AFTER_COMMA_RE as _SPACE_AFTER_COMMA_RE,
+    _SENTENCE_GLUE_RE as _SENTENCE_GLUE_RE,
     clean_display_text,
     clean_link,
 )
@@ -634,13 +634,17 @@ def _rerank_doc(row):
 
 
 def _combined_scores(query, item_list, model, embeddings,
-                     char_vectorizer, char_matrix, query_prefix, ann):
-    """Điểm hybrid mỗi item = max(kênh ngữ nghĩa, kênh ký tự). Trả (score[n], smax)."""
+                     char_vectorizer, char_matrix, query_prefix, ann, exact=False):
+    """Điểm hybrid mỗi item = max(kênh ngữ nghĩa, kênh ký tự). Trả (score[n], smax).
+
+    exact=True dùng chấm điểm đầy đủ thay vì ANN: bộ lọc item_type áp SAU khi lấy
+    top-N ANN nên một item hợp lệ nằm ngoài top-N có thể bị bỏ sót (false negative).
+    """
     q_emb = model.encode(
         [f"{query_prefix}{query.lower()}"], normalize_embeddings=True, convert_to_numpy=True
     )[0]
     n = len(item_list)
-    if ann is not None:
+    if ann is not None and not exact:
         from itlr.core.ann import ann_search
 
         hit = ann_search(ann, q_emb, top_n=min(RERANK_POOL * 4, n))
@@ -735,7 +739,8 @@ def search_by_embedding(
     Cổng tuyệt đối off-topic và dải hiển thị 90-100% giữ nguyên.
     """
     score, smax = _combined_scores(
-        query, item_list, model, embeddings, char_vectorizer, char_matrix, query_prefix, ann
+        query, item_list, model, embeddings, char_vectorizer, char_matrix, query_prefix, ann,
+        exact=bool(item_type),
     )
     if smax < ABS_RELEVANCE_GATE:
         return []
@@ -795,7 +800,8 @@ def multi_query_search(
     rankings = []
     for q in qs:
         score, _ = _combined_scores(
-            q, item_list, model, embeddings, char_vectorizer, char_matrix, query_prefix, ann
+            q, item_list, model, embeddings, char_vectorizer, char_matrix, query_prefix, ann,
+            exact=bool(item_type),
         )
         rankings.append([i for i, _ in _gather_candidates(score, item_list, item_type, limit=RERANK_POOL)])
 

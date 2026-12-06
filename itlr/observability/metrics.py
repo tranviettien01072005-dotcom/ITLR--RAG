@@ -41,6 +41,19 @@ ARTIFACT_INFO = Gauge(
 ARTIFACT_ITEMS = Gauge(
     "itlr_artifact_items", "Number of items in the loaded engine")
 
+# Decision POC: labels are mode/outcome/reason/label only (no query, user or item ids).
+DECISION_REQUESTS = Counter(
+    "itlr_decision_requests_total", "Decision calls by mode and outcome", ["mode", "outcome"])
+DECISION_LATENCY = Histogram(
+    "itlr_decision_duration_seconds", "Decision call wall-clock duration",
+    ["mode", "cache"], buckets=(0.01, 0.025, 0.05, 0.1, 0.2, 0.35, 0.5, 1, 2, 5))
+DECISION_ACCEPTED = Counter(
+    "itlr_decision_accepted_total", "Accepted decisions by label", ["label"])
+DECISION_ABSTAIN = Counter(
+    "itlr_decision_abstain_total", "Abstentions by policy reason", ["reason"])
+DECISION_CIRCUIT_OPEN = Gauge(
+    "itlr_decision_circuit_open", "Decision circuit breaker open (0/1)")
+
 
 def observe_http(route: str, method: str, status: int, seconds: float) -> None:
     klass = f"{status // 100}xx"
@@ -87,6 +100,26 @@ def set_artifact_info(version: str | None, manifest: str | None, items: int | No
                              manifest_sha256=(manifest or "")[:16]).set(1)
     if items is not None:
         ARTIFACT_ITEMS.set(int(items))
+
+
+def observe_decision_request(mode: str, outcome: str) -> None:
+    DECISION_REQUESTS.labels(mode=mode or "unknown", outcome=outcome).inc()
+
+
+def observe_decision_latency(mode: str, cache: str, seconds: float) -> None:
+    DECISION_LATENCY.labels(mode=mode or "unknown", cache=cache).observe(max(0.0, seconds))
+
+
+def observe_decision_accepted(label: str) -> None:
+    DECISION_ACCEPTED.labels(label=label).inc()
+
+
+def observe_decision_abstain(reason: str) -> None:
+    DECISION_ABSTAIN.labels(reason=reason).inc()
+
+
+def set_decision_circuit(open_: bool) -> None:
+    DECISION_CIRCUIT_OPEN.set(1 if open_ else 0)
 
 
 def render_metrics() -> tuple[bytes, str]:

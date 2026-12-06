@@ -3,7 +3,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { Request, Response } from 'express';
 
 const fixture = vi.hoisted(() => ({ friends: vi.fn(), remove: vi.fn() }));
-vi.mock('../db/pool', () => ({ query: vi.fn().mockResolvedValue([]) }));
+vi.mock('../db/pool', () => ({ query: vi.fn().mockResolvedValue([]),
+  withTransaction: (fn: (q: unknown) => Promise<unknown>) => fn(vi.fn().mockResolvedValue([{ token_version: 0 }])),
+}));
 vi.mock('../services/social', () => ({ acceptedFriendIds: fixture.friends }));
 vi.mock('../services/realtime', () => ({
   addClient: () => fixture.remove, isOnline: () => false,
@@ -17,7 +19,7 @@ it('removes a realtime client disconnected while presence lookup is pending', as
   vi.useFakeTimers();
   let resolveFriends!: (ids: number[]) => void;
   fixture.friends.mockReturnValue(new Promise<number[]>(resolve => { resolveFriends = resolve; }));
-  const req = Object.assign(new EventEmitter(), { user: { id: 1 } });
+  const req = Object.assign(new EventEmitter(), { user: { id: 1 }, authExpiresAt: Date.now() + 10000 });
   const res = Object.assign(new EventEmitter(), {
     status: vi.fn().mockReturnThis(), set: vi.fn().mockReturnThis(),
     write: vi.fn(), flushHeaders: vi.fn(), destroyed: false,
@@ -26,6 +28,7 @@ it('removes a realtime client disconnected while presence lookup is pending', as
   const handler = layer?.route?.stack.at(-1)?.handle;
   if (!handler) throw new Error('Realtime route missing');
   const pending = handler(req as unknown as Request, res as unknown as Response, vi.fn());
+  await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
   res.destroyed = true;
   res.emit('close');
   req.emit('close');

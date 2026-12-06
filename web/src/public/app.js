@@ -3,11 +3,13 @@
 
   var REDUCE = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  var CALM = document.body.matches(".page-blog, .page-friends, .page-messages");
+  var CALM = document.body.matches(".page-blog, .page-friends, .page-messages, .app-theme");
 
   var RT = (function () {
     var uid = parseInt(document.body.getAttribute("data-user-id") || "", 10);
-    if (!uid || !window.EventSource) return { uid: 0, on: function () {} };
+    // Only pages with live social features need a persistent SSE connection.
+    var NEEDS_RT = document.body.matches(".page-blog, .page-friends, .page-messages, .page-dashboard, .page-u");
+    if (!uid || !NEEDS_RT || !window.EventSource) return { uid: 0, on: function () {} };
     var es = new EventSource("/api/realtime");
     window.addEventListener("pagehide", function () { try { es.close(); } catch (_) {} });
     return {
@@ -646,11 +648,23 @@
     var other = form.getAttribute("data-user");
     var seenEl = document.getElementById("dm-seen");
     var typingEl = document.getElementById("dm-typing");
-    var lastId = 0;
+    var lastId = 0, lastMineId = 0, olderCursor = null, loadingOlder = false;
+    var olderButton = document.getElementById("dm-older");
     log.querySelectorAll(".dm").forEach(function (el) {
       var id = parseInt(el.getAttribute("data-id"), 10) || 0; if (id > lastId) lastId = id;
+      if (id > 0 && (olderCursor === null || id < olderCursor)) olderCursor = id;
     });
+    log.querySelectorAll(".dm.me").forEach(function (el) {
+      lastMineId = Math.max(lastMineId, Number(el.getAttribute("data-id")) || 0);
+    });
+    if (olderButton) {
+      olderButton.hidden = olderCursor === null;
+      olderButton.addEventListener("click", loadOlder);
+    }
     log.scrollTop = log.scrollHeight;
+    log.addEventListener("scroll", function () {
+      if (log.scrollTop < 80) loadOlder();
+    });
 
     function fmtMsgTime(iso) {
       var d = new Date(iso); if (isNaN(d.getTime())) return "";
@@ -669,9 +683,14 @@
     function clearSeen() { if (seenEl) seenEl.textContent = ""; }
     function showSeen() { if (seenEl) seenEl.textContent = "✓ Đã xem"; }
 
-    function markRead() { cfetch("/api/messages/" + other + "/read", { method: "POST" }).catch(function () {}); }
+    function markRead(messages) {
+      var ids = messages ? messages.map(function (m) { return m.id; }) :
+        Array.from(log.querySelectorAll(".dm")).map(function (el) { return Number(el.getAttribute("data-id")); });
+      ids = ids.filter(function (id) { return Number.isSafeInteger(id) && id > 0; }).slice(-200);
+      if (ids.length) postJSON("/api/messages/" + other + "/read", { ids: ids }).catch(function () {});
+    }
 
-    function buildDm(m, mine) {
+    function buildDm(m, mine, prepend) {
       if (log.querySelector('.dm[data-id="' + m.id + '"]')) return;
       var d = document.createElement("div");
       d.className = "dm " + (mine ? "me" : "them"); d.setAttribute("data-id", m.id);
@@ -692,15 +711,37 @@
       if (m.content) html += '<span class="dm-text">' + esc(m.content) + "</span>";
       d.innerHTML = '<div class="dm-bubble">' + html + "</div>" +
         '<time class="dm-time" datetime="' + esc(m.created_at) + '">' + esc(fmtMsgTime(m.created_at)) + "</time>";
-      log.appendChild(d); log.scrollTop = log.scrollHeight;
-      if (mine) clearSeen();
+      if (prepend) log.insertBefore(d, log.firstChild);
+      else { log.appendChild(d); log.scrollTop = log.scrollHeight; }
+      if (mine) {
+        lastMineId = Math.max(lastMineId, m.id);
+        if (!prepend) clearSeen();
+      }
+    }
+    var polling = false;
+    function loadOlder() {
+      if (loadingOlder || olderCursor === null) return;
+      loadingOlder = true;
+      if (olderButton) olderButton.disabled = true;
+      fetch("/api/messages/" + other + "?before=" + olderCursor).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (!j || !j.messages) return;
+        var oldHeight = log.scrollHeight;
+        var oldTop = log.scrollTop;
+        j.messages.slice().reverse().forEach(function (m) { buildDm(m, m.sender_id === j.me, true); });
+        olderCursor = j.next_before || null;
+        markRead(j.messages);
+        if (olderButton) olderButton.hidden = olderCursor === null;
+        log.scrollTop = oldTop + (log.scrollHeight - oldHeight);
+      }).catch(function () {}).then(function () { loadingOlder = false; if (olderButton) olderButton.disabled = false; });
     }
     function poll() {
+      if (polling) return;  // never overlap slow polls and queue unbounded requests
+      polling = true;
       fetch("/api/messages/" + other + "?after=" + lastId).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
         if (!j || !j.messages) return;
         j.messages.forEach(function (m) { lastId = Math.max(lastId, m.id); buildDm(m, m.sender_id === j.me); });
-        if (j.messages.some(function (m) { return m.sender_id !== j.me; })) markRead();
-      }).catch(function () {});
+        if (j.messages.some(function (m) { return m.sender_id !== j.me; })) markRead(j.messages);
+      }).catch(function () {}).then(function () { polling = false; });
     }
 
     var imgI = document.getElementById("dm-image"), vidI = document.getElementById("dm-video"), docI = document.getElementById("dm-doc");
@@ -748,10 +789,12 @@
       lastId = Math.max(lastId, d.message.id);
       buildDm(d.message, false);
       hideTyping();
-      markRead();
+      markRead([d.message]);
     });
 
-    RT.on("dm_read", function (d) { if (String(d.by) === String(other)) showSeen(); });
+    RT.on("dm_read", function (d) {
+      if (String(d.by) === String(other) && Array.isArray(d.ids) && d.ids.indexOf(lastMineId) >= 0) showSeen();
+    });
 
     var typingTimer = null;
     function hideTyping() { if (typingEl) { typingEl.hidden = true; } clearTimeout(typingTimer); }
@@ -821,6 +864,18 @@ document.querySelectorAll("form[data-confirm]").forEach(function(form) {
 });
 document.querySelectorAll("[data-auto-submit]").forEach(function(input) {
   input.addEventListener("change", function() { input.form.requestSubmit(); });
+});
+document.querySelectorAll("[data-avatar-upload]").forEach(function(input) {
+  input.addEventListener("change", function() {
+    if (!input.files || !input.files.length) return;
+    var fd = new FormData();
+    fd.append("avatar", input.files[0]);
+    // Send CSRF in a header, never in the URL where it leaks into logs/history.
+    cfetch("/api/account/avatar", { method: "POST", body: fd }).then(function(r) {
+      if (r.ok) location.reload();
+      else r.json().then(function(j) { alert(j.error || "Tải ảnh thất bại."); }).catch(function() {});
+    });
+  });
 });
 document.querySelectorAll("[data-value-target]").forEach(function(input) {
   input.addEventListener("input", function() {

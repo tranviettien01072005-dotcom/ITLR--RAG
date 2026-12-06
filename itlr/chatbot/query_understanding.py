@@ -176,6 +176,14 @@ def understand_query(query, vocab):
         corrected_tokens.append(fixed)
 
     display = " ".join(corrected_tokens)
+    # Vietnamese action words need an English retrieval synonym on this English-heavy corpus.
+    bare_query = strip_accents(display)
+    for phrase, english in (
+            ("cai dat", "install setup"), ("cai", "install setup"),
+            ("sua loi", "fix debug error"), ("sua", "fix debug"),
+            ("chay", "run execute"), ("trien khai", "deploy")):
+        if re.search(rf"\b{phrase}\b", bare_query):
+            expansions.append(english)
     corrected = display
     if expansions:
         corrected = f"{display} {' '.join(expansions)}"

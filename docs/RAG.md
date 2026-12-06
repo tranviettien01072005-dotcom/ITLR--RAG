@@ -1,6 +1,7 @@
 # RAG: truy hồi, sinh văn bản và citation
 
-Tài liệu chuẩn cho pipeline RAG hiện hành. Số đo và trạng thái: [certification §11–§12](../reports/FINAL_E2E_CERTIFICATION.md).
+Tài liệu chuẩn cho pipeline RAG. Trạng thái hiện tại: [PROJECT_MEMORY](PROJECT_MEMORY.md);
+benchmark lịch sử: [certification §11–§12](../reports/FINAL_E2E_CERTIFICATION.md).
 Quyết định liên quan: [ADR-010](decisions/ADR-010-shared-retrieval-and-atomic-state.md),
 [ADR-012](decisions/ADR-012-calibrated-search-and-stream-completion.md),
 [ADR-013](decisions/ADR-013-evidence-excerpt-budget.md).
@@ -14,12 +15,12 @@ Quyết định liên quan: [ADR-010](decisions/ADR-010-shared-retrieval-and-ato
 | Lexical | Okapi BM25 (`k1=1.4`, `b=0.75`) trên `tokenize()` của recommender | bắt khớp từ khóa/identifier |
 | Fusion | Reciprocal Rank Fusion, hằng số `60` | gộp dense + sparse không cần chuẩn hóa score |
 | Rerank | `CrossEncoder` (`BAAI/bge-reranker-base`), bật mặc định; `DISABLE_RERANKER=1` để tắt | xếp lại top candidate theo cặp (query, chunk) |
-| Generation | `llm_client` (DeepSeek mặc định, OpenAI hoặc Ollama) | chọn chunk / sinh template |
+| Generation | `llm_client` (Ollama hoặc cloud theo cấu hình) | chọn chunk / sinh text; template không gọi provider |
 | Binding | engine | dựng câu trả lời nguyên văn từ excerpt đã lưu |
 
 ## 2. Offline: ingest → chunk → build
 
-1. Nguồn: snapshot curated (`data/curated_resources.jsonl`, 118 trang thật) hoặc crawler có
+1. Nguồn: snapshot curated ([dữ liệu/provenance](../data/README.md)) hoặc crawler có
    robots/rate limit và kiểm giấy phép từng domain. Metadata lưu `crawl_license`,
    `crawl_hash`, `source_fetched_at`; `full_text_allowed`/`listing_is_complete` phải là boolean.
 2. Chunking: mỗi item sinh nhiều chunk text; `chunk_id = "<item_id>:<chunk_idx>"` là định
@@ -30,7 +31,7 @@ Quyết định liên quan: [ADR-010](decisions/ADR-010-shared-retrieval-and-ato
    subprocess; ghi `MANIFEST.json`.
 5. Activate: pointer `CURRENT.json` nguyên tử; engine chỉ đổi sau `/admin/reload` thành công.
 
-Build lệnh: [DEPLOY §Chuẩn bị dữ liệu và index](../deploy/DEPLOY.md#chuẩn-bị-dữ-liệu-và-index).
+Build lệnh: [DEPLOY §Build, probe, activate](../deploy/DEPLOY.md#build-probe-activate).
 
 ## 3. Online: đường search
 
@@ -87,11 +88,13 @@ sequenceDiagram
 
 | Cấu hình | Provider | Ghi chú |
 |---|---|---|
-| mặc định | DeepSeek (`DEEPSEEK_MODEL`, mặc định `deepseek-flash`) | cần key và quyền gọi |
-| `OPENAI_API_KEY` | OpenAI-compatible | model/base URL override qua env |
-| `USE_OLLAMA=1` | Ollama local (`OLLAMA_MODEL`, mặc định `qwen2.5:3b`) | không gọi cloud; timeout qua `OLLAMA_TIMEOUT` |
-| `USE_OLLAMA=0` + không key | template/extractive | phải giữ đúng nhãn mode, không báo là LLM |
+| không ép local + `DEEPSEEK_API_KEY` | DeepSeek (`DEEPSEEK_MODEL`) | ưu tiên trước OpenAI; cần quyền gọi trả phí |
+| không ép local, không DeepSeek key + `OPENAI_API_KEY` | OpenAI-compatible | model/base URL override qua env |
+| `ITLR_LLM_LOCAL_ONLY=1` | Ollama local bắt buộc | bỏ qua DeepSeek/OpenAI key; không failover cloud |
+| `USE_OLLAMA=1` | Ollama local (`OLLAMA_MODEL`, mặc định `qwen2.5:3b`) | ép local; timeout qua `OLLAMA_TIMEOUT` |
+| không ép local + `USE_OLLAMA=0` + không key | template/extractive | không gọi provider; giữ đúng nhãn mode |
 
+Các file env mẫu chọn local-only; code không mặc định có cloud key.
 Provider được chọn lúc bắt đầu request; lỗi provider không tự failover sang cloud khác.
 `llm_client` raise `LLMError` khi hết retry; adapter log rồi trả template/error final.
 
@@ -110,7 +113,7 @@ Provider được chọn lúc bắt đầu request; lỗi provider không tự f
 
 - `ITLR_EVIDENCE_EXCERPT_CHAR_BUDGET` giới hạn **prompt view** mỗi chunk (không cắt quote
   hiển thị). Mặc định `None` (đầy đủ); invalid/0 rơi về `None`.
-- Đo trên prompt thật (4893 chars, 5 chunk, 1387 token) với Qwen2.5:3b CPU-only:
+- Đo lịch sử 2026-10-31 trên prompt (4893 chars, 5 chunk, 1387 token) với Qwen2.5:3b CPU-only:
   prefill cold **40–51s** (27–34,5 tok/s), cache hit 0,14s. Nén 800 chars: 11/12 accepted
   nhưng mất `positive-12`; 500 chars: 10/12. Vì vậy default giữ `None`.
 - **SLO 45s không đạt** trên hardware này; cần prefill ≥65–70 tok/s (CPU mới/GPU) và chạy lại
@@ -125,13 +128,14 @@ Provider được chọn lúc bắt đầu request; lỗi provider không tự f
 | `DISABLE_RERANKER` | không đặt = bật | đặt `1` để tắt CrossEncoder (cấu hình CPU/local) |
 | `EMBEDDING_MODEL` | preset e5-base | đổi model phải rebuild artifacts |
 | `ITLR_EVIDENCE_EXCERPT_CHAR_BUDGET` | `None` | giới hạn prompt view; xem ADR-013 |
-| `OLLAMA_TIMEOUT` | `240` (legacy) | total generation deadline; phải hữu hạn |
+| `OLLAMA_TIMEOUT` | theo env; nếu thiếu dùng timeout client | giới hạn generation; giá trị hữu hạn dương, không phải SLO |
 
 ## 9. Giới hạn
 
 - Citation đúng id/verbatim **không** chứng minh entailment; human faithfulness `null`.
-- Corpus thật hiện có 118 trang; catalog legacy 5.000 item là synthetic.
+- Snapshot curated và số lượng hiện tại xem [data/README.md](../data/README.md); catalog legacy là synthetic.
+  Index đang phục vụ chỉ đổi sau khi rebuild/probe/reload, không tự cập nhật theo file snapshot.
 - Multi-hop và câu hỏi tiếng Việt phức tạp chưa được đánh giá đủ; bộ bổ sung 20 case
   (hard negative, multi-hop, injection) đã có nhưng chưa có người chấm.
-- Prompt injection được chặn bằng system prompt + cấm follow instruction trong nguồn; chưa
-  có red-team độc lập.
+- System prompt yêu cầu coi nguồn là dữ liệu; đây không phải bằng chứng chống mọi prompt
+  injection. Chưa có red-team độc lập.

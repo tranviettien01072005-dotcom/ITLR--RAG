@@ -1,0 +1,4 @@
+mode=off classify -> None
+mode=off startup không tạo client, không lỗi
+cache key đổi theo calibration_version: True
+rollback: ITLR_DECISION_MODE=off không sửa dữ liệu; sidecar down -> fallback baseline

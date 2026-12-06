@@ -20,7 +20,6 @@ from pathlib import Path
 import pandas as pd
 
 from itlr import config
-from itlr.collect.chunk import chunk_text
 from itlr.collect.quality import title_similarity
 from itlr.collect.store import CollectStore
 from itlr.collect.url_util import content_key, normalize_url
@@ -77,55 +76,57 @@ def classify_category(text: str, extra_topics: str = "") -> str | None:
     return None
 
 
-def _chunk_stats(text: str) -> tuple[int, list[str]]:
-    chunks = chunk_text(text or "", max_chars=900, overlap_chars=120)
-    return len(chunks), chunks
-
-
 def assemble_itlr_items(max_items=None, source_ids=None) -> pd.DataFrame:
     """docs (SQLite, full_text ok) → DataFrame schema ITLR + item_id ổn định."""
     store = CollectStore(config.COLLECT_DB)
-    floor = _legacy_floor_id()
-    if floor > 0:
-        store.set_item_floor(floor)  # item_id crawl bắt đầu sau catalog legacy
-    docs = store.docs_for_index(source_ids=source_ids)
-    if max_items:
-        docs = docs[: int(max_items)]
-    rows = []
-    for d in docs:
-        item_key = d["content_key"] if d["content_key"] else content_key(d["url"])
-        item_id, _new = store.assign_item_id(item_key)
-        text_full = (d["text"] or "").strip()
-        description = (d["description"] or "").strip()
-        # nội dung mô tả: dùng đoạn đầu của văn bản thật (không bịa), cắt vừa đủ gọn
-        if not description and text_full:
-            description = text_full[:800]
-        elif text_full and len(description) < 300:
-            description = (description + " " + text_full[:600])[:1400]
-        topics = (d.get("tags") or "").replace("\t", ", ").strip() \
-            if d.get("tags") else ""
-        category = classify_category(f"{d['title']} {description}", topics)
-        rows.append({
-            "item_id": item_id,
-            "title": d["title"],
-            "type": "Tài liệu",
-            "level": "Trung cấp",
-            "description": description,
-            "category": category or "Khoa học máy tính",
-            "topics": topics,
-            "instructor": d["author"] or d["source_id"],
-            "platform": _platform_name(store, d["source_id"]),
-            "link": d["norm_url"],
-            # — provenance (không thuộc schema gốc, giữ cho minh bạch) —
-            "origin": f"crawl:{d['source_id']}",
-            "crawl_license": d["license"],
-            "crawl_lang": d["lang"],
-            "crawl_hash": d["content_hash"],
-            "full_text": text_full,
-            "source_updated_at": d.get("published_at") or "",
-            "source_fetched_at": d["fetched_at"],
-        })
-    store.close()
+    ok = False
+    try:
+        store.begin_assembly()
+        floor = _legacy_floor_id()
+        if floor > 0:
+            store.set_item_floor(floor)  # item_id crawl bắt đầu sau catalog legacy
+        docs = store.docs_for_index(source_ids=source_ids)
+        if max_items:
+            docs = docs[: int(max_items)]
+        rows = []
+        for d in docs:
+            source = store.source_row(d['source_id']) or {}
+            item_key = d["content_key"] if d["content_key"] else content_key(d["url"])
+            item_id, _new = store.assign_item_id(item_key)
+            text_full = (d["text"] or "").strip()
+            description = (d["description"] or "").strip()
+            # nội dung mô tả: dùng đoạn đầu của văn bản thật (không bịa), cắt vừa đủ gọn
+            if not description and text_full:
+                description = text_full[:800]
+            elif text_full and len(description) < 300:
+                description = (description + " " + text_full[:600])[:1400]
+            topics = (d.get("tags") or "").replace("\t", ", ").strip() \
+                if d.get("tags") else ""
+            category = classify_category(f"{d['title']} {description}", topics)
+            rows.append({
+                "item_id": item_id,
+                "title": d["title"],
+                "type": source.get('type_label') or 'Tài liệu',
+                "level": source.get('level_label') or 'Chưa phân mức',
+                "description": description,
+                "category": category or "Khoa học máy tính",
+                "topics": topics,
+                "instructor": d["author"] or d["source_id"],
+                "platform": source.get("platform") or d["source_id"],
+                "link": d["norm_url"],
+                # — provenance (không thuộc schema gốc, giữ cho minh bạch) —
+                "origin": f"crawl:{d['source_id']}",
+                "crawl_license": d["license"],
+                "crawl_lang": d["lang"],
+                "crawl_hash": d["content_hash"],
+                "full_text": text_full,
+                "source_updated_at": d.get("published_at") or "",
+                "source_fetched_at": d["fetched_at"],
+            })
+        store.commit_assembly()
+        ok = True
+    finally:
+        store.close() if ok else store.abort()
     df = pd.DataFrame(rows)
     if df.empty:
         return df
@@ -208,11 +209,6 @@ def build_catalog_v2(out_path=None, max_items=None, source_ids=None) -> pd.DataF
     LOG.info("Catalog V2: %d items (legacy %d + crawl %d) → %s",
              len(combo), len(legacy), len(crawl), out)
     return combo
-
-
-def _platform_name(store: CollectStore, source_id: str) -> str:
-    s = store.source_row(source_id) or {}
-    return s.get("platform") or source_id
 
 
 def main() -> int:

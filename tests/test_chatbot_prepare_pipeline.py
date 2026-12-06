@@ -154,13 +154,13 @@ def test_llm_context_without_source_text_is_final_insufficient(monkeypatch):
 
 # ------------------------------------------------- llm-aware routing branches
 
-def test_definition_intent_demoted_to_llm_when_available(monkeypatch):
+def test_definition_intent_uses_grounded_handler_when_available(monkeypatch):
     enc = CountingEncoder()
     bot = pipeline_harness(enc, build_service(enc))
-    patched(monkeypatch, llm=True)
-    kind, ctx = bot._prepare('docker')
-    assert kind == 'generate', 'definition có LLM phải qua LLM, không dùng template'
-    assert 'evidence_selection' in ctx and ctx['sources']
+    patched(monkeypatch, llm=True, route=lambda *a: ('definition', {'concept': 'docker'}))
+    kind, result = bot._prepare('docker')
+    assert kind == 'final', 'definition phải dùng KB đã kiểm chứng thay vì LLM 0.5B'
+    assert result['intent'] == 'definition' and result['response']
 
 
 def test_multi_intent_demoted_to_llm_when_available(monkeypatch):

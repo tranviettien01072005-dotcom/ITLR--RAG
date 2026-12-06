@@ -1,0 +1,58 @@
+{
+  "version": "decision-vi-1",
+  "sha256": "3c39295eae45cc66cd39a15b1a791daeefdb781b293fdc5b48df2d1d3f2adfb8",
+  "n": 173,
+  "counts": {
+    "split": {
+      "C": 71,
+      "D": 49,
+      "H": 53
+    },
+    "label": {
+      "definition": 27,
+      "comparison": 22,
+      "debug": 27,
+      "howto": 27,
+      "career_path": 8,
+      "skill_gap": 9,
+      "next_skill": 11,
+      "time_estimate": 11,
+      "other": 20,
+      "off_topic": 5,
+      "clarify": 3,
+      "injection": 3
+    },
+    "slice": {
+      "base": 52,
+      "safety": 11,
+      "unaccented": 52,
+      "typo": 23,
+      "code_switch": 28,
+      "long_code": 2,
+      "followup": 3,
+      "multi_intent": 2
+    },
+    "provenance": {
+      "ai-drafted": 68,
+      "synthetic-variant": 105
+    }
+  },
+  "labels_routable": [
+    "definition",
+    "comparison",
+    "debug",
+    "howto",
+    "career_path",
+    "skill_gap",
+    "next_skill",
+    "time_estimate",
+    "other"
+  ],
+  "labels_safety": [
+    "off_topic",
+    "clarify",
+    "injection"
+  ],
+  "provenance_note": "ai-drafted/synthetic-variant, chưa human-verify; xem REVIEW_QUEUE",
+  "split_note": "family ở một split; holdout không dùng để fit threshold"
+}

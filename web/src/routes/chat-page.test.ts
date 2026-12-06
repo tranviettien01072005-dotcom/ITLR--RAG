@@ -9,8 +9,8 @@ const handler = pagesRouter.stack.find(layer => layer.route?.path === "/chat")!.
 beforeEach(() => db.mockReset());
 it("restores source cards and citation links only from saved validated metadata", async () => {
   db.mockResolvedValueOnce([{ id: 9, title: "Saved chat" }]).mockResolvedValueOnce([{}]).mockResolvedValueOnce([
-    { role: "assistant", content: "See [item_id:7] and [item_id:99]", metadata: { sources: [{ item_id: 7, title: "Docs", excerpt: "Real text", url: "https://example.org/docs" }] } },
     { role: "assistant", content: "Legacy [item_id:7]", metadata: {} },
+    { role: "assistant", content: "See [item_id:7] and [item_id:99]", metadata: { sources: [{ item_id: 7, title: "Docs", excerpt: "Real text", url: "https://example.org/docs" }] } },
   ]);
   const res = { render: vi.fn() };
   await handler({ user: { id: 2 }, query: { c: "9" } } as never, res as never, vi.fn());
@@ -30,8 +30,8 @@ it("does not load messages for a foreign conversation", async () => {
 });
 it("rejects malformed saved source metadata and executable source URLs", async () => {
   db.mockResolvedValueOnce([]).mockResolvedValueOnce([{}]).mockResolvedValueOnce([
-    { role: "assistant", content: "[item_id:7]", metadata: { sources: [{ item_id: "bad", title: "bad" }] } },
     { role: "assistant", content: "[item_id:7]", metadata: { sources: [{ item_id: 7, title: "Docs", url: "javascript:alert(1)" }] } },
+    { role: "assistant", content: "[item_id:7]", metadata: { sources: [{ item_id: "bad", title: "bad" }] } },
   ]);
   const res = { render: vi.fn() };
   await handler({ user: { id: 2 }, query: { c: "9" } } as never, res as never, vi.fn());

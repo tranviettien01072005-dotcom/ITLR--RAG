@@ -217,3 +217,139 @@ ALTER TABLE courses ADD COLUMN IF NOT EXISTS crawl_hash TEXT NOT NULL DEFAULT ''
 ALTER TABLE courses ADD COLUMN IF NOT EXISTS source_updated_at TEXT NOT NULL DEFAULT '';
 ALTER TABLE courses ADD COLUMN IF NOT EXISTS source_fetched_at TEXT NOT NULL DEFAULT '';
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS metadata JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+-- ── Hành trình dự án có agent ─────────────────────────────────────────────────
+-- Mục tiêu/thời gian là tự khai báo; quiz và đánh giá đầu vào là rule-based.
+ALTER TABLE learning_profiles ADD COLUMN IF NOT EXISTS weekly_minutes INTEGER NOT NULL DEFAULT 300;
+ALTER TABLE learning_profiles ADD COLUMN IF NOT EXISTS self_rating INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE learning_profiles ADD COLUMN IF NOT EXISTS experience TEXT NOT NULL DEFAULT '';
+ALTER TABLE learning_profiles ADD COLUMN IF NOT EXISTS project_slug TEXT NOT NULL DEFAULT 'expense-api';
+ALTER TABLE learning_profiles ADD COLUMN IF NOT EXISTS survey JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+CREATE TABLE IF NOT EXISTS learning_plans (
+  id              SERIAL PRIMARY KEY,
+  user_id         INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  version         INTEGER NOT NULL CHECK (version > 0),
+  status          TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'superseded', 'completed')),
+  project_slug    TEXT NOT NULL CHECK (project_slug = 'expense-api'),
+  track           TEXT NOT NULL DEFAULT 'python',
+  goal            TEXT NOT NULL CHECK (char_length(goal) BETWEEN 5 AND 240),
+  level           TEXT NOT NULL CHECK (level IN ('beginner', 'intermediate')),
+  weekly_minutes  INTEGER NOT NULL CHECK (weekly_minutes BETWEEN 60 AND 2400),
+  summary         TEXT NOT NULL,
+  assumptions     JSONB NOT NULL DEFAULT '[]'::jsonb,
+  agent_mode      TEXT NOT NULL DEFAULT 'rule_based',
+  resource_status TEXT NOT NULL DEFAULT 'unavailable',
+  estimated_weeks INTEGER NOT NULL DEFAULT 1 CHECK (estimated_weeks BETWEEN 1 AND 260),
+  request_key     TEXT NOT NULL,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  activated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  superseded_at   TIMESTAMPTZ,
+  UNIQUE (user_id, version),
+  UNIQUE (user_id, request_key)
+);
+-- Một kế hoạch active cho mỗi user: retry không tạo hai kế hoạch song song.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_learning_plans_one_active
+  ON learning_plans (user_id) WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS idx_learning_plans_user ON learning_plans (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS plan_milestones (
+  id         SERIAL PRIMARY KEY,
+  plan_id    INTEGER NOT NULL REFERENCES learning_plans (id) ON DELETE CASCADE,
+  position   INTEGER NOT NULL CHECK (position > 0),
+  title      TEXT NOT NULL,
+  outcome    TEXT NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'locked' CHECK (status IN ('locked', 'active', 'completed')),
+  UNIQUE (plan_id, position)
+);
+
+CREATE TABLE IF NOT EXISTS plan_tasks (
+  id                   SERIAL PRIMARY KEY,
+  plan_id              INTEGER NOT NULL REFERENCES learning_plans (id) ON DELETE CASCADE,
+  milestone_id         INTEGER NOT NULL REFERENCES plan_milestones (id) ON DELETE CASCADE,
+  position             INTEGER NOT NULL CHECK (position > 0),
+  slug                 TEXT NOT NULL,
+  title                TEXT NOT NULL,
+  brief                TEXT NOT NULL,
+  deliverable          TEXT NOT NULL,
+  estimated_minutes    INTEGER NOT NULL DEFAULT 60 CHECK (estimated_minutes BETWEEN 15 AND 600),
+  acceptance_criteria  JSONB NOT NULL DEFAULT '[]'::jsonb,
+  evidence_requirements JSONB NOT NULL DEFAULT '[]'::jsonb,
+  hint_ladder          JSONB NOT NULL DEFAULT '[]'::jsonb,
+  resources            JSONB NOT NULL DEFAULT '[]'::jsonb,
+  state                TEXT NOT NULL DEFAULT 'locked'
+                        CHECK (state IN ('locked','available','in_progress','submitted','needs_revision','passed')),
+  current_submission_id INTEGER,
+  updated_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (plan_id, position),
+  UNIQUE (plan_id, slug)
+);
+CREATE INDEX IF NOT EXISTS idx_plan_tasks_milestone ON plan_tasks (milestone_id, position);
+CREATE INDEX IF NOT EXISTS idx_plan_tasks_current ON plan_tasks (plan_id, state);
+
+CREATE TABLE IF NOT EXISTS task_submissions (
+  id              SERIAL PRIMARY KEY,
+  user_id         INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  task_id         INTEGER NOT NULL REFERENCES plan_tasks (id) ON DELETE CASCADE,
+  attempt         INTEGER NOT NULL CHECK (attempt BETWEEN 1 AND 50),
+  idempotency_key TEXT NOT NULL,
+  content         TEXT NOT NULL CHECK (char_length(content) BETWEEN 1 AND 50000),
+  language        TEXT NOT NULL DEFAULT 'python'
+                   CHECK (language IN ('python','javascript','typescript','text')),
+  status          TEXT NOT NULL DEFAULT 'evaluating'
+                   CHECK (status IN ('evaluating','evaluated','failed','cancelled')),
+  evaluation      JSONB,
+  evaluation_mode TEXT,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  evaluated_at    TIMESTAMPTZ,
+  UNIQUE (user_id, idempotency_key),
+  UNIQUE (task_id, attempt)
+);
+CREATE INDEX IF NOT EXISTS idx_task_submissions_task ON task_submissions (task_id, id);
+CREATE INDEX IF NOT EXISTS idx_task_submissions_user ON task_submissions (user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS agent_runs (
+  id          SERIAL PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  plan_id     INTEGER REFERENCES learning_plans (id) ON DELETE SET NULL,
+  task_id     INTEGER REFERENCES plan_tasks (id) ON DELETE SET NULL,
+  submission_id INTEGER REFERENCES task_submissions (id) ON DELETE SET NULL,
+  kind        TEXT NOT NULL CHECK (kind IN ('plan','evaluation','coach','next_step')),
+  status      TEXT NOT NULL DEFAULT 'running'
+               CHECK (status IN ('running','succeeded','failed','cancelled','timed_out')),
+  request_key TEXT,
+  input_digest TEXT NOT NULL DEFAULT '',
+  result      JSONB,
+  error_code  TEXT NOT NULL DEFAULT '',
+  started_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  finished_at TIMESTAMPTZ,
+  UNIQUE (user_id, request_key)
+);
+CREATE INDEX IF NOT EXISTS idx_agent_runs_user ON agent_runs (user_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_agent_runs_task ON agent_runs (task_id, started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_agent_runs_running ON agent_runs (user_id) WHERE status = 'running';
+
+CREATE TABLE IF NOT EXISTS agent_run_steps (
+  id          SERIAL PRIMARY KEY,
+  run_id      INTEGER NOT NULL REFERENCES agent_runs (id) ON DELETE CASCADE,
+  seq         INTEGER NOT NULL CHECK (seq > 0),
+  tool        TEXT NOT NULL,
+  status      TEXT NOT NULL CHECK (status IN ('succeeded','failed','timed_out','cancelled')),
+  duration_ms INTEGER NOT NULL DEFAULT 0 CHECK (duration_ms >= 0),
+  summary     TEXT NOT NULL DEFAULT '',
+  error_code  TEXT NOT NULL DEFAULT '',
+  UNIQUE (run_id, seq)
+);
+CREATE INDEX IF NOT EXISTS idx_agent_steps_run ON agent_run_steps (run_id, seq);
+
+CREATE TABLE IF NOT EXISTS task_messages (
+  id         SERIAL PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  task_id    INTEGER NOT NULL REFERENCES plan_tasks (id) ON DELETE CASCADE,
+  role       TEXT NOT NULL CHECK (role IN ('user','assistant')),
+  content    TEXT NOT NULL CHECK (char_length(content) BETWEEN 1 AND 12000),
+  metadata   JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_task_messages_task ON task_messages (task_id, id);
+CREATE INDEX IF NOT EXISTS idx_task_messages_user ON task_messages (user_id, created_at DESC);

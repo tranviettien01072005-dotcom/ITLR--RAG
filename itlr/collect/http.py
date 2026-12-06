@@ -17,7 +17,9 @@ import ipaddress
 import socket
 import random
 import time
-import urllib.request
+import urllib.error
+
+import httpx
 import urllib.robotparser
 import urllib.parse
 
@@ -38,15 +40,12 @@ class RobotsCtx:
 
     @staticmethod
     def _default_fetch(url, timeout):
-        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-        _validate_public_url(url)
-        class PublicRedirect(urllib.request.HTTPRedirectHandler):
-            def redirect_request(self, req, fp, code, msg, headers, newurl):
-                _validate_public_url(newurl)
-                return super().redirect_request(req, fp, code, msg, headers, newurl)
-        opener = urllib.request.build_opener(PublicRedirect())
-        with opener.open(req, timeout=timeout) as resp:
-            return resp.read().decode("utf-8", errors="replace")
+        status, body = HttpFetcher(timeout_connect=timeout, request_timeout=timeout,
+                                   max_retries=0, max_bytes=512 * 1024).fetch(
+                                       url, respect_robots=False)
+        if status >= 400:
+            raise urllib.error.HTTPError(url, status, 'robots.txt fetch failed', None, None)
+        return body.decode('utf-8', errors='replace')
 
     def _robots_for(self, scheme_netloc: str):
         """Trả về ("rp", RobotFileParser) | ("empty", None) | ("unknown", None)."""
@@ -139,8 +138,8 @@ class _UnsafeTarget(HttpError):
     """Crawler destinations must stay on the public HTTP(S) network."""
 
 
-def _validate_public_url(url: str) -> None:
-    """Reject private destinations before each hop; egress policy must prevent DNS rebinding."""
+def _public_addresses(url: str) -> list:
+    """Resolve once and reject every non-public address in the answer."""
     try:
         parts = urllib.parse.urlsplit(url)
         if (parts.scheme not in ("http", "https") or not parts.hostname
@@ -154,8 +153,32 @@ def _validate_public_url(url: str) -> None:
                          socket.getaddrinfo(parts.hostname, port, type=socket.SOCK_STREAM)]
         if not addresses or any(not address.is_global or address.is_multicast for address in addresses):
             raise ValueError("Non-public crawler destination")
+        return addresses
     except (ValueError, OSError) as exc:
         raise _UnsafeTarget("Crawler target rejected: public HTTP(S) destination required") from exc
+
+
+def _validate_public_url(url: str) -> None:
+    _public_addresses(url)
+
+
+class _PublicTransport(httpx.HTTPTransport):
+    """Connect to a validated numeric address while retaining HTTP Host and TLS SNI.
+
+    Connections cannot be reused across names sharing an IP: each hostname must have
+    its own certificate verification. Environment proxies must not bypass this transport.
+    """
+
+    def __init__(self):
+        super().__init__(trust_env=False, limits=httpx.Limits(max_keepalive_connections=0))
+
+    def handle_request(self, request):
+        address = _public_addresses(str(request.url))[0]
+        pinned = httpx.Request(
+            request.method, request.url.copy_with(host=str(address)),
+            headers=request.headers, stream=request.stream,
+            extensions={**request.extensions, 'sni_hostname': request.url.host})
+        return super().handle_request(pinned)
 
 
 class HttpFetcher:
@@ -167,15 +190,16 @@ class HttpFetcher:
 
     def __init__(self, timeout_connect=15.0, request_timeout=30.0,
                  max_retries=3, backoff_base=1.6, backoff_cap=30.0,
-                 user_agent=USER_AGENT, rate_limiter=None, robots=None):
-        import httpx  # import cục bộ để unit test không cần httpx nếu không fetch
-
+                 user_agent=USER_AGENT, rate_limiter=None, robots=None,
+                 max_bytes=16 * 1024 * 1024, max_redirects=5):
         self._httpx = httpx
         self.timeout_connect = float(timeout_connect)
         self.request_timeout = float(request_timeout)
         self.max_retries = int(max_retries)
         self.backoff_base = float(backoff_base)
         self.backoff_cap = float(backoff_cap)
+        self.max_bytes = max(1, int(max_bytes))
+        self.max_redirects = max(0, int(max_redirects))
         self.user_agent = user_agent
         self.rate: RateLimiter | None = rate_limiter
         self.robots: RobotsCtx | None = robots
@@ -183,10 +207,51 @@ class HttpFetcher:
     def _new_client(self, request_hook):
         timeout = self._httpx.Timeout(self.request_timeout, connect=self.timeout_connect)
         return self._httpx.Client(
-            timeout=timeout, follow_redirects=True,
+            timeout=timeout, follow_redirects=False, trust_env=False,
+            transport=_PublicTransport(),
             headers={"User-Agent": self.user_agent},
             event_hooks={"request": [request_hook]},
         )
+
+    @staticmethod
+    def _declared_length(response) -> int | None:
+        raw = response.headers.get("content-length") if getattr(response, "headers", None) else None
+        if raw is None:
+            return None
+        try:
+            value = int(raw)
+        except (TypeError, ValueError):
+            return None
+        return value if value >= 0 else None
+
+    def _bounded_body(self, response, max_bytes: int) -> bytes:
+        """Đọc body với trần byte cứng — từ chối sớm nếu Content-Length vượt trần."""
+        declared = self._declared_length(response)
+        if declared is not None and declared > max_bytes:
+            raise _UnsafeTarget(f"Response vượt trần {max_bytes} byte (Content-Length {declared})")
+        chunks: list[bytes] = []
+        total = 0
+        iter_bytes = getattr(response, "iter_bytes", None)
+        if iter_bytes is None:
+            body = response.content
+            if len(body) > max_bytes:
+                raise _UnsafeTarget(f"Response vượt trần {max_bytes} byte")
+            return body
+        for chunk in iter_bytes():
+            total += len(chunk)
+            if total > max_bytes:
+                raise _UnsafeTarget(f"Response vượt trần {max_bytes} byte")
+            chunks.append(chunk)
+        return b"".join(chunks)
+
+    def _request(self, client, url: str, max_bytes: int):
+        """One request; stream the body so an untrusted length cannot exhaust memory."""
+        stream = getattr(client, "stream", None)
+        if stream is None:  # test doubles / minimal clients
+            response = client.get(url)
+            return response, self._bounded_body(response, max_bytes)
+        with stream("GET", url) as response:
+            return response, self._bounded_body(response, max_bytes)
 
     def _throttle(self, url: str, crawl_delay: float = 0.0):
         if self.rate is not None:
@@ -210,16 +275,27 @@ class HttpFetcher:
             client = None
             try:
                 client = self._new_client(before_request)
-                resp = client.get(url)
-                code = resp.status_code
-                if 200 <= code < 300:
-                    return code, resp.content
-                if code == 429 or 500 <= code < 600:
-                    last_err = f"HTTP {code} retryable"
-                    raise HttpError(last_err)
-                # 4xx khác (404/401/...) — không retry
-                LOG.info("fetch %s → HTTP %s (không retry)", url, code)
-                return code, resp.content
+                target = url
+                for _hop in range(self.max_redirects + 1):
+                    resp, body = self._request(client, target, self.max_bytes)
+                    code = resp.status_code
+                    if code in (301, 302, 303, 307, 308):
+                        location = resp.headers.get("location") if getattr(resp, "headers", None) else None
+                        if not location:
+                            last_err = f"HTTP {code} thiếu Location"
+                            raise HttpError(last_err)
+                        # Next hop is validated and throttled by the request hook.
+                        target = urllib.parse.urljoin(target, location)
+                        continue
+                    if 200 <= code < 300:
+                        return code, body
+                    if code == 429 or 500 <= code < 600:
+                        last_err = f"HTTP {code} retryable"
+                        raise HttpError(last_err)
+                    # 4xx khác (404/401/...) — không retry
+                    LOG.info("fetch %s → HTTP %s (không retry)", url, code)
+                    return code, body
+                raise _UnsafeTarget(f"Quá {self.max_redirects} lần chuyển hướng: {url}")
             except (_RobotsDenied, _UnsafeTarget):
                 raise
             except self._httpx.TimeoutException as exc:

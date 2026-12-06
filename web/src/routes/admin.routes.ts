@@ -1,5 +1,4 @@
 import { validateUploads } from "../middleware/uploads";
-import path from "node:path";
 import { Router } from "express";
 import jwt from "jsonwebtoken";
 import multer from "multer";
@@ -8,19 +7,18 @@ import { env } from "../config/env";
 import { requireAdminAccess, ADM_VER, passcodeMatches } from "../middleware/auth";
 import { authLimiter } from "../middleware/security";
 import { parseYouTubeId } from "../services/social";
-import { syncCourseEnrollments } from "../services/lesson-progress";
+import { syncCourseEnrollments, withCourseProgress } from "../services/lesson-progress";
+import { revokeUser } from "../services/realtime";
+import { PDF_EXTENSIONS, uploadExtension, uploadName } from "../services/upload-files";
 import { extractText, appendCatalogRow } from "../services/dataset";
 import { AdminStats, AdminFileRow, AdminUserRow, AdminPostRow, BlobRow } from "../db/types";
 
 export const adminRouter = Router();
 
-const DOC_EXT = new Set([".pdf"]);
-const extOf = (name: string) => path.extname(name || "").toLowerCase();
-const utf8name = (name: string) => Buffer.from(name, "latin1").toString("utf8");
 const adminUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 20 * 1024 * 1024, files: 1, fields: 20, parts: 22 },
-  fileFilter: (_req, file, cb) => cb(null, DOC_EXT.has(extOf(file.originalname))),
+  fileFilter: (_req, file, cb) => cb(null, PDF_EXTENSIONS.has(uploadExtension(file.originalname))),
 });
 const PAGE_SIZE = 40;
 
@@ -161,7 +159,10 @@ adminRouter.post("/user/:id/role", requireAdminAccess, async (req, res) => {
 
 adminRouter.post("/user/:id/delete", requireAdminAccess, async (req, res) => {
   const id = parseInt(req.params.id, 10);
-  if (!Number.isNaN(id)) await query("DELETE FROM users WHERE id=$1", [id]);
+  if (!Number.isNaN(id)) {
+    await query("DELETE FROM users WHERE id=$1", [id]);
+    revokeUser(id);
+  }
   res.redirect("/admin");
 });
 
@@ -273,10 +274,13 @@ adminRouter.post("/courses/:id/lessons", requireAdminAccess, async (req, res) =>
       .trim()
       .slice(0, 200) || "Bài học video";
   if (!Number.isNaN(id) && ytId) {
-    await query(
-      "INSERT INTO lessons (course_id, title, youtube_id, approved) VALUES ($1,$2,$3,true)",
-      [id, title, ytId],
-    );
+    await withCourseProgress(id, async q => {
+      await q(
+        "INSERT INTO lessons (course_id, title, youtube_id, approved) VALUES ($1,$2,$3,true)",
+        [id, title, ytId],
+      );
+      await syncCourseEnrollments(id, q);
+    });
   }
   res.redirect("/admin/courses/" + id);
 });
@@ -288,8 +292,8 @@ adminRouter.post(
   async (req, res) => {
     const id = parseInt(req.params.id, 10);
     if (!Number.isNaN(id) && req.file) {
-      const original = utf8name(req.file.originalname);
-      const text = await extractText(req.file.buffer, extOf(original));
+      const original = uploadName(req.file.originalname);
+      const text = await extractText(req.file.buffer, uploadExtension(original));
       await query(
         `INSERT INTO attachments (course_id, user_id, filename, mime, size, data, extracted_text, approved)
          VALUES ($1,NULL,$2,$3,$4,$5,$6,true)`,
@@ -323,21 +327,27 @@ adminRouter.get("/pending", requireAdminAccess, async (_req, res) => {
 adminRouter.post("/lessons/:id/approve", requireAdminAccess, async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (!Number.isNaN(id)) {
-    const r = await query<{ course_id: number }>(
-      "UPDATE lessons SET approved = true WHERE id = $1 RETURNING course_id", [id],
-    );
-    // Approving adds a denominator to every learner's progress in this course.
-    if (r[0]) await syncCourseEnrollments(r[0].course_id);
+    const [lesson] = await query<{ course_id: number }>("SELECT course_id FROM lessons WHERE id = $1", [id]);
+    if (lesson) await withCourseProgress(lesson.course_id, async q => {
+      const r = await q<{ course_id: number }>(
+        "UPDATE lessons SET approved = true WHERE id = $1 RETURNING course_id", [id],
+      );
+      // Approving adds a denominator to every learner's progress in this course.
+      if (r[0]) await syncCourseEnrollments(r[0].course_id, q);
+    });
   }
   res.redirect(backTo(req, "/admin/pending"));
 });
 adminRouter.post("/lessons/:id/delete", requireAdminAccess, async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (!Number.isNaN(id)) {
-    const r = await query<{ course_id: number }>(
-      "DELETE FROM lessons WHERE id = $1 RETURNING course_id", [id],
-    );
-    if (r[0]) await syncCourseEnrollments(r[0].course_id);
+    const [lesson] = await query<{ course_id: number }>("SELECT course_id FROM lessons WHERE id = $1", [id]);
+    if (lesson) await withCourseProgress(lesson.course_id, async q => {
+      const r = await q<{ course_id: number; approved: boolean }>(
+        "DELETE FROM lessons WHERE id = $1 RETURNING course_id, approved", [id],
+      );
+      if (r[0]?.approved) await syncCourseEnrollments(r[0].course_id, q);
+    });
   }
   res.redirect(backTo(req, "/admin/pending"));
 });

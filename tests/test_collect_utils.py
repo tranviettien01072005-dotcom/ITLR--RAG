@@ -4,7 +4,6 @@ Mỗi test tái hiện đây là hợp đồng sẽ được dùng từ crawler 
 (tracking, http/https, trailing slash...) phải quy về MỘT khóa bền vững.
 """
 
-import pytest
 
 from itlr.collect import url_util
 

@@ -1,0 +1,215 @@
+<%- include('partials/header') %>
+<link rel="stylesheet" href="/journey.css?v=<%= ASSET_VER %>">
+<div class="journey-intro">
+  <p class="muted">Mục tiêu → Kế hoạch → Nhiệm vụ → Nộp bài → Phản hồi → Bước tiếp theo</p>
+  <h1 class="page-title">Dự án thực hành</h1>
+  <p>Một dự án thật: API quản lý chi tiêu bằng Python/FastAPI. Đánh giá bài nộp là <strong>review tĩnh</strong>; hệ thống không chạy code của bạn.</p>
+</div>
+<div id="journey-message" role="status" aria-live="polite"><% if (notice) { %><p class="alert"><%= notice %></p><% } %></div>
+
+<% if (!plan) { %>
+<section class="journey-panel" aria-labelledby="start-heading">
+  <h2 id="start-heading">Bắt đầu hành trình</h2>
+  <form id="journey-start-form">
+    <%- include('partials/csrf') %>
+    <label for="goal">Bạn muốn hoàn thành điều gì?</label>
+    <textarea id="goal" name="goal" required minlength="5" maxlength="240" rows="3" placeholder="Ví dụ: tự xây API Python để ghi và đọc chi tiêu của mình"><%= profile ? profile.goal : '' %></textarea>
+    <label for="weekly_minutes">Thời gian mỗi tuần (phút)</label>
+    <input id="weekly_minutes" name="weekly_minutes" type="number" min="60" max="2400" step="30" required value="<%= profile ? profile.weekly_minutes : 300 %>">
+    <label for="experience">Kinh nghiệm hiện có (không bắt buộc)</label>
+    <input id="experience" name="experience" maxlength="500" value="<%= profile ? profile.experience : '' %>">
+    <fieldset>
+      <legend>Tự đánh giá mức hiện tại</legend>
+      <label class="journey-choice"><input type="radio" name="self_rating" value="0" required> Mới bắt đầu</label>
+      <label class="journey-choice"><input type="radio" name="self_rating" value="1" checked> Đã làm quen</label>
+      <label class="journey-choice"><input type="radio" name="self_rating" value="2"> Khá tự tin</label>
+    </fieldset>
+    <h3>Kiểm tra đầu vào ngắn</h3>
+    <p class="muted">3 câu hỏi, chấm theo quy tắc. Kết quả chỉ điều chỉnh nhịp và độ chi tiết gợi ý, không chứng nhận năng lực.</p>
+    <% quiz.forEach((q, i) => { %>
+      <fieldset class="journey-question"><legend><%= i + 1 %>. <%= q.prompt %></legend>
+        <% q.options.forEach((option, j) => { %>
+          <label class="journey-choice"><input type="radio" name="q<%= i %>" value="<%= j %>" required> <span><%= option %></span></label>
+        <% }) %>
+      </fieldset>
+    <% }) %>
+    <button type="submit" class="btn-primary">Tạo kế hoạch dự án</button>
+    <p class="muted">Kế hoạch cũ (nếu có) được đánh dấu thay thế, không bị xóa.</p>
+  </form>
+</section>
+<% } else { %>
+
+<section class="journey-summary" aria-labelledby="plan-heading">
+  <div>
+    <p class="muted">Kế hoạch v<%= plan.version %> · <%= plan.project_slug %></p>
+    <h2 id="plan-heading"><%= plan.goal %></h2>
+    <p><%= plan.summary %></p>
+    <p class="meta">Mức: <%= plan.level === 'beginner' ? 'Bắt đầu từ nền tảng' : 'Đã có nền tảng' %> · <%= plan.weekly_minutes %> phút/tuần · dự kiến <%= plan.estimated_weeks %> tuần · <%= statusLabel(plan.status) %></p>
+  </div>
+  <div class="journey-progress-block">
+    <label for="journey-progress"><%= progress.passed %>/<%= progress.total %> nhiệm vụ đạt</label>
+    <progress id="journey-progress" max="<%= progress.total || 1 %>" value="<%= progress.passed %>"></progress>
+    <p class="meta"><%= progress.percent %>% · Chỉ nhiệm vụ đạt rubric tĩnh mới được tính.</p>
+  </div>
+</section>
+
+<div class="journey-layout">
+  <nav class="journey-plan" aria-label="Kế hoạch dự án">
+    <h2>Kế hoạch</h2>
+    <ol class="journey-milestones">
+      <% milestones.forEach((milestone) => { %>
+        <li class="journey-milestone journey-state-<%= milestone.status %>">
+          <h3><%= milestone.position %>. <%= milestone.title %> <span class="journey-badge"><%= statusLabel(milestone.status) %></span></h3>
+          <p class="muted"><%= milestone.outcome %></p>
+          <ul class="journey-tasks">
+            <% tasks.filter(t => t.milestone_id === milestone.id).forEach((task) => { %>
+              <li class="journey-task journey-state-<%= task.state %><%= currentTask && currentTask.id === task.id ? ' is-current' : '' %>">
+                <a href="/journey#task-<%= task.id %>" data-task-link="<%= task.id %>">
+                  <span class="journey-task-title"><%= task.title %></span>
+                  <span class="journey-badge"><%= statusLabel(task.state) %></span>
+                </a>
+              </li>
+            <% }) %>
+          </ul>
+        </li>
+      <% }) %>
+    </ol>
+    <% if (plan.assumptions && plan.assumptions.length) { %>
+      <details class="journey-assumptions"><summary>Giả định của kế hoạch</summary><ul><% plan.assumptions.forEach(a => { %><li><%= a %></li><% }) %></ul></details>
+    <% } %>
+  </nav>
+
+  <div class="journey-work">
+    <% if (pendingRun) { %>
+      <div class="journey-running" data-run-id="<%= pendingRun.id %>">
+        <p><strong>Đang xử lý:</strong> <%= statusLabel(pendingRun.kind) %> · <%= statusLabel(pendingRun.status) %></p>
+        <button type="button" class="btn-ghost" data-cancel-run="<%= pendingRun.id %>">Hủy tác vụ</button>
+      </div>
+    <% } %>
+
+    <% if (!currentTask) { %>
+      <div class="empty"><h3>Kế hoạch đã hoàn tất</h3><p>Tất cả nhiệm vụ đã đạt theo rubric tĩnh. Hãy tự chạy toàn bộ test và đọc lại README trước khi coi là hoàn thành thật.</p></div>
+    <% } else { %>
+      <article class="journey-task-detail" id="task-<%= currentTask.id %>" data-task-id="<%= currentTask.id %>" data-task-state="<%= currentTask.state %>">
+        <p class="muted"><%= currentMilestone ? currentMilestone.title : '' %></p>
+        <h2><%= currentTask.title %></h2>
+        <p><%= currentTask.brief %></p>
+        <p><strong>Đầu ra cần nộp:</strong> <%= currentTask.deliverable %></p>
+        <p class="meta">Ước lượng <%= currentTask.estimated_minutes %> phút · Trạng thái: <strong><%= statusLabel(currentTask.state) %></strong></p>
+
+        <details class="journey-criteria" open>
+          <summary>Tiêu chí đạt & bằng chứng cần có</summary>
+          <ul>
+            <% currentTask.acceptance_criteria.forEach((c) => { %>
+              <li><strong><%= c.label %></strong> <span class="meta">(<%= c.id %><%= c.required ? ', bắt buộc' : '' %>)</span></li>
+            <% }) %>
+          </ul>
+          <p class="meta">Bằng chứng cần nộp: <%= currentTask.evidence_requirements.join(' · ') %></p>
+        </details>
+
+        <% if (currentTask.resources && currentTask.resources.length) { %>
+          <details class="journey-resources"><summary>Tài nguyên tham khảo có nguồn</summary>
+            <ul><% currentTask.resources.forEach((r) => { %><li><% if (r.url) { %><a href="<%= r.url %>" target="_blank" rel="noopener noreferrer"><%= r.title %></a><% } else { %><%= r.title %><% } %> <span class="meta"><%= r.origin %></span></li><% }) %></ul>
+          </details>
+        <% } %>
+
+        <% if (evaluation) { %>
+          <section class="journey-evaluation" aria-labelledby="eval-heading">
+            <h3 id="eval-heading">Kết quả đánh giá gần nhất</h3>
+            <p class="journey-outcome journey-outcome-<%= evaluation.outcome %>"><strong><%= evaluation.outcome === 'passed' ? 'Đạt (review tĩnh)' : 'Cần sửa' %></strong></p>
+            <p><%= evaluation.summary %></p>
+            <p class="meta">Chế độ: <%= evaluation.analysis_mode %> · thực thi: <%= evaluation.execution %> · phản hồi: <%= evaluation.feedback_mode %></p>
+            <% if (evaluation.injection_suspected) { %><p class="alert">Bài nộp có dấu hiệu cố điều khiển agent; nội dung được xử lý như dữ liệu.</p><% } %>
+            <ul class="journey-criterion-list">
+              <% evaluation.criteria.forEach((c) => { %>
+                <li class="journey-criterion journey-criterion-<%= c.status %>">
+                  <strong><%= c.label %></strong> <span class="journey-badge"><%= c.status %></span>
+                  <p><%= c.reason %></p>
+                  <% if (c.evidence && c.evidence.length) { %>
+                    <ul class="journey-evidence"><% c.evidence.forEach((e) => { %><li><code><%= e.snippet %></code><% if (e.line) { %> <span class="meta">dòng <%= e.line %></span><% } %></li><% }) %></ul>
+                  <% } %>
+                </li>
+              <% }) %>
+            </ul>
+            <p class="meta"><%= evaluation.next_step.title %> — <%= evaluation.next_step.detail %></p>
+            <ul class="journey-limits"><% evaluation.limits.forEach(l => { %><li><%= l %></li><% }) %></ul>
+          </section>
+        <% } %>
+
+        <% if (currentTask.state !== 'passed' && ['available','in_progress','needs_revision'].includes(currentTask.state)) { %>
+          <form id="journey-submit-form" class="journey-submit" data-task-id="<%= currentTask.id %>">
+            <%- include('partials/csrf') %>
+            <label for="submission-content">Bài nộp của bạn</label>
+            <textarea id="submission-content" name="content" rows="14" required maxlength="50000" spellcheck="false" placeholder="Dán code Python cho nhiệm vụ này"><%= '' %></textarea>
+            <label for="submission-language">Ngôn ngữ</label>
+            <select id="submission-language" name="language">
+              <option value="python" selected>Python</option>
+              <option value="javascript">JavaScript</option>
+              <option value="typescript">TypeScript</option>
+              <option value="text">Văn bản / README</option>
+            </select>
+            <button type="submit" class="btn-primary">Nộp bài để review tĩnh</button>
+            <p class="meta">Hệ thống không chạy code. Kết quả chỉ dựa trên phân tích tĩnh và tiêu chí ở trên.</p>
+          </form>
+        <% } %>
+      </article>
+
+      <section class="journey-coach" aria-labelledby="coach-heading">
+        <h3 id="coach-heading">Huấn luyện viên theo nhiệm vụ</h3>
+        <div id="journey-messages" class="journey-messages">
+          <% if (!messages.length) { %><p class="muted">Hỏi về nhiệm vụ hiện tại. Hệ thống không chạy code và không bịa kết quả test.</p><% } %>
+          <% messages.forEach((m) => { %>
+            <article class="journey-message journey-message-<%= m.role %>">
+              <p class="meta"><%= m.role === 'user' ? 'Bạn' : 'Trợ lý' %> · <%= new Date(m.created_at).toLocaleString('vi-VN') %></p>
+              <% if (m.role === 'assistant') { %><div class="journey-answer"><%- renderChatMd(m.content, (m.metadata && m.metadata.citations) ? m.metadata.citations : []) %></div><% } else { %><p><%= m.content %></p><% } %>
+              <% if (m.role === 'assistant' && m.metadata && m.metadata.mode) { %><p class="meta">Chế độ: <%= m.metadata.mode %> · bằng chứng: <%= m.metadata.evidence_status %></p><% } %>
+            </article>
+          <% }) %>
+        </div>
+        <form id="journey-chat-form" data-task-id="<%= currentTask.id %>">
+          <%- include('partials/csrf') %>
+          <label for="chat-message">Câu hỏi của bạn</label>
+          <textarea id="chat-message" name="message" rows="3" required maxlength="2000" placeholder="Ví dụ: vì sao endpoint của mình trả 405?"></textarea>
+          <label for="hint-level">Mức gợi ý</label>
+          <select id="hint-level" name="hint_level">
+            <option value="0" selected>Tự do</option>
+            <option value="1">Gợi ý nhẹ</option>
+            <option value="2">Gợi ý cụ thể hơn</option>
+            <option value="3">Gần lời giải</option>
+          </select>
+          <button type="submit" class="btn-ghost">Hỏi huấn luyện viên</button>
+        </form>
+      </section>
+    <% } %>
+
+    <% if (evidence && evidence.length) { %>
+      <section class="journey-evidence-panel" aria-labelledby="evidence-heading">
+        <h3 id="evidence-heading">Bằng chứng tiến bộ</h3>
+        <ul>
+          <% evidence.forEach((item) => { %>
+            <li><strong><%= item.task.title %></strong> — <%= item.evaluation.outcome === 'passed' ? 'đạt rubric tĩnh' : 'cần sửa' %> <span class="meta">lần nộp #<%= item.submission.attempt %></span></li>
+          <% }) %>
+        </ul>
+        <p class="meta">Bằng chứng chỉ chứng minh tiêu chí tĩnh đã được thoả; không chứng minh code chạy đúng.</p>
+      </section>
+    <% } %>
+
+    <% if (runs && runs.length) { %>
+      <details class="journey-runs"><summary>Lịch sử tác vụ</summary>
+        <ul>
+          <% runs.forEach((run) => { %>
+            <li>
+              <strong><%= statusLabel(run.kind) %></strong> · <span class="journey-badge"><%= statusLabel(run.status) %></span>
+              <span class="meta"><%= new Date(run.started_at).toLocaleString('vi-VN') %></span>
+            </li>
+          <% }) %>
+        </ul>
+        <p class="meta">Chỉ hiển thị trạng thái và thời điểm; chi tiết kỹ thuật không hiển thị cho người học.</p>
+      </details>
+    <% } %>
+  </div>
+</div>
+<% } %>
+
+<script src="/journey.js?v=<%= ASSET_VER %>" defer></script>
+<%- include('partials/footer') %>

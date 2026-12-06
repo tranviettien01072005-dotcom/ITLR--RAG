@@ -1,0 +1,17 @@
+services:
+  minio:
+    image: itlr-minio:2025-04-22
+    build:
+      context: .
+      dockerfile: deploy/minio.Dockerfile
+    command: server /data --console-address ':9001'
+    environment:
+      MINIO_ROOT_USER: ${ITLR_LAKE_ACCESS_KEY:?set ITLR_LAKE_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${ITLR_LAKE_SECRET_KEY:?set ITLR_LAKE_SECRET_KEY}
+    ports:
+      - '127.0.0.1:19000:9000'
+      - '127.0.0.1:19001:9001'
+    volumes:
+      - itlr_lake_data:/data
+volumes:
+  itlr_lake_data:

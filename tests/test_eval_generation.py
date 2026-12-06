@@ -45,6 +45,15 @@ def test_citation_stats(eg):
     assert eg.citation_stats([], context=set(), valid={1})["citations"] == 0
 
 
+def test_citation_hallucination_includes_context_mismatch(eg):
+    assert eg.citation_hallucination({"citations": 1, "valid_ratio": 1.0,
+                                      "in_context_ratio": 0.0}) == 1
+    assert eg.citation_hallucination({"citations": 1, "valid_ratio": 1.0,
+                                      "in_context_ratio": 1.0}) == 0
+    assert eg.citation_hallucination({"citations": 0, "valid_ratio": None,
+                                      "in_context_ratio": None}) == 0
+
+
 def test_ngram_grounded_ratio(eg):
     src = ["Machine Learning là nhánh của AI tập trung vào dữ liệu và mô hình."]
     assert eg.ngram_grounded_ratio(
@@ -71,3 +80,64 @@ def test_refusal_measurement(eg):
     assert eg.is_refusal(
         "Câu hỏi này nằm ngoài lĩnh vực công nghệ thông tin, mình không thể tư vấn.")
     assert not eg.is_refusal("Docker giúp đóng gói ứng dụng nhanh và gọn.")
+
+
+def test_groundedness_evaluator_uses_supplied_excerpt(eg):
+    import pandas as pd
+
+    class Eng:
+        items = pd.DataFrame([{"item_id": 7}])
+
+        def chat(self, _query):
+            return {"response": "Docker is a platform for containers",
+                    "intent": "answer", "sources": [
+                        {"item_id": 7, "title": "Unrelated title",
+                         "excerpt": "Docker is a platform for containers"}]}
+
+    row = eg.run_case(Eng(), "Docker?", False, "template")
+    assert row["groundedness_ngram"] == 1.0
+
+
+def test_run_case_records_actual_mode_separately_from_request(eg):
+    import pandas as pd
+
+    class Eng:
+        items = pd.DataFrame([{"item_id": 1}])
+
+        def chat(self, _query):
+            return {"response": "hello", "generation_mode": "insufficient_evidence"}
+
+    row = eg.run_case(Eng(), "q", False, "llm")
+    assert row["mode"] == "insufficient_evidence"
+    assert row["requested_mode"] == "llm"
+
+
+def test_default_eval_is_offline_and_renders_nan(eg, monkeypatch, tmp_path):
+    import json
+    import os
+    import sys
+    import pandas as pd
+    from itlr.chatbot import llm_client
+
+    class Eng:
+        items = pd.DataFrame([{"item_id": 1}])
+
+        def chat(self, _query):
+            assert llm_client.provider_status() == "none"
+            return {"response": "hello", "generation_mode": "template", "sources": []}
+
+    path = tmp_path / "cases.csv"
+    path.write_text("query,is_offtopic\nhello,0\n", encoding="utf-8")
+    monkeypatch.setattr(eg.config, "ROOT", tmp_path)
+    monkeypatch.setattr("itlr.engine.load_engine", lambda: Eng())
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "fixture-only")
+    monkeypatch.setenv("ITLR_LLM_LOCAL_ONLY", "1")
+    monkeypatch.setenv("USE_OLLAMA", "1")
+    monkeypatch.setattr(llm_client, "ollama_reachable", lambda: True)
+    monkeypatch.setattr(sys, "argv", ["eval_generation", "--testset", str(path)])
+    assert eg.main() == 0
+    assert os.environ["DEEPSEEK_API_KEY"] == "fixture-only"
+    report = json.loads((tmp_path / "reports/generation_eval_template.json").read_text())
+    assert report["groundedness"] is None
+    assert report["generation_modes"] == {"template": 1}
+    assert "-" in (tmp_path / "reports/generation_eval_template.md").read_text()

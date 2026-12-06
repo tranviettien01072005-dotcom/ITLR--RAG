@@ -1,0 +1,33 @@
+<a class="dash-skip" href="#workspace-content">Đến nội dung chính</a>
+<aside class="dash-sidebar">
+  <a class="dash-brand" href="/" aria-label="ITLR–RAG, trang chủ"><span class="dash-mark" aria-hidden="true">it<span>lr</span></span><span>IT Learning<small>Không gian học tập</small></span></a>
+  <details class="dash-navigation" open>
+    <summary>Điều hướng <span aria-hidden="true">⌄</span></summary>
+    <nav class="nav-links" aria-label="Điều hướng chính">
+      <%
+        const currentPath = typeof path === 'string' ? path : '';
+        const navigation = [
+          { href: '/dashboard', label: 'Tổng quan', icon: '▦' },
+          { href: '/', label: 'Trang chủ', icon: '⌂' },
+          { href: '/search', label: 'Khám phá tài nguyên', icon: '⌕' },
+          { href: '/learning', label: 'Lộ trình học', icon: '⑂' },
+          { href: '/journey', label: 'Dự án', icon: '◆' },
+          { href: '/chat', label: 'Trợ lý CNTT', icon: '◇' },
+          { href: '/blog', label: 'Cộng đồng', icon: '▤' },
+          { href: '/friends', label: 'Bạn bè', icon: '♧', badge: 'friends' },
+          { href: '/messages', label: 'Tin nhắn', icon: '▱', badge: 'messages' }
+        ];
+      %>
+      <% navigation.forEach(function(item, index) {
+        const active = item.href === '/' ? currentPath === '/' : currentPath.startsWith(item.href);
+      %>
+      <% if (index === 6) { %><div class="dash-nav-divider"></div><% } %>
+      <a href="<%= item.href %>"<% if (active) { %> class="active" aria-current="page"<% } %><% if (item.badge) { %> data-nav="<%= item.badge %>"<% } %>><span aria-hidden="true"><%= item.icon %></span><%= item.label %><% if (item.badge) { %><span class="nav-badge" hidden>0</span><% } %></a>
+      <% }); %>
+    </nav>
+  </details>
+  <div class="dash-sidebar-bottom">
+    <a class="dash-profile" href="/account"<% if (typeof path === 'string' && path.startsWith('/account')) { %> aria-current="page"<% } %>><span class="dash-avatar"><%= user.name.trim().charAt(0).toLocaleUpperCase('vi') %></span><span><strong><%= user.name %></strong><small>Quản lý tài khoản</small></span></a>
+    <form action="/logout" method="post"><%- include('csrf') %><button type="submit">Đăng xuất <span aria-hidden="true">↗</span></button></form>
+  </div>
+</aside>

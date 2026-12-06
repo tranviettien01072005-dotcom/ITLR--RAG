@@ -11,10 +11,13 @@ vi.mock("../middleware/auth", () => ({
   setAuthCookie: vi.fn(),
   clearAuthCookie: vi.fn(),
 }));
+const revoke = vi.hoisted(() => vi.fn());
+vi.mock("../services/realtime", () => ({ revokeUser: revoke }));
 vi.mock("../services/mailer", () => ({ isMailConfigured: () => false, mailConfigured: () => false, sendResetLink: async () => false }));
 vi.mock("../middleware/security", () => ({ authLimiter: (_req: unknown, _res: unknown, next: () => void) => next() }));
 
 import { clearAuthCookie } from "../middleware/auth";
+import { revokeUser } from "../services/realtime";
 import { authRouter } from "./auth.routes";
 
 function handler(path: string) {
@@ -34,5 +37,6 @@ it("revokes every session for the account on explicit logout-all", async () => {
   expect(mocks.query.mock.calls[0][0]).toMatch(/UPDATE users SET token_version = token_version \+ 1/);
   expect(mocks.query.mock.calls[0][1]).toEqual([7]);
   expect(vi.mocked(clearAuthCookie)).toHaveBeenCalledWith(res);
+  expect(revokeUser).toHaveBeenCalledWith(7);
   expect(res.redirect).toHaveBeenCalledWith("/login");
 });

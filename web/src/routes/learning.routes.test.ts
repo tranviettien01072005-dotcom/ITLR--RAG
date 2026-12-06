@@ -1,5 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
-vi.mock("../db/pool", () => ({ query: vi.fn() }));
+vi.mock("../db/pool", () => ({ query: vi.fn(),
+  withTransaction: (fn: (q: unknown) => Promise<unknown>) => fn(
+    (sql: string, params?: unknown[]) => sql.includes("pg_advisory_xact_lock") ? Promise.resolve([]) : query(sql, params)),
+}));
 vi.mock("../middleware/auth", () => ({ requireAuth: (_req: unknown, _res: unknown, next: () => void) => next() }));
 import { query } from "../db/pool";
 import { learningRouter } from "./learning.routes";
@@ -11,10 +14,11 @@ function response() {
   res.status.mockReturnValue(res);
   return res;
 }
+function sqlCalls() { return mockedQuery.mock.calls.map(call => String(call[0])); }
 function handler(path: string) {
   return learningRouter.stack.find(layer => layer.route?.path === path)!.route!.stack.at(-1)!.handle;
 }
-beforeEach(() => mockedQuery.mockReset());
+beforeEach(() => { mockedQuery.mockReset(); });
 it("rejects incomplete diagnostics before persistence", async () => {
   const res = response();
   await handler("/api/learning/diagnostic")(request({ track: "python", goal: "Học Python", answers: [0] }) as never, res as never, vi.fn());
@@ -47,6 +51,16 @@ it("updates only the authenticated user's enrollment and reflects persisted prog
   expect(mockedQuery.mock.calls[2][1]).toEqual([7, 101, "in_progress", 40]);
   expect(res.json).toHaveBeenCalledWith({ ok: true, enrollment: { status: "in_progress", progress: 40 } });
 });
+it("ignores client-forged completion when approved lessons exist", async () => {
+  mockedQuery.mockResolvedValueOnce([{ track: "python", level: "beginner" }])
+    .mockResolvedValueOnce([{ item_id: 101, title: "Python basics", topics: "Python", level: "Beginner", status: "saved", progress: 0 }])
+    .mockResolvedValueOnce([{ status: "in_progress", progress: 33 }]);
+  const res = response();
+  await handler("/api/learning/progress")(request({ course_id: 101, status: "completed", progress: 100 }) as never, res as never, vi.fn());
+  expect(res.json).toHaveBeenCalledWith({ ok: true, enrollment: { status: "in_progress", progress: 33 } });
+  expect(sqlCalls().some(text => text.includes("INSERT INTO enrollments (user_id, course_id, status, progress) VALUES"))).toBe(false);
+});
+
 it("reloads account goal and existing progress without exposing quiz scoring keys", async () => {
   mockedQuery.mockResolvedValueOnce([{ track: "python", goal: "Read CSV", score: 2, level: "intermediate" }])
     .mockResolvedValueOnce([{ item_id: 101, title: "Python basics", topics: "Python", level: "Beginner", status: "completed", progress: 100 }]);

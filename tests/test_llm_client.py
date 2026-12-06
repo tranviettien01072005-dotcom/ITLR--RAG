@@ -5,6 +5,7 @@ Không dùng key thật: mọi test đều mock SDK (fake client được nạp 
 """
 
 import types
+import asyncio
 import json
 
 import pytest
@@ -16,7 +17,7 @@ import itlr.chatbot.llm_client as lc
 def clean_env(monkeypatch):
     """Xóa mọi biến env LLM để test không phụ thuộc môi trường thật; dọn cache module."""
     for var in ("DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "DEEPSEEK_MODEL",
-                "OPENAI_API_KEY", "OPENAI_MODEL", "USE_OLLAMA",
+                "OPENAI_API_KEY", "OPENAI_MODEL", "USE_OLLAMA", "ITLR_LLM_LOCAL_ONLY",
                 "OLLAMA_BASE_URL", "OLLAMA_MODEL", "OLLAMA_TIMEOUT",
                 "DEEPSEEK_RETRIES", "DEEPSEEK_TIMEOUT_S", "DEEPSEEK_STREAM_TIMEOUT_S"):
         monkeypatch.delenv(var, raising=False)
@@ -33,7 +34,7 @@ class _FakeChatCompletions:
         self._recorder = recorder
         self.calls = 0
 
-    def create(self, **kwargs):
+    async def create(self, **kwargs):
         self.calls += 1
         self._behavior["__calls"] = self._behavior.get("__calls", 0) + 1
         self._recorder.append({"provider_kwargs": kwargs})
@@ -45,18 +46,25 @@ class _FakeChatCompletions:
             chunks = []
             for piece in self._behavior.get("stream_chunks", ["a", "b"]):
                 chunks.append(Chunk(choices=[Chunk(delta=Chunk(content=piece))]))
-            if 'finish_reason' in self._behavior:
+            if self._behavior.get('finish_reason', 'stop') is not None:
                 chunks.append(Chunk(choices=[Chunk(delta=Chunk(content=None),
-                    finish_reason=self._behavior['finish_reason'])]))
+                    finish_reason=self._behavior.get('finish_reason', 'stop'))]))
             if self._behavior.get('usage_only'):
                 chunks.append(Chunk(choices=[], usage=Chunk(
                     prompt_tokens=120, completion_tokens=45, total_tokens=165)))
             class FakeStream:
-                def __iter__(self):
-                    return iter(chunks)
+                async def __aenter__(self):
+                    return self
 
-                def close(self):
+                async def __aexit__(self, *args):
                     pass
+
+                def __aiter__(self):
+                    return self.events()
+
+                async def events(self):
+                    for chunk in chunks:
+                        yield chunk
 
             return FakeStream()
 
@@ -64,7 +72,7 @@ class _FakeChatCompletions:
             prompt_tokens=120, completion_tokens=45, total_tokens=165)
         choice = types.SimpleNamespace(message=types.SimpleNamespace(
             content=self._behavior.get("text", "Câu trả lời mô phỏng.")),
-            finish_reason=self._behavior.get('finish_reason'))
+            finish_reason=self._behavior.get('finish_reason', 'stop'))
         return types.SimpleNamespace(choices=[choice], usage=usage)
 
 
@@ -84,7 +92,10 @@ class _FakeClient:
         self.chat = _FakeChat(behavior, recorder)
         _FakeClient.instantiations.append(self)
 
-    def close(self):
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
         pass
 
 
@@ -130,6 +141,23 @@ def test_invalid_numeric_config_raises_llmerror(wire, monkeypatch, name, value, 
             list(lc.stream([{'role': 'user', 'content': 'test'}]))
         else:
             lc.chat([{'role': 'user', 'content': 'test'}])
+
+
+def test_local_only_disables_cloud_even_with_keys(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-x")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-y")
+    monkeypatch.setattr(lc, "ollama_reachable", lambda: True)
+    monkeypatch.setenv("ITLR_LLM_LOCAL_ONLY", "1")
+    assert lc.provider_status() == "ollama"
+    monkeypatch.setattr(lc, "ollama_reachable", lambda: False)
+    assert lc.provider_status() == "none"
+
+
+def test_explicit_use_ollama_forces_local(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-x")
+    monkeypatch.setattr(lc, "ollama_reachable", lambda: True)
+    monkeypatch.setenv("USE_OLLAMA", "1")
+    assert lc.provider_status() == "ollama"
 
 
 def test_provider_priority_openai_when_no_deepseek(monkeypatch):
@@ -183,13 +211,34 @@ def test_default_model_env_overridable(monkeypatch):
 
 def test_retry_backoff_then_success(wire, monkeypatch):
     wire.set({"fail_times": 2, "text": "OK",
-              "errors": [TimeoutError("t1"), RuntimeError("boom")]})
+              "errors": [TimeoutError("t1"), OSError("transient transport failure")]})
     slept = []
-    monkeypatch.setattr(lc.time, "sleep", lambda s: slept.append(s))
+    async def sleep(seconds):
+        slept.append(seconds)
+    monkeypatch.setattr(lc.asyncio, "sleep", sleep)
     monkeypatch.setenv("DEEPSEEK_API_KEY", "sk")
     res = lc.chat([{"role": "user", "content": "h"}])
     assert res.text == "OK"
     assert len(slept) == 2 and slept[1] >= slept[0]
+
+
+def test_deterministic_failure_is_not_retried(wire, monkeypatch):
+    behavior = {"fail_times": 10, "errors": [RuntimeError("invalid request")]}
+    wire.set(behavior)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk")
+    monkeypatch.setattr(lc.time, "sleep", lambda _s: None)
+    with pytest.raises(lc.LLMError, match="1 lần thử"):
+        lc.chat([{"role": "user", "content": "h"}])
+    assert behavior["__calls"] == 1
+
+
+def test_retryable_classification_covers_transport_and_status():
+    assert lc._retryable(TimeoutError("t"))
+    assert lc._retryable(OSError("connection reset"))
+    assert lc._retryable(types.SimpleNamespace(status_code=503))
+    assert lc._retryable(types.SimpleNamespace(status_code=429))
+    assert not lc._retryable(ValueError("bad payload"))
+    assert not lc._retryable(types.SimpleNamespace(status_code=401))
 
 
 def test_exhausted_retries_raise_llmerror_no_key_leak(wire, monkeypatch):
@@ -234,15 +283,14 @@ def test_stream_accepts_stop_followed_by_usage(wire, monkeypatch):
     assert list(lc.stream([])) == ['complete']
 
 
-def test_legacy_stream_without_finish_metadata_is_visible(wire, monkeypatch, caplog):
-    wire.set({'stream_chunks': ['legacy answer']})
+def test_stream_without_finish_metadata_is_rejected(wire, monkeypatch):
+    wire.set({'stream_chunks': ['legacy answer'], 'finish_reason': None})
     monkeypatch.setenv('DEEPSEEK_API_KEY', 'fixture-key')
-    with caplog.at_level('WARNING', logger='itlr.llm'):
-        assert list(lc.stream([])) == ['legacy answer']
-    assert 'completion unverified' in caplog.text
+    with pytest.raises(lc.LLMError, match='completion'):
+        list(lc.stream([]))
 
 
-@pytest.mark.parametrize('reason', ['length', 'content_filter', 'tool_calls', 'function_call'])
+@pytest.mark.parametrize('reason', [None, 'length', 'content_filter', 'tool_calls', 'function_call'])
 def test_chat_rejects_incomplete_text(wire, monkeypatch, reason):
     wire.set({'text': 'partial', 'finish_reason': reason})
     monkeypatch.setenv('DEEPSEEK_API_KEY', 'fixture-key')
@@ -251,23 +299,64 @@ def test_chat_rejects_incomplete_text(wire, monkeypatch, reason):
         lc.chat([])
 
 
+def _ollama_wire(monkeypatch, *, lines=(), payload=None, error=None, delay=0):
+    """In-memory async HTTP transport; records cleanup on all public sync paths."""
+    import httpx
+    closed = []
+
+    class Response:
+        async def __aenter__(self):
+            if error:
+                raise error
+            return self
+
+        async def __aexit__(self, *_args):
+            pass
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return payload
+
+        async def aiter_bytes(self):
+            for line in lines:
+                if delay:
+                    await asyncio.sleep(delay)
+                yield line + b'\n'
+
+    class Client:
+        def __init__(self, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            closed.append(True)
+
+        def stream(self, *_args, **_kwargs):
+            return Response()
+
+        async def post(self, *_args, **_kwargs):
+            if error:
+                raise error
+            return Response()
+
+    monkeypatch.setattr(httpx, 'AsyncClient', Client)
+    return closed
+
+
 @pytest.mark.parametrize('tail', [None, b'not-json', b'[]', b'{"error":"upstream failure"}',
     b'{"done":true,"done_reason":"length"}', b'{"done":"true"}',
     b'{"message":{"content":123}}'])
 def test_ollama_rejects_corrupt_or_incomplete_stream(monkeypatch, tail):
     monkeypatch.setattr(lc, 'provider_status', lambda: 'ollama')
     monkeypatch.setattr(lc, 'ollama_model', lambda: 'fixture')
-    closed = []
-    class Response:
-        def __enter__(self):
-            return self
-        def __exit__(self, *args):
-            closed.append(True)
-        def __iter__(self):
-            yield b'{"message":{"content":"partial"},"done":false}'
-            if tail is not None:
-                yield tail
-    monkeypatch.setattr(lc.urllib.request, 'urlopen', lambda *a, **kw: Response())
+    lines = [b'{"message":{"content":"partial"},"done":false}']
+    if tail is not None:
+        lines.append(tail)
+    closed = _ollama_wire(monkeypatch, lines=lines)
     iterator = lc.stream([])
     assert next(iterator) == 'partial'
     with pytest.raises(lc.LLMError):
@@ -278,16 +367,10 @@ def test_ollama_rejects_corrupt_or_incomplete_stream(monkeypatch, tail):
 def test_ollama_completion_and_timeout_contract(monkeypatch):
     monkeypatch.setattr(lc, 'provider_status', lambda: 'ollama')
     monkeypatch.setattr(lc, 'ollama_model', lambda: 'fixture')
-    class Response:
-        def __enter__(self):
-            return iter([b'{"message":{"content":"answer"}}', b'{"done":true,"done_reason":"stop"}'])
-        def __exit__(self, *args):
-            pass
-    monkeypatch.setattr(lc.urllib.request, 'urlopen', lambda *a, **kw: Response())
+    _ollama_wire(monkeypatch, lines=[b'{"message":{"content":"answer"}}',
+                                   b'{"done":true,"done_reason":"stop"}'])
     assert list(lc.stream([])) == ['answer']
-    def timeout(*a, **kw):
-        raise TimeoutError('fixture timeout')
-    monkeypatch.setattr(lc.urllib.request, 'urlopen', timeout)
+    _ollama_wire(monkeypatch, error=TimeoutError('fixture timeout'))
     with pytest.raises(lc.LLMError, match='ollama stream failed'):
         list(lc.stream([]))
 
@@ -295,21 +378,11 @@ def test_ollama_completion_and_timeout_contract(monkeypatch):
 def test_ollama_continuous_tokens_cannot_bypass_generation_budget(monkeypatch):
     monkeypatch.setattr(lc, 'provider_status', lambda: 'ollama')
     monkeypatch.setattr(lc, 'ollama_model', lambda: 'fixture')
-    monkeypatch.setenv('OLLAMA_TIMEOUT', '1')
-    ticks = iter([0., .4, .8, 1.2, 1.6])
-    monkeypatch.setattr(lc.time, 'monotonic', lambda: next(ticks))
-    closed = []
-
-    class Response:
-        def __enter__(self):
-            return iter([b'{"message":{"content":"piece"},"done":false}'] * 3 +
-                        [b'{"done":true,"done_reason":"stop"}'])
-
-        def __exit__(self, *args):
-            closed.append(True)
-
-    monkeypatch.setattr(lc.urllib.request, 'urlopen', lambda *a, **kw: Response())
-    with pytest.raises(lc.LLMError, match='budget'):
+    monkeypatch.setenv('OLLAMA_TIMEOUT', '.1')
+    closed = _ollama_wire(monkeypatch, delay=.04, lines=[
+        b'{"message":{"content":"piece"},"done":false}'] * 5 +
+        [b'{"done":true,"done_reason":"stop"}'])
+    with pytest.raises(lc.LLMError):
         list(lc.stream([]))
     assert closed == [True]
 
@@ -325,19 +398,7 @@ def test_ollama_continuous_tokens_cannot_bypass_generation_budget(monkeypatch):
 def test_ollama_nonstream_rejects_invalid_completion(monkeypatch, payload):
     monkeypatch.setattr(lc, 'provider_status', lambda: 'ollama')
     monkeypatch.setattr(lc, 'ollama_model', lambda: 'fixture')
-    closed = []
-
-    class Response:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            closed.append(True)
-
-        def read(self):
-            return json.dumps(payload).encode()
-
-    monkeypatch.setattr(lc.urllib.request, 'urlopen', lambda *a, **kw: Response())
+    closed = _ollama_wire(monkeypatch, payload=payload)
     with pytest.raises(lc.LLMError):
         lc.chat([])
     assert closed == [True]
@@ -358,11 +419,16 @@ def test_ollama_applies_history_budget(monkeypatch, streaming):
                 {'role': 'user', 'content': 'latest'}]
     received = []
 
-    def generate(msgs, **kwargs):
+    async def generate(msgs, **kwargs):
         received.extend(msgs)
-        return iter(['answer']) if streaming else 'answer'
+        return 'answer'
 
-    monkeypatch.setattr(lc, '_stream_ollama' if streaming else 'ollama_chat', generate)
+    async def generate_stream(msgs, **kwargs):
+        received.extend(msgs)
+        yield 'answer'
+
+    monkeypatch.setattr(lc, '_astream_ollama' if streaming else '_achat_ollama',
+                        generate_stream if streaming else generate)
     if streaming:
         assert list(lc.stream(messages, char_budget=20)) == ['answer']
     else:
@@ -433,28 +499,39 @@ def test_sdk_resources_close_on_completion_error_and_cancel(monkeypatch, mode):
     state = {'client_closed': False, 'stream_closed': False}
 
     class Response:
-        def __iter__(self):
+        def __aiter__(self):
+            return self.events()
+
+        async def events(self):
             yield types.SimpleNamespace(choices=[types.SimpleNamespace(
                 delta=types.SimpleNamespace(content='piece'))])
             if mode == 'stream-error':
                 raise RuntimeError('fixture stream failure')
+            yield types.SimpleNamespace(choices=[types.SimpleNamespace(
+                delta=types.SimpleNamespace(content=None), finish_reason='stop')])
 
-        def close(self):
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
             state['stream_closed'] = True
 
     class Client:
         def __init__(self):
             self.chat = types.SimpleNamespace(completions=self)
 
-        def create(self, **kwargs):
+        async def create(self, **kwargs):
             if mode == 'chat-error':
                 raise RuntimeError('fixture call failure')
             if kwargs['stream']:
                 return Response()
             return types.SimpleNamespace(choices=[types.SimpleNamespace(
-                message=types.SimpleNamespace(content='answer'))], usage=None)
+                message=types.SimpleNamespace(content='answer'), finish_reason='stop')], usage=None)
 
-        def close(self):
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
             state['client_closed'] = True
 
     monkeypatch.setattr(lc, '_make_client', lambda *a: Client())

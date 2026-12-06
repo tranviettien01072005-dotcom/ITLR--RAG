@@ -6,13 +6,16 @@ và limiter trong RAM đều giả định một tiến trình.
 
 ## 1. Trạng thái kiểm chứng
 
+Checkpoint staging bên dưới thuộc **2026-10-31**; không phải kiểm chứng của working tree
+hiện tại. Trạng thái bàn giao hiện tại ở [PROJECT_MEMORY](../docs/PROJECT_MEMORY.md).
+
 | Hạng mục | Trạng thái |
 |---|---|
 | Compose single-host cô lập (Caddy TLS nội bộ, PG16, E5, Qwen, Chrome 11/11, backup/restore, tamper, reload/rollback, restart) | **PASS scoped** — [certification §11](../reports/FINAL_E2E_CERTIFICATION.md) |
 | Public DNS + ACME thật, cloud provisioning | **NOT VERIFIED** |
 | Multi-host/HA, soak dài, capacity | **NOT VERIFIED** |
 | SLO 45s với Qwen trên CPU | **FAIL** (prefill 40–51s; §12) |
-| Production data migration | **BLOCKED** — chưa thực hiện, không nằm trong phạm vi |
+| Production data migration | **NOT VERIFIED** trên môi trường đích |
 
 Staging PASS không phải production-ready. **Verdict hiện hành: NO-GO production** — không
 promote khi các gate dưới còn mở.
@@ -36,7 +39,7 @@ biến; ghim digest cho release có kiểm soát.
 ```bash
 dc() { docker compose --env-file deploy/compose.env -f compose.production.yml "$@"; }
 dc config --quiet          # luôn dùng --quiet để không in credential
-dc build api web
+dc pull api web proxy postgres   # nếu dùng release images từ registry
 dc up -d postgres
 dc run --rm --no-deps web node dist/db/migrate.js
 dc run --rm --no-deps web node dist/db/sync-courses.js
@@ -47,9 +50,12 @@ dc ps
 Migration/sync là **job release tường minh**; restart Web không tự chạy. Chuẩn bị CSV bằng
 `scripts/export_web_catalog.py` trước khi sync (upsert, không xóa enrollment).
 
-Ghi chú quyền: Web chạy UID 1000, cần đọc `var/data` và CSV; API image hiện chạy bằng user
-mặc định của base image (root) và mount `./var` read-write — hạ quyền API/volume là
-hardening gate chưa hoàn tất.
+Ghi chú quyền: Web chạy UID 1000 và cần đọc `var/data` + CSV. API chạy UID/GID `10001`
+(`USER itlr`) và mount `./var` read-write; trước khi `up` phải
+`install -d -o 10001 -g 10001 var var/data var/data/collect var/hf`. API chỉ ghi trong
+`var/`; code image là read-only với user runtime. Catalog/lock directory dùng chung phải
+cho cả UID Web và API ghi qua group/ACL phù hợp; không dùng `chmod 777` hoặc chown runtime
+đang phục vụ chỉ để thử cấu hình.
 
 ## 4. Kiểm tra sau khi dựng
 
@@ -62,9 +68,9 @@ dc exec -T api python -c "import urllib.request; print(urllib.request.urlopen('h
 ```
 
 - Web `/health` = liveness; `/ready` = PostgreSQL. Không chứng minh RAG readiness.
-- API `/health` trả `engine`, `items`, `cf`, `artifacts{version,manifest_sha256}`; fingerprint
-  chỉ đổi sau reload thành công. So với release manifest đã duyệt, không đọc `CURRENT.json`
-  thay thế.
+- API `/live` = liveness; `/ready` (và `/health` tương thích) trả `engine`, `items`, `cf`,
+  `artifacts{version,manifest_sha256}`; fingerprint chỉ đổi sau reload thành công. So với
+  release manifest đã duyệt, không đọc `CURRENT.json` thay thế.
 - Kiểm HTTPS, cookie `Secure`, CSRF, client IP sau proxy và SSE qua endpoint công khai trước
   khi promote.
 
@@ -72,7 +78,8 @@ dc exec -T api python -c "import urllib.request; print(urllib.request.urlopen('h
 
 Theo dõi: dung lượng đĩa, RAM/OOM, restart container, DB availability, API health, tỉ lệ 5xx
 và latency. `/metrics` (API) trả đếm request + latency TB/max theo route (đòi
-`X-Admin-Token` nếu đã cấu hình). Không có alert external được cấu hình.
+`X-Admin-Token` nếu đã cấu hình). Không có alert external được cấu hình trong primary stack. Profile monitoring local riêng
+ở [MONITORING](MONITORING.md); không tự gắn các privileged mounts vào production.
 
 Không log body chat, nội dung tệp hay secret. Web SIGTERM drain kết nối tối đa ~20s, đóng SSE
 còn lại rồi drain pool DB; hard deadline 25s, Compose cho 30s.
@@ -129,5 +136,5 @@ và phục hồi cặp khớp trước khi nhận traffic.
 1. SLO 45s: phần cứng đạt prefill ≥65–70 tok/s + chạy lại frozen/cold-warm.
 2. Human faithfulness/entailment (`null`) và đánh giá refusal.
 3. Soak dài, cold concurrency >1, queue depth, multi-host/HA.
-4. Hardening API non-root, quyền volume tối thiểu, secret rotation.
+4. Kiểm lại non-root UID, quyền volume chung Web/API và secret rotation trên host đích.
 5. Public DNS/ACME + restore drill trên VM thật.

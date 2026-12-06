@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import sqlite3
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -83,6 +84,7 @@ class CollectStore:
         Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
         self._conn = sqlite3.connect(self.db_path)
         self._conn.row_factory = sqlite3.Row
+        self._tx_active = False
         self._conn.executescript(SCHEMA)
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.commit()
@@ -92,6 +94,29 @@ class CollectStore:
             self._conn.commit()
         finally:
             self._conn.close()
+
+    def abort(self):
+        """Roll back any partial IDs/rows and release the connection on failure."""
+        try:
+            self._conn.rollback()
+        finally:
+            self._conn.close()
+
+    def begin_assembly(self) -> None:
+        """Keep normalization mutations in one transaction until commit/abort."""
+        if self._tx_active:
+            return
+        self._conn.execute("BEGIN IMMEDIATE")
+        self._tx_active = True
+
+    def commit_assembly(self) -> None:
+        if self._tx_active:
+            self._conn.commit()
+            self._tx_active = False
+
+    def _commit(self):
+        if not self._tx_active:
+            self._conn.commit()
 
     # ---------- sources ----------
     def upsert_source(self, data: dict) -> None:
@@ -107,7 +132,7 @@ class CollectStore:
              "updated_at=excluded.updated_at")
         if not data.get("updated_at"):
             data = {**data, "updated_at": utcnow()}
-        with self._conn:
+        with (nullcontext(self._conn) if self._tx_active else self._conn):
             self._conn.execute(q, data)
             if not data["full_text_allowed"]:
                 # Revoke reuse immediately, including archived URLs and failed listings.
@@ -177,7 +202,7 @@ class CollectStore:
                  ":full_text_allowed,:content_hash,:n_chars,:quality_status,"
                  "COALESCE(:status,'active'),1,:fetched_at,:updated_at)")
             self._conn.execute(q, {**doc, "updated_at": doc["fetched_at"]})
-            self._conn.commit()
+            self._commit()
             row = self._conn.execute(
                 "SELECT doc_id, revision FROM docs WHERE content_key=?",
                 (doc["content_key"],)).fetchone()
@@ -188,7 +213,8 @@ class CollectStore:
                     "row": dict(row), "revision": int(row["revision"])}
 
         provenance = ("source_id", "external_id", "url", "norm_url", "lang",
-                      "license", "full_text_allowed")
+                      "license", "full_text_allowed", "title", "description", "text",
+                      "tags", "author", "published_at", "n_chars", "quality_status")
         if existing["content_hash"] == doc["content_hash"] and all(
                 existing[field] == doc[field] for field in provenance):
             self._touch(existing["doc_id"], now)
@@ -206,7 +232,7 @@ class CollectStore:
              "WHERE doc_id=:doc_id")
         self._conn.execute(q, {
             **doc, "doc_id": existing["doc_id"], "updated_at": now})
-        self._conn.commit()
+        self._commit()
         self._remember_title(doc)
         if existing["quality_status"] == "ok" or doc["quality_status"] == "ok":
             ev = "updated"
@@ -224,11 +250,11 @@ class CollectStore:
         self._conn.execute(
             "INSERT OR IGNORE INTO title_seen (title_norm, content_key) VALUES (?,?)",
             (norm, doc["content_key"]))
-        self._conn.commit()
+        self._commit()
 
     def _touch(self, doc_id: int, now: str) -> None:
         self._conn.execute("UPDATE docs SET fetched_at=? WHERE doc_id=?", (now, doc_id))
-        self._conn.commit()
+        self._commit()
 
     def mark_missing(self, source_id: str) -> int:
         """Đánh dấu doc của nguồn không còn thấy trong lượt chạy -> missing.
@@ -239,7 +265,7 @@ class CollectStore:
         cur = self._conn.execute(
             "UPDATE docs SET status='missing', updated_at=? WHERE source_id=? AND status='active'",
             (utcnow(), source_id))
-        self._conn.commit()
+        self._commit()
         return int(cur.rowcount)
 
     def reactivated_count(self, source_id: str) -> int:
@@ -255,7 +281,7 @@ class CollectStore:
             "UPDATE docs SET status='active', updated_at=? "
             "WHERE content_key=? AND source_id=? AND status='missing'",
             [(utcnow(), k, source_id) for k in keys])
-        self._conn.commit()
+        self._commit()
         return int(cur.rowcount)
 
     def reconcile_source(self, source_id: str, seen_keys: set[str]) -> dict:
@@ -280,7 +306,7 @@ class CollectStore:
                 "UPDATE docs SET status='active', updated_at=? "
                 "WHERE content_key=? AND source_id=? AND status='missing'",
                 [(now, k, source_id) for k in seen_keys])
-        self._conn.commit()
+        self._commit()
         return {"marked_missing": newly_missing, "restored": restored}
 
     def stats(self) -> dict[str, Any]:
@@ -311,7 +337,8 @@ class CollectStore:
         row = self._conn.execute("INSERT INTO item_map (item_key, item_id, created_at) "
                                  "VALUES (?,?,?) RETURNING item_id",
                                  (item_key, nxt, utcnow())).fetchone()
-        self._conn.commit()
+        if not self._tx_active:
+            self._commit()
         return int(row[0]), True
 
     def _next_item_id(self) -> int:
@@ -324,7 +351,8 @@ class CollectStore:
         self._conn.execute(
             "INSERT OR REPLACE INTO item_map (item_key, item_id, created_at) VALUES (?,?,?)",
             ("legacy:floor", int(floor_id), utcnow()))
-        self._conn.commit()
+        if not self._tx_active:
+            self._commit()
 
     def item_id_lookup(self, item_key: str) -> int | None:
         cur = self._conn.execute("SELECT item_id FROM item_map WHERE item_key=?", (item_key,))

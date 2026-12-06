@@ -1,0 +1,55 @@
+{
+  "poc": "laya-decision-2026-12-06",
+  "status": "no-go-for-assist",
+  "license": "Apache-2.0",
+  "source": {
+    "repo": "https://github.com/NandhaKishorM/laya",
+    "commit": "a105ae3e720666d8b75907ce2e77576344829718",
+    "model_repo": "convaiinnovations/laya",
+    "model_revision": "aa8c91ca088ec597df95a0d1c76b3063cb2ae5e8",
+    "model_card": "https://huggingface.co/convaiinnovations/laya-multilingual"
+  },
+  "serving": {
+    "project": "https://github.com/ollaya-dev/ollaya",
+    "commit": "cd1022e9580770cfd18f34ab4703510130d08250",
+    "version": "0.18.0",
+    "asset": "ollaya-linux-amd64.tar.zst",
+    "asset_sha256": "9d1d13cc16437a2748e1cc7af7e98cc31a5dea23a9cd82705f374abf49d7b084",
+    "backend": "onnxruntime-cpu",
+    "read_only": true
+  },
+  "model": {
+    "name": "laya:multilingual",
+    "manifest_digest": "2840506e1f978aeb696a6f84af43ecc7fca95754cb63a67bafe6132532d384eb",
+    "parameters": "322M",
+    "format": "onnx",
+    "precision": "F32 (CPU)",
+    "weights_blob": "sha256:9d628fd971b700382ac6f65920a86f149777b2e748e0c955fb3b19695aa8f204",
+    "weights_bytes": 643835514,
+    "tokenizer_blob": "sha256:609d8f4c067cd3950f88594c5a802616cea245823836ef5848ee4fc40aab5b6f",
+    "tokenizer_bytes": 34363188,
+    "total_download_bytes": 683340362,
+    "context_length": 1024
+  },
+  "decision": {
+    "question_version": "intent-vi-1-901e6c71ed9c",
+    "calibration_version": "poc-2026-12-06-t1.50-n15",
+    "temperature": 1.5,
+    "thresholds": {
+      "definition": 0.99,
+      "comparison": 0.99,
+      "debug": 0.5,
+      "howto": 0.99
+    }
+  },
+  "host_measurement": {
+    "cpu_cores": 8,
+    "gpu": "none",
+    "cpu_threads": 4,
+    "sidecar_rss_mb": "1924-1991",
+    "cold_load_ms": "4245-5043",
+    "warm_p50_ms": "480-507",
+    "warm_p95_ms": "512-580",
+    "note": "holdout_final + calibration runs; not a production SLO"
+  }
+}

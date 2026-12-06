@@ -1,0 +1,23 @@
+# Runtime smoke (real sidecar, local Ollama-style Ollaya)
+
+Date: 2026-12-06. Mode=shadow/assist, `ITLR_DECISION_TIMEOUT_MS=2000`.
+Calibration: `configs/decision_calibration.json` (poc-2026-12-06-t1.50-n15).
+Sidecar: 4 threads, model loaded, digest 2840506e…d384eb, ONNX CPU.
+
+```
+mode shadow
+decision backend timeout — fallback baseline      # default 350ms, model > deadline
+AttributeError: 'NoneType' object has no attribute 'label'   # harness expected a result
+
+# with ITLR_DECISION_TIMEOUT_MS=2000
+shadow next_skill 0.282 False label_not_assistable 336.7
+assist result debug 0.612 True None
+activate ('debug', {})
+```
+
+- Default `ITLR_DECISION_TIMEOUT_MS=350` makes real calls time out on this host; this is the
+  POC deadline gate failing, not a code path that silently succeeds.
+- With a 2s deadline the runtime returns a real result; `assist` activates only when the
+  policy + slot gate agree. `Docker là gì` is not assistable (`next_skill`, p=0.282).
+- No raw query is logged by the decision module; this file is manual evidence, not the
+  service log.

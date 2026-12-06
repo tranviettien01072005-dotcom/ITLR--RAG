@@ -14,10 +14,12 @@ import { apiRouter } from "./routes/api.routes";
 import { adminRouter } from "./routes/admin.routes";
 import { socialRouter } from "./routes/social.routes";
 import { learningRouter } from "./routes/learning.routes";
+import { journeyRouter } from "./routes/journey.routes";
 
 export const app = express();
 app.disable("x-powered-by");
-app.locals.ASSET_VER = Date.now();
+// Stable within a release so restarts do not force every client to re-download assets.
+app.locals.ASSET_VER = process.env.ASSET_VERSION || "1.0.0";
 app.set("trust proxy", env.trustedProxies.length ? env.trustedProxies : false);
 
 app.use(securityHeaders);
@@ -66,6 +68,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
 app.use("/", authRouter);
 app.use("/", learningRouter);
+app.use("/", journeyRouter);
 app.use("/", socialRouter);
 app.use("/", pagesRouter);
 app.use("/admin", adminRouter);

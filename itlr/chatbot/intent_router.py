@@ -46,6 +46,10 @@ def route_intent(query):
     """Trả (intent, slots). intent ∈ {admin_stat, skill_gap, next_skill, time_estimate,
     career_path, comparison, definition} hoặc None nếu không khớp -> dùng pipeline cũ."""
     q = strip_accents(normalize_text(query))
+    if re.search(r"traceback|attributeerror|typeerror|keyerror|indexerror|importerror|"
+                 r"modulenotfounderror|syntaxerror|valueerror|runtimeerror|"
+                 r"stack trace|bao loi|bi loi", q):
+        return "debug", {}
     career_key, _ = find_career(query)
 
     if re.search(r"phong van|interview|cau hoi tuyen dung|khi di phong van|hoi gi khi phong van", q):
@@ -101,7 +105,11 @@ def route_intent(query):
             return "career_path", {"career": field_career,
                                    "known": _known_skills(query, field_career)}
 
-    if re.search(r"\bvs\b|\bversus\b|so sanh|khac nhau|khac gi|khac .* o diem|nen dung cai nao|"
+    if re.search(r"\bcai dat\b|\bcai\b|\binstall\b|\bsetup\b|thiet lap", q):
+        skills = extract_skills(query)
+        if skills:
+            return "howto", {"skills": skills}
+    if re.search(r"\bvs\b|\bversus\b|so sanh|phan biet|khac nhau|khac gi|khac .* o diem|nen dung cai nao|"
                  r"\bhay\b .*\?", q):
         ents = _split_comparison(query)
         concs = find_concepts(query)
@@ -125,6 +133,40 @@ def _detect_level(q_bare):
     if re.search(r"trung cap|intermediate", q_bare):
         return "trung cap"
     return "co ban"
+
+
+# Assist chỉ nhận `debug` khi có tín hiệu lỗi ĐỦ MẠNH (exception/traceback). Câu "sửa lỗi
+# CORS" không có exception class nên để baseline retrieval trả lời có nguồn, tránh thay bằng
+# template chung không nguồn.
+_ASSIST_DEBUG_RE = re.compile(
+    r"traceback|stack trace|\b\w*(?:error|exception)\b|"
+    r"attributeerror|typeerror|keyerror|indexerror|importerror|modulenotfounderror|"
+    r"syntaxerror|valueerror|runtimeerror",
+    re.IGNORECASE,
+)
+
+
+def slots_for_intent(intent, query):
+    """Slot gate cho nhãn do decision model đề xuất.
+
+    Trả dict slot nếu nhãn có đủ dữ kiện để handler hiện tại trả lời; None nếu thiếu.
+    Đây là hàng rào quality: nhãn không thay thế slot.
+    """
+    if intent == "debug":
+        return {} if _ASSIST_DEBUG_RE.search(str(query)) else None
+    if intent == "definition":
+        concepts = find_concepts(query)
+        return {"concept": concepts[0]} if concepts else None
+    if intent == "comparison":
+        entities = _split_comparison(query)
+        concepts = find_concepts(query)
+        if len(entities) == 2 or len(concepts) >= 2:
+            return {"entities": entities, "concepts": concepts[:3]}
+        return None
+    if intent == "howto":
+        skills = extract_skills(query)
+        return {"skills": skills} if skills else None
+    return None
 
 
 FREE_PLATFORMS = {

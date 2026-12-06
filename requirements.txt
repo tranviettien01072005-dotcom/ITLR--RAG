@@ -27,8 +27,8 @@ faiss-cpu>=1.8
 openai>=1.40
 
 nltk>=3.8
-tqdm>=4.66
-joblib>=1.3
+# Security floor for the model cache's transitive lock dependency.
+filelock>=4.3.0
 
 # Đánh giá / LTR / đồ thị
 lightgbm>=4.0
@@ -38,9 +38,13 @@ shap>=0.46
 # Test
 pytest>=8.0
 httpx>=0.27
+# Build tooling is installed in the development environment and included in security audits.
+setuptools>=84.1.0
 
 # Observability: metrics + traces (low-cardinality labels only; no prompt/PII)
 prometheus-client>=0.20
-opentelemetry-api>=1.25
-opentelemetry-sdk>=1.25
-opentelemetry-exporter-otlp-proto-http>=1.25
+# <1.46: opentelemetry 1.46 made get_logger(version, logger_provider) keyword-only,
+# but fastapi 0.165 still calls them positionally -> every request raises TypeError.
+opentelemetry-api>=1.25,<1.46
+opentelemetry-sdk>=1.25,<1.46
+opentelemetry-exporter-otlp-proto-http>=1.25,<1.46

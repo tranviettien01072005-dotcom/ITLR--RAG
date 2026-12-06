@@ -1,10 +1,89 @@
 # ITLR–RAG — Bộ nhớ kỹ thuật hiện hành
 
-Cập nhật: 2026-11-02. Thứ tự ưu tiên: yêu cầu phiên hiện tại → AGENTS/CONSTRAINTS →
+Cập nhật: 2026-12-05. Thứ tự ưu tiên: yêu cầu phiên hiện tại → AGENTS/CONSTRAINTS →
 code và bằng chứng chạy mới → nhật ký lịch sử. Kế hoạch cũ không cấp quyền commit,
 publish, migration hoặc gọi provider trả phí.
 
 ## Chu kỳ mới nhất
+
+- Cleanup repository (2026-12-06): **756 Python PASS**, **230 Web PASS / 40 file**,
+  Web lines **58,10%**. Baseline 755/222. Ruff, compileall, Web typecheck/lint/build
+  và kiểm tra link local PASS. Chrome + PostgreSQL 16 cô lập xác nhận đăng ký, 7 route
+  và cập nhật tiến độ 40% → 100%. Audit npm 0, pip-audit 0 advisory trên gói kiểm được
+  (wheel torch CPU chưa audit được), Bandit 0 High trong itlr/scripts. Chưa đo lại
+  Python coverage, model, human faithfulness hoặc DataLake E2E. Production vẫn NO-GO.
+
+- POC Laya decision routing (2026-12-06, **NO-GO assist**): seam `itlr/decision/` mode
+  `off|shadow|assist`, mặc định off; contract/validate + httpx deadline + cache + circuit +
+  slot gate; API lifespan optional; metric riêng. Pin Ollaya 0.18.0 + `laya:multilingual`
+  digest `2840506e…d384eb` (683.340.362 bytes, Apache-2.0); không dùng Vega/reader. Dataset
+  173 case AI-drafted (chưa human-verify), split theo family 71/49/53; holdout chỉ chạy sau
+  khi đóng băng gate. Kết quả holdout: assist = baseline (0 accepted), Laya standalone
+  Macro-F1 0,394 vs 0,431; p95 580ms/486ms (4/8 threads) >350ms; 350ms deadline làm 5/7
+  timeout và mở circuit; timeout không dừng CPU sidecar. Arm D (logistic trên E5) holdout
+  0,571 acc nhưng chưa đủ mẫu/calibration, không tích hợp. **Giữ `ITLR_DECISION_MODE=off`**;
+  chưa đo end-to-end assist thật vì engine 2,6GB + sidecar 2,0GB vượt RAM khả dụng.
+  [Báo cáo](../reports/LAYA_DECISION_POC_2026-12-06.md) · [hợp đồng](DECISION_POC.md) ·
+  `deploy/laya-poc/`. Baseline trước POC 705 test collected (full run exit 0); sau POC 748 collected/full run exit 0; Web 222 PASS, typecheck exit 0.
+
+- Tiếp tục remediation (2026-12-06, chưa bàn giao): catalog reject collision và khóa xuyên
+  preflight/publish; reserve CSV trước Web DB commit. Refresh fingerprint gồm stored text,
+  metadata/membership/policy; retry build lỗi và deferred reload. Import snapshot dùng
+  transaction chung, rollback toàn bộ khi lỗi và restore tài liệu missing. Crawler pin IP,
+  giữ Host/SNI, tắt proxy env. Web/RAG/DataLake có các bản sửa và regression mới; full suite
+  đang được kiểm lại, chưa thay checkpoint hoặc verdict NO-GO. Còn cần xử lý monotonic ID
+  floor chung cho Web/crawl, provider-discovery deadline và text sau terminal stop. Không
+  commit/push, gọi API trả phí hoặc thay database đang phục vụ. Logs đang ở /tmp/itlr-go-*.
+
+- Audit 05/12 remediation (2026-12-05): báo cáo audit gốc không có trên đĩa (phiên audit
+  hết quota trước khi ghi); findings được dựng lại từ 32 transcript và xác minh lại source.
+  Đã sửa và có regression test cho: crawler body cap/redirect, DM/comment/chat limits, SSE
+  backpressure, in-flight semaphore, FastAPI body cap, LLM deadline + retry policy, filtered
+  ANN false-negative, PostgreSQL pool timeout, DataLake SQL injection/default creds/loopback,
+  JPEG bomb, CSV formula, CSRF avatar URL, cache headers, non-root API image, compose limits.
+  Còn mở: cold SLO 45s, human faithfulness, DataLake full-stack E2E, crawler IP pinning/egress,
+  pickle signing, release atomicity/backup. **665 Python PASS**, **182 Web PASS**, coverage
+  70,53%/54,11%; pip-audit/npm audit 0; Bandit 0 High. Verdict vẫn **NO-GO production**.
+  [Báo cáo](../reports/AUDIT_REMEDIATION_2026-12-05.md).
+
+- Crawl corpus mở rộng (2026-12-04): 263 snapshot = 118 cũ bất biến + 145 mới. Nguồn mới
+  PostgreSQL42/FastAPI36/OWASP30/KubernetesEN28/VI8 + Docker1. 272 URL accepted, 9 exact
+  duplicates được đánh quality duplicate. Các URL 404/meta redirect đã chỉnh theo canonical,
+  những bản dịch không tồn tại được bỏ khỏi allowlist; logs lỗi vẫn lưu trong reports.
+  Source/license metadata và 4 license files được lưu. Exporter snapshot atomic giữ stable
+  IDs và original content, các nguồn mới level='Chưa phân mức'. Lake/Web sync lên 269 item,
+  3 enrollment giữ nguyên. Corpus chưa được build/reload vào neural RAG; serving demo vẫn
+  dùng HTTP fixture từ phiên UI. [Evidence](../reports/corpus-expansion-2026-12-04/VERIFICATION.md).
+
+- Data Lake hai chiều (2026-12-04): `scripts/datalake_sync.py` trao đổi PostgreSQL snapshot
+  và tài nguyên curated với MinIO. Credentials trong `deploy/datalake.env` gitignored 600.
+  Native MinIO compile từ official source tag 2025-04-22, API localhost:19000/console:19001,
+  dữ liệu `var/data/lake` gitignored. Docker registry cũ và download binary thất bại, source
+  build native thành công; compose/Dockerfile source build đã thêm nhưng image chưa build.
+  Snapshot 4 bảng xuất thành Parquet; import 118 real-source resources vào SQLite + Web,
+  courses 6 → 124, 3 enrollment giữ nguyên, retry idempotent. PostgreSQL hiện là instance
+  demo từ phiên UI. 74 targeted Python PASS. Chưa chạy full Python, build/reload RAG hoặc
+  materialize Dagster/Spark. Đồng bộ on-demand, chưa thiết lập schedule tự động.
+  [Bằng chứng](../reports/datalake-2026-12-04/VERIFICATION.md).
+
+- Đồng bộ workspace (2026-12-04, yêu cầu tiếp nối): `workspace.css`, `workspace.js` và
+  `partials/workspace-nav.ejs` dùng chung qua header người dùng, thay assets dashboard riêng.
+  Theme áp dụng cả xác thực và quản trị. CSS `[hidden]` giữ trạng thái nút chat, form hiện
+  ngay; mobile ưu tiên login form. Các endpoint, truy vấn và payload nghiệp vụ giữ nguyên.
+  175 Web PASS (9 regression header/navigation), typecheck/lint/build PASS, lines 52,41%.
+  Chrome thật trên 11 route × 4 viewport, 3 route xác thực, 4 route admin × 2 viewport.
+  Runtime localhost:3000 dùng PostgreSQL disposable, recommender HTTP fixture synthetic.
+  Chưa chạy Python/model thật trong phiên UI.
+  [Bằng chứng](../reports/workspace-ui-2026-12-04/VERIFICATION.md).
+
+- Dashboard redesign (2026-12-04), giới hạn presentation `/dashboard`. Sidebar,
+  tiếp tục học, thống kê enrollment, thư viện hàng, gợi ý, mobile menu và reduced motion.
+  CSS riêng và header conditional giữ giao diện các route khác. Web 166 PASS,
+  typecheck/lint/build PASS, lines 52,41%. Chrome thật qua Playwright trên Express +
+  PostgreSQL disposable, bảy viewport 320–1440px không tràn ngang, empty/error/lưu/xóa
+  và reduced motion đã thử. Gợi ý thành công dùng fixture synthetic, chưa thử backend
+  Python/model thật trong phiên UI. Python suite chưa chạy trong phiên này.
+  [Bằng chứng](../reports/dashboard-redesign-2026-12-04/VERIFICATION.md).
 
 - Review + tests độc lập cho refactor chatbot (2026-11-02): thêm
   `tests/test_chatbot_prepare_pipeline.py` (23 test, no-LLM); **534 Python PASS**;
@@ -148,7 +227,7 @@ Current verification entrypoint: [restructuring continuation](../reports/RESTRUC
 Historical checkpoint (superseded by the verification entrypoint above): Checkpoint mới: Windows dev host **384 Python pass/0 skip**, coverage 64,96%; Web **124 pass/25 files**, lines 45,01%; lint 0 warning, Bandit 0 High, npm audit/pip-audit sạch. Đã xóa API key thật khỏi `.env.example` working copy (không có trong git history), sửa normalize URL default port/credential, passcode admin constant-time/open redirect, portability `resource`/torch test, HTTP Range dedup và toàn bộ ESLint warning. Production vẫn Linux local; Docker/PostgreSQL/HTTPS và human/neural RAG gates chưa xác minh; **NOT READY**. Xem [audit](../reports/AUDIT_PORTABILITY_2026-10-30.md).
 
 Cập nhật: 2026-10-30. Đây là bộ nhớ kỹ thuật trong repository; không cần dịch vụ memory ngoài.
-Hướng dẫn hiện hành: [README](../README.md), [AGENTS](../AGENTS.md),
+Hướng dẫn hiện hành: [README](../README.md), [CONSTRAINTS](../CONSTRAINTS.md),
 [Deployment](../deploy/DEPLOY.md). Bằng chứng theo lần chạy: [Validation](../reports/VALIDATION.md).
 Tài liệu chuẩn theo chủ đề: [RAG](RAG.md), [API](API.md), [Testing](TESTING.md),
 [Evaluation](EVALUATION.md), [Security](SECURITY.md), [ADR-013](decisions/ADR-013-evidence-excerpt-budget.md).
@@ -647,3 +726,49 @@ và kết luận trung thực thay vì hợp thức hóa PASS.
   pip-audit 0, npm audit 0, Bandit 0 High. Verdict **NO-GO** với blocker ưu tiên
   hardware SLO, human labels, soak/HA. Evidence: `reports/final-e2e-evidence/bench-latency/`,
   `reliability-load/`, `SHA256SUMS.txt`; chi tiết §12 trong certification.
+
+## Hành trình dự án có agent — 2026-12-06 (MVP expense-api)
+
+Không commit/push, không gọi provider trả phí, không sửa DB/artifacts đang phục vụ. Dữ liệu
+E2E nằm trong PostgreSQL cô lập `itlr_journey_test`; migration được áp từ
+`web/src/db/schema.sql` trên DB mới.
+
+- **Python (`itlr/agent/`)**: `build_plan` sinh 5 mốc/10 nhiệm vụ cho API quản lý chi tiêu;
+  `code_review` phân tích tĩnh bằng `ast` (JS/TS dùng pattern, text dùng text) không import
+  hay chạy code; `rubric` quyết định pass/fail/unknown; `coach` dùng retrieval + `llm_client`
+  với prompt injection là dữ liệu và fallback template có nhãn. Ba route
+  `/api/agent/{plan,evaluate,coach}` + `/capabilities`, bucket `AGENT` 20/phút, 4 run đồng
+  thời, timeout từng tool, envelope `{ok,result,error,steps}`; lỗi/timeout trả `result:null`.
+- **Web**: bảng `learning_plans`, `plan_milestones`, `plan_tasks`, `task_submissions`,
+  `agent_runs`, `agent_run_steps`, `task_messages`; mở rộng `learning_profiles`. Trang
+  `/journey` và `/api/journey/{start,tasks/:id/submit,tasks/:id/chat,runs/:id/cancel}`.
+  State machine tuần tự; idempotency key + unique constraint; transaction + `FOR UPDATE`;
+  run mồ côi sau restart → `failed/interrupted`; kết quả đến sau khi hủy bị bỏ.
+  Web từ chối `outcome=passed` nếu còn tiêu chí bắt buộc `fail/unknown` (phòng thủ hai lớp).
+- **Đo**: Python **688 passed** (0 skip), coverage statements **72%** (`itlr/`, gồm pipeline);
+  Web **209 passed**; `npm run typecheck`, `lint`, `build` PASS. E2E thật (FastAPI +
+  Web + PostgreSQL cô lập, LLM tắt): bài sai → `needs_revision`; bài đúng → `passed`; task kế
+  mở; request trùng replay không tạo bản ghi thứ hai; user B không đọc/nộp/hỏi được dữ liệu A;
+  restart Web vẫn giữ `passed` và task kế `available`.
+- **Chưa kiểm chứng**: hủy run đang chạy giữa provider, rate limit dưới tải, nhiều Web
+  replica, human evaluation, và mọi hành vi runtime của code người học (hệ thống không chạy
+  code). Bandit/pip-audit không có trong `.venv` phiên này → NOT VERIFIED.
+- Tài liệu: [AGENT_JOURNEY](AGENT_JOURNEY.md), API/ARCHITECTURE/README/CHANGELOG đã cập nhật.
+
+
+## 2026-12-06 — Decision client fault corrections
+
+- HTTP inference now sends a digest-pinned model reference and server queue deadline.
+  The synchronous boundary uses cancellable async HTTP on the calling thread; total
+  deadline includes admission wait, response body and parsing. Trickle responses are rejected.
+- Half-open circuit exits on contract/HTTP failures and busy/cache paths.
+- Benchmark `other` is a valid class, distinct from fallback/abstention; reports now
+  expose policy acceptance separately. Saved assist-only outputs were recomputed in
+  `reports/laya-decision-poc-2026-12-06/metrics_correction.json`; no inference rerun.
+- Regression evidence: three new client cases failed before changes; focused/full
+  verification recorded in current session. Existing model benchmark remains historical.
+  Assist remains NO-GO and default off; no production deployment or paid provider calls.
+
+Verification: full Python run 753 PASS (121.33s); final decision-focused run 48 PASS
+(4.08s), including two canonical model-reference cases added after full-suite collection.
+compileall and git diff --check PASS. No Web source changed; Web suite not rerun.

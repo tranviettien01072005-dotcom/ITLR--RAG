@@ -90,6 +90,49 @@ def test_for_you_rejects_huge_interested_list(client):
     assert r.status_code == 422
 
 
+def test_provider_label_respects_local_only(monkeypatch):
+    from itlr.api import server as srv
+
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-x")
+    monkeypatch.setenv("ITLR_LLM_LOCAL_ONLY", "1")
+    assert srv._provider_label() == "ollama"
+    monkeypatch.delenv("ITLR_LLM_LOCAL_ONLY")
+    assert srv._provider_label() == "deepseek"
+
+
+def test_live_and_ready_are_distinct_probes(client):
+    assert client.get("/live").json() == {"status": "ok"}
+    body = client.get("/ready").json()
+    assert body["status"] == "ok" and body["engine"] == "ready"
+
+
+def test_unknown_fields_are_rejected_instead_of_silently_buffered(client):
+    r = client.post("/api/chat", json={"message": "hi", "junk": "x" * 1000})
+    assert r.status_code == 422
+
+
+def test_aggregate_request_body_is_capped_before_parsing(client):
+    r = client.post(
+        "/api/chat",
+        content=b"{" + b'"message":"hi","junk":"' + b"x" * (600 * 1024) + b'"}',
+        headers={"Content-Type": "application/json"},
+    )
+    assert r.status_code == 413
+
+
+def test_inflight_slots_are_bounded_and_released(monkeypatch):
+    monkeypatch.setenv("ITLR_CONCURRENCY_UNIT_TEST_SLOTS", "1")
+    from itlr.api import ratelimit as rl
+
+    token = rl.acquire_slot("UNIT_TEST_SLOTS", 8)
+    assert token is not None
+    assert rl.acquire_slot("UNIT_TEST_SLOTS", 8) is None  # saturated, fail fast
+    rl.release_slot(token)
+    again = rl.acquire_slot("UNIT_TEST_SLOTS", 8)
+    assert again is not None
+    rl.release_slot(again)
+
+
 # ---------------------------------------------------------------------------
 # Rate limit (per IP, sliding window; env đổi runtime)
 # ---------------------------------------------------------------------------

@@ -213,3 +213,65 @@ def test_interview_tolerates_empty_roadmap(monkeypatch):
         ]), search_index={'retrieval': build_service(CountingEncoder())})
     result = EducationalChatbot._answer_interview(bot, {'role': 'qa'}, 'q', 'm', [])
     assert result and 'Câu hỏi 1' in result['response']
+
+
+def test_v3_retrieval_enriches_followup_with_history_once():
+    seen = []
+
+    class Svc:
+        def search(self, query, **kwargs):
+            seen.append((query, kwargs.get("vector")))
+            return [{"item_id": 1, "dense_score": 0.9,
+                     "item": {"item_id": 1, "title": "Docker", "type": "Tài liệu",
+                              "category": "DevOps", "description": "container",
+                              "topics": "docker", "instructor": "", "platform": "Docs",
+                              "link": "https://example.org", "level": "Cơ bản"}}]
+
+    bot = BotHarness(embed_model=object(), search_index={"retrieval": Svc()})
+    history = [{"role": "user", "content": "Docker là gì?"},
+               {"role": "assistant", "content": "Docker là nền tảng container."}]
+    hits = bot._semantic_retrieve("nó dùng để làm gì?", top_k=2, history=history,
+                                  vector=np.array([1.0, 0.0], dtype="float32"))
+    assert hits and hits[0]["item"]["item_id"] == 1
+    assert len(seen) == 1
+    query, vector = seen[0]
+    assert "Docker là gì?" in query and "nó dùng để làm gì?" in query
+    assert vector is None  # stale pre-enrichment vector must not be reused
+
+
+@pytest.mark.parametrize('history_topic', ['docker', 'sql'])
+def test_explicit_topic_switch_keeps_gate_and_retrieval_query_identical(history_topic):
+    class TopicEncoder(CountingEncoder):
+        def encode(self, texts, **kwargs):
+            self.calls.extend(texts)
+            vectors = []
+            for text in texts:
+                values = np.asarray([text.lower().count(t) for t in ('docker', 'python', 'sql')],
+                                    dtype='float32')
+                vectors.append(values / np.linalg.norm(values))
+            return np.asarray(vectors)
+
+    enc = TopicEncoder()
+    svc = build_service(enc, texts=('docker containers', 'python generators', 'sql joins'),
+                        vectors=((1., 0., 0.), (0., 1., 0.), (0., 0., 1.)))
+    bot = BotHarness(embed_model=enc, search_index={'retrieval': svc})
+    bot.vocab = frozenset()
+    kind, result = bot._prepare('Tìm tài liệu Python generators', [
+        {'role': 'user', 'content': (history_topic + ' ') * 20}])
+    assert kind == 'final' and result['sources'][0]['excerpt'] == 'python generators'
+    assert len(enc.calls) == 1
+    assert history_topic not in enc.calls[0].lower()
+
+
+def test_followup_resolves_before_encoding_and_reuses_gate_vector(monkeypatch):
+    from itlr.chatbot import chatbot as module
+
+    enc = CountingEncoder()
+    bot = BotHarness(embed_model=enc, search_index={'retrieval': build_service(enc)})
+    bot.vocab = frozenset()
+    monkeypatch.setattr(module, 'route_intent', lambda *_: (None, {}))
+    kind, result = bot._prepare('cho ví dụ cụ thể', [
+        {'role': 'user', 'content': 'Tìm tài liệu Docker network bridge'}])
+    assert kind == 'final' and result['sources']
+    assert len(enc.calls) == 1
+    assert 'docker' in enc.calls[0].lower() and 'ví dụ' in enc.calls[0].lower()

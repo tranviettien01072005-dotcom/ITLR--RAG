@@ -1,0 +1,10 @@
+{
+  "source": "holdout_final.json",
+  "scope": "assist rows only; recomputation of saved outputs, no model inference rerun",
+  "n": 49,
+  "prediction_coverage": 0.4489795918367347,
+  "fallback_rate": 0.5510204081632653,
+  "policy_acceptance_rate": 0.0,
+  "other_label_rate": 0.0,
+  "note": "Historical latency/accuracy unchanged. Standalone model coverage cannot be reconstructed from saved assist-only case rows."
+}

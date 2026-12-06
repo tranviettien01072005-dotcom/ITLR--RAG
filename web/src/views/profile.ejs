@@ -42,7 +42,7 @@
   </div>
 </div>
 
-<h2 class="section-title">📝 Bài viết của <%= profile.name %></h2>
+<h2 class="section-title">Bài viết của <%= profile.name %></h2>
 <div class="feed" id="post-list">
   <% posts.forEach(function(p){ %><%- include('partials/post', { p: p }) %><% }); %>
   <% if (!posts.length) { %><div class="empty">Chưa có bài viết nào.</div><% } %>

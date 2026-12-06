@@ -4,14 +4,13 @@ Không dùng mạng thật trong unit test: mọi HTTP bị stub.
 """
 
 import json
-import sqlite3
 
 import pytest
 
-from itlr.collect.adapters import CandidateEntry, api_candidates, iso8601_or_empty, rss_candidates, web_candidates
+from itlr.collect.adapters import api_candidates, iso8601_or_empty, rss_candidates, web_candidates
 from itlr.collect.chunk import chunk_text
 from itlr.collect.quality import content_hash, passes_quality, title_similarity, cut_text
-from itlr.collect.sources import Source, SourceSet, SourcesError, load_sources
+from itlr.collect.sources import Source, SourcesError, load_sources
 from itlr.collect.store import CollectStore
 from itlr.collect.url_util import content_key, normalize_url
 
@@ -246,6 +245,20 @@ class TestStoreDocs:
         assert r3["revision"] == 2
         st.close()
 
+    @pytest.mark.parametrize('field,value', [('title', 'New title'), ('tags', 'python,new'),
+                                            ('description', 'New description'), ('quality_status', 'junk')])
+    def test_metadata_change_is_persisted_even_with_same_content_hash(self, tmp_path, field, value):
+        st = CollectStore(tmp_path / 'metadata.db')
+        try:
+            doc = self._doc()
+            st.upsert_doc(doc)
+            result = st.upsert_doc({**doc, field: value})
+            assert result['event'] == 'updated'
+            assert result['revision'] == 2
+            assert st.get_doc_by_key(doc['content_key'])[field] == value
+        finally:
+            st.close()
+
     def test_title_dup_lookup(self, tmp_path):
         st = CollectStore(tmp_path / "t.db")
         st.upsert_doc(self._doc("u:1", title="Học Docker từ lào con để thành rành"))
@@ -262,7 +275,8 @@ class TestStoreDocs:
         r = st.upsert_doc(bad)
         assert r["event"] == "new"
         r2 = st.upsert_doc(self._doc("u:2", text="..."))
-        assert r2["event"] == "unchanged"
+        assert r2["event"] == "updated"
+        assert st.get_doc_by_key('u:2')['quality_status'] == 'ok'
         st.close()
 
     def test_docs_for_index_respects_policy(self, tmp_path):

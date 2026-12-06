@@ -19,6 +19,7 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from itlr import config  # noqa: E402
+from itlr.catalog_lock import catalog_lock  # noqa: E402
 
 COLS = ['item_id', 'title', 'type', 'level', 'description', 'category', 'topics', 'instructor',
         'platform', 'link', 'origin', 'crawl_license', 'crawl_lang', 'crawl_hash',
@@ -49,8 +50,12 @@ def _write_atomic(path: Path, rows: list[dict]) -> None:
 
 def _merge(existing: list[dict], fresh: list[dict]) -> list[dict]:
     fresh_ids = {str(r['item_id']) for r in fresh}
+    collisions = [r['item_id'] for r in existing
+                  if _is_community(r) and str(r.get('item_id')) in fresh_ids]
+    if collisions:
+        raise ValueError('Community catalog IDs collide with lake resources; resolve before sync')
     kept = [r for r in existing
-            if _is_community(r) and str(r.get('item_id')) not in fresh_ids]
+            if _is_community(r)]
     merged = fresh + kept
     merged.sort(key=lambda r: int(r['item_id']))
     return merged
@@ -66,16 +71,16 @@ def export(source=None, dest=None, snapshot=None, refresh=False):
     if not real_rows:
         raise ValueError('No real collected resources; refusing synthetic product export')
 
-    rows = real_rows
-    if dest.exists():
-        # Web appends community resources to this file; never truncate them.
-        if not refresh:
-            raise FileExistsError(
-                f'{dest} already exists; pass refresh=True/--refresh to merge real rows '
-                'while preserving community rows')
-        rows = _merge(_read_rows(dest), real_rows)
-
-    _write_atomic(dest, rows)
+    with catalog_lock(dest):
+        rows = real_rows
+        if dest.exists():
+            # Web appends community resources to this file; never truncate them.
+            if not refresh:
+                raise FileExistsError(
+                    f'{dest} already exists; pass refresh=True/--refresh to merge real rows '
+                    'while preserving community rows')
+            rows = _merge(_read_rows(dest), real_rows)
+        _write_atomic(dest, rows)
     snapshot.parent.mkdir(parents=True, exist_ok=True)
     snapshot_rows = [{**r, 'snapshot_text_sha256': hashlib.sha256(r['full_text'].encode()).hexdigest()}
                      for r in real_rows if r.get('full_text')]

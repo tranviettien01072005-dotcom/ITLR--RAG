@@ -1,0 +1,485 @@
+{
+  "results": [
+    {
+      "route": "/dashboard",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/dashboard"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/dashboard",
+      "width": 1024,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/dashboard"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/dashboard",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/dashboard"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/dashboard",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/dashboard"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/",
+      "width": 1024,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/search",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/search"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/search",
+      "width": 1024,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/search"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/search",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/search"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/search",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/search"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/learning",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/learning"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/learning",
+      "width": 1024,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/learning"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/learning",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/learning"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/learning",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/learning"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/chat",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/chat"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/chat",
+      "width": 1024,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/chat"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/chat",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/chat"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/chat",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/chat"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/blog",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/blog"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/blog",
+      "width": 1024,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/blog"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/blog",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/blog"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/blog",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/blog"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/friends",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/friends"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/friends",
+      "width": 1024,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/friends"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/friends",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/friends"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/friends",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/friends"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/messages",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/messages"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/messages",
+      "width": 1024,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/messages"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/messages",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/messages"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/messages",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/messages"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/account",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/account"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/account",
+      "width": 1024,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/account"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/account",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/account"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/account",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [
+        "/account"
+      ],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/u/1",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/u/1",
+      "width": 1024,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/u/1",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/u/1",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/courses/91001",
+      "width": 1440,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/courses/91001",
+      "width": 1024,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/courses/91001",
+      "width": 390,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/courses/91001",
+      "width": 320,
+      "status": 200,
+      "overflow": false,
+      "sidebar": true,
+      "active": [],
+      "background": "rgb(243, 246, 248)"
+    },
+    {
+      "route": "/login",
+      "overflow": false
+    },
+    {
+      "route": "/register",
+      "overflow": false
+    },
+    {
+      "route": "/forgot",
+      "overflow": false
+    }
+  ],
+  "errors": []
+}

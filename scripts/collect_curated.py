@@ -21,7 +21,7 @@ def selected_urls(manifest):
     out = []
     for source in manifest['sources']:
         base = source['base_url']
-        if urlsplit(base).scheme != 'https' or urlsplit(base).hostname not in {'docs.python.org','developer.mozilla.org','docs.docker.com'}:
+        if urlsplit(base).scheme != 'https' or urlsplit(base).hostname not in {'docs.python.org','developer.mozilla.org','docs.docker.com','www.postgresql.org','fastapi.tiangolo.com','cheatsheetseries.owasp.org','kubernetes.io'}:
             raise ValueError('Only configured official HTTPS hosts are allowed')
         for path in source['paths']:
             url = urljoin(base, path)
@@ -43,6 +43,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', type=Path, default=ROOT/'configs/curated.resources.json')
     parser.add_argument('--refresh', action='store_true')
+    parser.add_argument('--report', type=Path, default=ROOT/'reports/curated_collection.json')
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO)
     manifest = json.loads(args.config.read_text())
@@ -52,7 +53,7 @@ def main():
     result = {'selection':manifest['selection'], 'attempted':len(pages), 'ok':[], 'failed':[], 'retrieved_at':utcnow()}
     try:
         for s in manifest['sources']:
-            store.upsert_source(Source(s['source_id'],'web',s['source_id'],s['author'],s['base_url'],True,s['license']).as_dict())
+            store.upsert_source(Source(s['source_id'],'web',s['source_id'],s['author'],s['base_url'],True,s['license'],lang=s.get('lang','en')).as_dict())
         for s,url in pages:
             key = content_key(url)
             old = store.get_doc_by_key(key)
@@ -71,7 +72,7 @@ def main():
                 digest = hashlib.sha256(text.encode()).hexdigest()
                 store.upsert_doc(dict(content_key=key,source_id=s['source_id'],external_id=url,url=url,norm_url=normalize_url(url),title=title,
                     description=text[:600],text=text,tags=s['tags'],author=s['author'],published_at=meta.get('published_at',''),
-                    lang='en',license=s['license'],full_text_allowed=1,content_hash=digest,n_chars=len(text),quality_status='ok',status='active',fetched_at=utcnow()))
+                    lang=s.get('lang','en'),license=s['license'],full_text_allowed=1,content_hash=digest,n_chars=len(text),quality_status='ok',status='active',fetched_at=utcnow()))
                 result['ok'].append({'url':url,'title':title,'hash':digest,'chars':len(text),'license':s['license']})
                 print(f"[{len(result['ok'])}/{len(pages)}] {url}",flush=True)
             except Exception as exc:
@@ -79,7 +80,8 @@ def main():
                 logging.warning('Resource failed: %s (%s)',url,exc)
     finally:
         store.close()
-    report = ROOT/'reports/curated_collection.json'
+    report = args.report
+    report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(result,ensure_ascii=False,indent=2))
     print(f"Collected {len(result['ok'])}; failed {len(result['failed'])}")
     return 0 if len(result['ok'])>=100 else 1

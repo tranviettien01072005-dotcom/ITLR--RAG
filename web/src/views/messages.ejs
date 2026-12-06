@@ -37,7 +37,8 @@
           </div>
         </div>
       </div>
-      <div id="dm-log" class="dm-log" data-user="<%= active.id %>">
+      <button id="dm-older" type="button" class="btn-pill ghost">Tải tin nhắn cũ</button>
+      <div id="dm-log" class="dm-log" data-user="<%= active.id %>" tabindex="0" aria-label="Lịch sử tin nhắn">
         <% messages.forEach(function(m){ var mine = m.sender_id === me; %>
           <div class="dm <%= mine ? 'me' : 'them' %>" data-id="<%= m.id %>">
             <div class="dm-bubble">

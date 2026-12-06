@@ -1,10 +1,10 @@
-import { query } from "../db/pool";
+import { query, type QueryFn } from "../db/pool";
 
 export type FriendStatus = "self" | "none" | "friends" | "pending_out" | "pending_in";
 
-export async function friendStatus(me: number, other: number): Promise<FriendStatus> {
+export async function friendStatus(me: number, other: number, q: QueryFn = query): Promise<FriendStatus> {
   if (me === other) return "self";
-  const rows = await query<{ requester_id: number; status: string }>(
+  const rows = await q<{ requester_id: number; status: string }>(
     `SELECT requester_id, status FROM friendships
       WHERE (requester_id = $1 AND addressee_id = $2) OR (requester_id = $2 AND addressee_id = $1)`,
     [me, other],

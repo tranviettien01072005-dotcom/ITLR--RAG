@@ -18,7 +18,9 @@ os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 import itlr.utils.runtime_patches  # noqa: F401,E402  (dọn nhiễu console trước khi nạp model)
 
+import asyncio  # noqa: E402
 import json  # noqa: E402
+import re  # noqa: E402
 import time  # noqa: E402
 from contextlib import asynccontextmanager, aclosing  # noqa: E402
 from pathlib import Path  # noqa: E402
@@ -34,7 +36,9 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 from pydantic import BaseModel, Field, field_validator  # noqa: E402
 
 from itlr.api.streaming import ClosingStreamingResponse
+from itlr.api.agent_routes import router as agent_router  # noqa: E402
 from itlr.api import ratelimit  # noqa: E402
+from itlr.decision import runtime as decision_runtime  # noqa: E402
 from itlr.observability import metrics as obs  # noqa: E402
 from itlr.observability.tracing import init_tracing, span  # noqa: E402
 from itlr.engine import load_engine  # noqa: E402
@@ -49,6 +53,11 @@ CHAT_MESSAGE_MAX_CHARS = 2000
 CHAT_HISTORY_MAX_MSGS = 20
 CHAT_CONTENT_MAX_CHARS = 4000
 INTERESTED_MAX_ITEMS = 200
+
+# Trần tổng thân request (byte); Pydantic chỉ giới hạn từng field nên cần chặn ở ASGI.
+MAX_REQUEST_BODY_BYTES = 512 * 1024
+CONCURRENCY_SEARCH_DEFAULT = 16
+CONCURRENCY_CHAT_DEFAULT = 8
 
 # Rate mặc định (per IP/phút). 0 qua env = tắt bucket đó.
 RATE_SEARCH_DEFAULT = 120
@@ -81,9 +90,33 @@ _chat_rate = _rate_dependency("CHAT", RATE_CHAT_DEFAULT)
 _admin_rate = _rate_dependency("ADMIN", RATE_ADMIN_DEFAULT)
 
 
+def _concurrency_dependency(bucket: str, default_limit: int):
+    def dep():
+        token = ratelimit.acquire_slot(bucket, default_limit)
+        if token is None:
+            raise HTTPException(
+                status_code=429,
+                detail=f"Máy chủ đang xử lý quá nhiều yêu cầu ({bucket}). Thử lại sau.",
+                headers={"Retry-After": "5"},
+            )
+        try:
+            yield
+        finally:
+            ratelimit.release_slot(token)
+    return dep
+
+
+_search_slots = _concurrency_dependency("SEARCH", CONCURRENCY_SEARCH_DEFAULT)
+_chat_slots = _concurrency_dependency("CHAT", CONCURRENCY_CHAT_DEFAULT)
+
+
+_SECRET_RE = re.compile(r"(sk-[A-Za-z0-9_\-]{8,}|Bearer\s+[A-Za-z0-9._\-]{8,})")
+
+
 def _log(msg):
-    """Log an toàn — không để lỗi mã hóa console làm chết app startup."""
+    """Log an toàn — che secret và không để lỗi mã hóa console làm chết app startup."""
     try:
+        msg = _SECRET_RE.sub("***", str(msg))
         print(msg)
     except Exception:
         try:
@@ -97,7 +130,8 @@ def _prewarm_ollama():
     """Nạp sẵn model Ollama vào RAM (chạy nền) để câu hỏi chatbot đầu tiên không bị cold-start
     ~90s (nguyên nhân hay gây timeout ở câu đầu). Bỏ qua nếu đã có API key OpenAI hoặc
     USE_OLLAMA bị tắt tường minh — khớp cách _llm_available tự phát hiện Ollama."""
-    _prewarm_ollama_skip = bool(
+    from itlr.chatbot.llm_client import local_only
+    _prewarm_ollama_skip = (not local_only()) and bool(
         os.environ.get("DEEPSEEK_API_KEY") or os.environ.get("OPENAI_API_KEY"))
     if _prewarm_ollama_skip:
         _log("[i] Có key LLM cloud (DeepSeek/OpenAI) — bỏ qua pre-warm Ollama.")
@@ -133,7 +167,8 @@ def _prewarm_ollama():
 
 def _provider_label() -> str:
     """Bounded provider label; no model prompts or keys."""
-    if str(os.environ.get("USE_OLLAMA", "")).lower() in ("1", "true", "yes"):
+    from itlr.chatbot.llm_client import local_only
+    if local_only() or str(os.environ.get("USE_OLLAMA", "")).lower() in ("1", "true", "yes"):
         return "ollama"
     if os.environ.get("DEEPSEEK_API_KEY"):
         return "deepseek"
@@ -159,13 +194,51 @@ async def lifespan(_app):
             "(staging → probe → activate; chi tiết: python -m itlr.indexv2)\n"
             "CF (cf_model.pkl) là tùy chọn: không có thì /api/personas, /api/for-you trả 503."
         )
-    yield
+    decision_runtime.startup()
+    try:
+        yield
+    finally:
+        decision_runtime.shutdown()
 
 
 app = FastAPI(title="IT Learning Recommender API", version="1.0.0", lifespan=lifespan)
+app.include_router(agent_router)
+
+
+class _BodyTooLarge(Exception):
+    """Raised while unwrapping a chunked request that exceeds the aggregate cap."""
 
 
 _METRICS = {"requests_total": 0, "errors_total": 0, "by_route": {}}
+
+
+@app.middleware("http")
+async def _limit_request_body(request: Request, call_next):
+    limit = MAX_REQUEST_BODY_BYTES
+    declared = request.headers.get("content-length")
+    if declared:
+        try:
+            if int(declared) > limit:
+                return JSONResponse(status_code=413, content={"detail": "Request body quá lớn."})
+        except ValueError:
+            return JSONResponse(status_code=400, content={"detail": "Content-Length không hợp lệ."})
+    received = 0
+    original_receive = request._receive
+
+    async def limited_receive():
+        nonlocal received
+        message = await original_receive()
+        if message["type"] == "http.request":
+            received += len(message.get("body", b""))
+            if received > limit:
+                raise _BodyTooLarge()
+        return message
+
+    request._receive = limited_receive  # type: ignore[attr-defined]
+    try:
+        return await call_next(request)
+    except _BodyTooLarge:
+        return JSONResponse(status_code=413, content={"detail": "Request body quá lớn."})
 
 
 @app.middleware("http")
@@ -197,10 +270,7 @@ async def _track_metrics(request: Request, call_next):
     r["ms_max"] = max(r["ms_max"], dt_ms)
     if resp.status_code >= 500:
         _METRICS["errors_total"] += 1
-    from fastapi import Request as _Req  # local alias keeps module import order stable
-    route = request.scope.get("route")
-    route_path = getattr(route, "path", "unmatched")
-    obs.observe_http(route_path, request.method, resp.status_code, dt_ms / 1000.0)
+    obs.observe_http(route, request.method, resp.status_code, dt_ms / 1000.0)
     resp.headers["Content-Security-Policy"] = ("default-src 'self'; script-src 'self'; "
         "style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; "
         "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
@@ -208,12 +278,21 @@ async def _track_metrics(request: Request, call_next):
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["Referrer-Policy"] = "no-referrer"
     resp.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if (os.environ.get("ITLR_HSTS") == "1"
+            or request.headers.get("x-forwarded-proto", "").split(",", 1)[0].strip() == "https"):
+        resp.headers["Strict-Transport-Security"] = "max-age=15552000; includeSubDomains"
     return resp
 
 
 @app.get("/live")
 def live():
     return {"status": "ok"}
+
+
+@app.get("/ready")
+def ready():
+    """Readiness probe: distinct from /live so orchestrators do not restart on data issues."""
+    return health()
 
 
 @app.get("/health")
@@ -271,12 +350,16 @@ def prometheus_metrics(request: Request):
 
 
 class SearchReq(BaseModel):
+    model_config = {"extra": "forbid"}
+
     query: str = Field(min_length=1, max_length=QUERY_MAX_CHARS)
     type: Optional[str] = Field(default=None, max_length=50)
     min_pct: int = Field(default=DEFAULT_SEARCH_MIN_PCT, ge=0, le=100)
 
 
 class ChatMsg(BaseModel):
+    model_config = {"extra": "forbid"}
+
     role: str = Field(min_length=1, max_length=20)
     content: str = Field(min_length=1, max_length=CHAT_CONTENT_MAX_CHARS)
 
@@ -289,6 +372,8 @@ class ChatMsg(BaseModel):
 
 
 class ChatReq(BaseModel):
+    model_config = {"extra": "forbid"}
+
     message: str = Field(min_length=1, max_length=CHAT_MESSAGE_MAX_CHARS)
     history: List[ChatMsg] = []
 
@@ -301,6 +386,8 @@ class ChatReq(BaseModel):
 
 
 class ForYouReq(BaseModel):
+    model_config = {"extra": "forbid"}
+
     persona: Union[int, str]
     interested: List[int] = []
 
@@ -322,7 +409,7 @@ def _cf_unavailable_detail() -> str:
             "chọn V2). Search, chatbot và evaluation không bị ảnh hưởng.")
 
 
-@app.post("/api/search", dependencies=[Depends(_search_rate)])
+@app.post("/api/search", dependencies=[Depends(_search_rate), Depends(_search_slots)])
 def api_search(req: SearchReq):
     eng = _engine()
     item_type = req.type if req.type in ("Khóa học", "Tài liệu") else None
@@ -338,7 +425,7 @@ _CHAT_ERROR_MSG = (
 )
 
 
-@app.post("/api/chat", dependencies=[Depends(_chat_rate)])
+@app.post("/api/chat", dependencies=[Depends(_chat_rate), Depends(_chat_slots)])
 def api_chat(req: ChatReq):
     eng = _engine()
     history = _history_payload(req)
@@ -362,7 +449,7 @@ def api_chat(req: ChatReq):
     return result
 
 
-@app.post("/api/chat/stream", dependencies=[Depends(_chat_rate)])
+@app.post("/api/chat/stream", dependencies=[Depends(_chat_rate), Depends(_chat_slots)])
 async def api_chat_stream(req: ChatReq):
     """Trả lời chatbot dạng SSE — mỗi frame là 1 dòng `data: {json}` rồi dòng trống.
 
@@ -370,7 +457,9 @@ async def api_chat_stream(req: ChatReq):
     đóng socket khi client disconnect và giữ total deadline ngay cả khi provider đứng.
     Lỗi giữa stream dùng frame json vì headers đã được gửi.
     """
-    eng = _engine()
+    # A cold cache miss loads pickles/models; keep it off the ASGI event loop so unrelated
+    # requests and disconnect handling stay responsive.
+    eng = await asyncio.to_thread(_engine)
     history = _history_payload(req)
 
     def _frame(obj):
@@ -518,7 +607,7 @@ def api_personas():
         raise HTTPException(status_code=503, detail=_cf_unavailable_detail())
 
 
-@app.post("/api/for-you")
+@app.post("/api/for-you", dependencies=[Depends(_search_slots)])
 def api_for_you(req: ForYouReq):
     from itlr.engine import CFUnavailable
 

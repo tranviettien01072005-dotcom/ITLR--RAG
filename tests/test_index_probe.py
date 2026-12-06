@@ -146,6 +146,7 @@ def test_engine_probe_accepts_quoted_directory_as_data(monkeypatch, tmp_path):
     def run(args, **kwargs):
         compile(args[2], '<probe>', 'exec')
         assert kwargs['env']['ITLR_ARTIFACTS_DIR'] == str(path)
+        assert kwargs['env']['HF_HOME'].endswith('/var/hf')
         return SimpleNamespace(stdout='ENGINE_PROBE_OK 1', stderr='', returncode=0)
     monkeypatch.setattr(subprocess, 'run', run)
     assert engine_probe(path)['ok'] is True

@@ -1,6 +1,7 @@
 import { promises as fsp } from "node:fs";
 import { ITEMS_CSV } from "../config/catalog";
 import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { readCatalogColumns } from "./catalog-csv";
 
 export { extractText } from "./dataset-extract";
@@ -11,6 +12,43 @@ export function cleanForCsv(text: string, max = 3000): string {
 
 const CSV = ITEMS_CSV;
 let catalogWrite = Promise.resolve();
+
+async function withCatalogLock<T>(fn: () => Promise<T>): Promise<T> {
+  // The in-process queue is not enough when more than one Node worker appends; the
+  // exclusive lock file serializes read-max-id + append across processes.
+  const lock = `${CSV}.lock`;
+  await fsp.mkdir(path.dirname(lock), { recursive: true });
+  for (let attempt = 0; attempt < 200; attempt++) {
+    try {
+      const handle = await fsp.open(lock, "wx");
+      try {
+        await handle.writeFile(String(process.pid), "utf8");
+        return await fn();
+      } finally {
+        await handle.close().catch(() => {});
+        await fsp.unlink(lock).catch(() => {});
+      }
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+      try {
+        const st = await fsp.stat(lock);
+        if (Date.now() - st.mtimeMs > 30_000) {
+          const raw = (await fsp.readFile(lock, "utf8")).trim();
+          const pid = Number(raw);
+          let alive = Number.isInteger(pid) && pid > 0;
+          if (alive) {
+            try { process.kill(pid, 0); } catch (probe) {
+              alive = (probe as NodeJS.ErrnoException).code === "EPERM";
+            }
+          }
+          if (!alive) await fsp.unlink(lock).catch(() => {});
+        }
+      } catch {}
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  }
+  throw new Error("Catalog CSV lock timeout");
+}
 
 function readLastId(): number {
   if (!existsSync(CSV)) return 0;
@@ -26,7 +64,9 @@ function readLastId(): number {
 }
 
 function csvField(v: unknown): string {
-  const s = v == null ? "" : String(v);
+  let s = v == null ? "" : String(v);
+  // Neutralize spreadsheet formulas on untrusted user text (OWASP CSV injection).
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
   return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
@@ -43,8 +83,7 @@ export interface CatalogRow {
 }
 
 export async function appendCatalogRow(row: CatalogRow): Promise<number> {
-  // shortcut: process-local queue; scale Web beyond one worker only with a shared sequence/lock.
-  const write = catalogWrite.then(async () => {
+  const write = catalogWrite.then(() => withCatalogLock(async () => {
     const columns = await readCatalogColumns(CSV);
     const id = readLastId() + 1;
     const rec: Record<string, unknown> = {
@@ -62,7 +101,7 @@ export async function appendCatalogRow(row: CatalogRow): Promise<number> {
     const line = columns.map((c) => csvField(rec[c])).join(",") + "\n";
     await fsp.appendFile(CSV, line, "utf8");
     return id;
-  });
+  }));
   catalogWrite = write.then(() => undefined, () => undefined);
   return write;
 }

@@ -1,150 +1,122 @@
-# Kiến trúc và ranh giới module
+# Kiến trúc ITLR–RAG
 
-Tài liệu này là nguồn chuẩn cho kiến trúc hiện hành. Kết quả kiểm chứng nằm ở
-[validation](../reports/VALIDATION.md) và [certification](../reports/FINAL_E2E_CERTIFICATION.md);
-khả năng production phải được đánh giá riêng trên staging.
+Tài liệu này mô tả trách nhiệm và luồng dữ liệu của source hiện tại. Cách chạy nằm ở
+[DEPLOY](../deploy/DEPLOY.md), HTTP/SSE contract ở [API](API.md), trạng thái kiểm chứng ở
+[PROJECT_MEMORY](PROJECT_MEMORY.md). Sơ đồ không chứng minh một môi trường đã được triển khai.
 
-## 1. Thành phần và luồng dữ liệu
+## Thành phần và dependency
 
 ```mermaid
 flowchart TB
-    subgraph Online
-        B[Browser] --> W[Express Web :3000]
-        W --> PG[(PostgreSQL)]
-        W -->|HTTP| A[FastAPI :8000]
-        A --> E[RecommenderEngine]
-        E --> R[Retrieval: FAISS + BM25 + RRF + rerank]
-        E --> C[Chatbot]
-        C --> R
-        C --> L[LLM client]
-        L --> P[DeepSeek / OpenAI / Ollama]
-    end
-    subgraph Offline
-        S[Nguồn được phép] --> K[Crawler + policy + SQLite]
-        K --> D[Catalog/data]
-        D --> BU[Chunking + embeddings + builders]
-        BU --> V[Staging version]
-        V --> PR[Probe]
-        PR --> ACT[Activate pointer]
-        ACT --> R
-    end
+    B[Browser] --> W[Express / TypeScript / EJS :3000]
+    W --> PG[(PostgreSQL)]
+    W -->|HTTP nội bộ| A[FastAPI :8000]
+    A --> E[RecommenderEngine]
+    E --> R[RetrievalService / ChunkIndex]
+    E --> C[Chatbot / citation binding]
+    C --> R
+    C --> L[LLM client]
+    A --> G[Agent: plan / static analysis / rubric / coach]
+    G --> R
+    G --> L
+    C -->|optional, off mặc định| D[Decision POC]
+    S[Nguồn được duyệt] --> I[Ingestion / SQLite]
+    I --> BU[Catalog + chunking + embeddings]
+    BU --> V[Staging + probe + manifest]
+    V --> P[Atomic CURRENT.json]
+    P --> RE[Admin reload]
+    RE --> E
+    PG -.->|snapshot, on-demand| Lake[(MinIO / DataLake tùy chọn)]
 ```
 
-- **Web** sở hữu phiên người dùng, tài khoản, hội thoại, tiến độ, tệp đính kèm và trang quản
-  trị. Web không truy cập artifacts hay model; mọi truy hồi/sinh văn bản đi qua API Python.
-- **API** không phụ thuộc phiên Web hay SDK Web. Nó giữ engine RAG, rate limit theo IP và
-  admin reload. API có thể chạy độc lập với Web cho mục đích đánh giá.
-- **Offline pipeline** tạo artifacts; không chạy ngầm khi phục vụ request hay restart container.
+Web sở hữu phiên người dùng và dữ liệu bền vững; Python không ghi database Web.
+Retrieval không phụ thuộc Express/PostgreSQL hay provider generation. Pipeline offline
+không chạy ngầm trong HTTP request. Generation của ứng dụng ITLR đi qua `llm_client`;
+Streamlit legacy trong `DataLake/` có đường riêng, ngoài primary production stack.
 
-## 2. Ranh giới module
+| Khu vực | Trách nhiệm |
+|---|---|
+| `web/src/app.ts`, `server.ts` | middleware, routes, static/view, startup và shutdown |
+| `web/src/routes/`, `services/` | auth/quyền, HTTP orchestration, chat/SSE, learning, social, journey |
+| `web/src/db/`, `config/` | PostgreSQL/schema/catalog upsert và cấu hình Web |
+| `itlr/api/`, `engine.py` | validation, rate/concurrency limits, HTTP và snapshot engine |
+| `itlr/retrieval/`, `core/chunks.py` | dense/BM25 retrieval, RRF, candidate/reranking và ngưỡng |
+| `itlr/core/` | primitives và đường item retrieval legacy |
+| `itlr/chatbot/` | query/intent, evidence, prompt, transport LLM và citation |
+| `itlr/agent/` | kế hoạch MVP, review tĩnh, rubric tất định và coach |
+| `itlr/decision/` | seam định tuyến thử nghiệm; off/shadow/assist, fallback baseline |
+| `itlr/collect/`, `pipelines/` | thu thập có policy, chuẩn hóa/catalog, build artifacts |
+| `itlr/versioning.py`, `locking.py`, `catalog_lock.py` | staging/pointer/history, khóa local và catalog writers |
+| `itlr/config.py` | đường dẫn artifacts/data của Python |
+| `scripts/`, `eval/` | entrypoint vận hành và đánh giá có chủ đích |
+| `DataLake/`, `scripts/datalake_sync.py` | lakehouse tùy chọn và bridge snapshot/tài nguyên |
+| `deploy/` | cấu hình mẫu và runbook local/single-host |
 
-| Khu vực | Sở hữu | Sửa khi |
-|---|---|---|
-| `web/src/app.ts` | middleware, view/static, ghép route | thay đổi wiring |
-| `web/src/server.ts` | listening socket, signal, shutdown | thay đổi lifecycle process |
-| `web/src/routes/` | auth, validation, orchestration HTTP, SSE | thay đổi endpoint/contract |
-| `web/src/services/` | adapter chat, render, learning, social | thay đổi hành vi ứng dụng |
-| `web/src/db/` | PostgreSQL, schema jobs, catalog upsert | thay đổi storage |
-| `web/src/config/env.ts` | biến môi trường Web, kiểm secret bắt buộc | thay đổi cấu hình |
-| `itlr/api/` | HTTP API, rate limit, fingerprint | thay đổi contract HTTP |
-| `itlr/retrieval/` | retrieval service dùng chung, BM25, ngưỡng | thay đổi ranking/ngưỡng |
-| `itlr/core/chunks.py` | FAISS chunk, RRF, CrossEncoder | thay đổi candidate/fusion/rerank |
-| `itlr/core/` | item retrieval legacy (V2), primitive | duy trì tương thích V2 |
-| `itlr/chatbot/` | intent, evidence, generation, citation | thay đổi orchestration trả lời |
-| `itlr/chatbot/chatbot.py` | `_prepare` điều phối 5 giai đoạn: `_off_topic_result` → `_intent_stage` → `_gather_evidence` → `_extractive_final` / `_llm_context`; stream sync/async chung `_finalize_stream` | thay đổi thứ tự/hành vi pipeline chat |
-| `itlr/chatbot/presentation.py` | template Markdown, tóm tắt catalog | thay đổi output template |
-| `itlr/chatbot/llm_client.py` | transport provider, retry, usage | thay đổi tích hợp LLM |
-| `itlr/chatbot/llm_adapter.py` | history, fallback/logging | thay đổi adaptation |
-| `itlr/collect/`, `itlr/pipelines/` | ingestion, builder offline | thay đổi nguồn/build |
-| `itlr/versioning.py`, `itlr/locking.py` | activate/history/rollback, khóa file | thay đổi lifecycle index |
-| `itlr/config.py` | đường dẫn runtime | thay đổi path |
-| `scripts/`, `eval/` | entrypoint vận hành/đánh giá | thêm lệnh/đo lường |
-| `deploy/` | cấu hình và quy trình phát hành | thay đổi deployment |
+## Chat: từ browser đến câu trả lời đã lưu
 
-Hướng phụ thuộc: Web → HTTP → API → engine → retrieval/chatbot. Retrieval không phụ thuộc
-Web, PostgreSQL hay SDK provider. Transport provider chỉ nằm trong `llm_client.py`.
+1. Browser gửi `POST /api/chat/stream` qua Web với cookie phiên và CSRF.
+2. `chat.handlers.ts` lấy history thuộc user, gọi API bằng `services/recommender.ts`.
+3. FastAPI validate, giới hạn tần suất/request đồng thời rồi gọi engine.
+4. Chatbot xử lý guard, query/intent và follow-up; gate và retrieval dùng vector đúng
+   query. Retrieval trả chunk có provenance; generation chọn bằng chứng hoặc dùng template.
+5. Engine bind/validate citation. SSE có `sources`, `meta`, `text` provisional, `final`,
+   `done`. `services/chat-stream.ts` chỉ chấp nhận chuỗi hoàn chỉnh và EOF sạch.
+6. Web lưu kết quả cuối trong transaction thuộc đúng user và render Markdown đã kiểm soát.
+   Hủy request/lỗi stream không được lưu response một phần thành công.
 
-## 3. Trạng thái và tính nguyên tử
+`llm_extractive` chọn chunk ID rồi bind excerpt nguyên văn. Citation validity/verbatim
+không chứng minh entailment. Ngưỡng, modes và fallback chi tiết: [RAG](RAG.md).
 
-- **Artifacts**: staging version → probe → `CURRENT.json` pointer (atomic) + history mirror.
-  Reload nạp engine mới trước khi hoán đổi; lỗi giữ engine cũ. Fingerprint `/health`
-  (`version`, `manifest_sha256`) chỉ đổi sau reload thành công — đây là bằng chứng engine
-  đang phục vụ, không phải nội dung `CURRENT.json`.
-- **PostgreSQL**: schema là bản áp dụng một chiều (`schema.sql`), không phải framework
-  migration có thể rollback. Backup trước thay đổi; rollback code không rollback dữ liệu.
-- **Catalog Web** (`var/data/web_items.csv`) là file do Web append/sync; exporter từ chối ghi đè
-  để không mất tài liệu cộng đồng. Không có transaction xuyên artifacts ↔ PostgreSQL ↔ CSV.
-- **Khóa và rate limit** dùng file lock Linux và bộ đếm trong RAM: đúng cho một
-  worker/replica mỗi service trên local filesystem, không phải cơ chế phân tán.
+## Journey: quyền ghi và quyền đánh giá
 
-## 4. Online: retrieval → generation → citation
+Web giữ `learning_plans`, tasks/submissions, runs/steps và task messages trong PostgreSQL.
+Mỗi transition kiểm user, idempotency và điều kiện trong transaction. Python `/api/agent/*`
+trả envelope kết quả; rubric tất định quyết định tiêu chí pass/fail/unknown, LLM chỉ soạn
+phản hồi. Review là `static_ast|pattern|text`, `execution=not_run`; không chạy code người học.
+Web kiểm lại kết quả trước khi mở task kế tiếp. State machine và giới hạn ở
+[AGENT_JOURNEY](AGENT_JOURNEY.md).
 
-Luồng đầy đủ, ngưỡng và quy tắc citation: [RAG](RAG.md). Tóm tắt contract:
+Decision POC chỉ đề xuất nhãn khi rule chưa giải quyết, không có quyền đổi rubric, dữ liệu
+hay tool permission. `ITLR_DECISION_MODE=off` là baseline; kết quả POC chưa cho phép rollout
+assist. Pin, gates và phạm vi đo ở [DECISION_POC](DECISION_POC.md).
 
-- Off-topic gate và intent xử lý trước khi gọi model; template trả lời không gọi provider.
-- Chế độ mặc định `llm_extractive`: model trả JSON danh sách chunk ID; engine dựng câu trả
-  lời từ excerpt đã lưu, gắn `evidence_binding="verbatim"`. Citation sai/không tồn tại bị loại.
-- SSE phát `sources`, `meta`, `text` (provisional), `final`, `done`. Text provisional không phải
-  kết quả đã kiểm; client/Web chỉ hoàn tất khi `final` + `done` và EOF sạch.
-- Lỗi provider/thiếu bằng chứng trả `insufficient_evidence` hoặc error final, không tự chuyển
-  sang cloud provider khác.
+## Dữ liệu: ingest → staging → serving
 
-## 5. Offline: ingest → build → probe → activate
+1. Import [snapshot curated](../data/README.md) hoặc crawl nguồn được duyệt vào SQLite,
+   giữ ID/provenance/license và policy full-text.
+2. Builder chuẩn hóa catalog, chia chunk, tạo embeddings/lexical artifacts trong version mới.
+3. Probe kiểm tính toàn vẹn/kỹ thuật; `MANIFEST.json` giữ inventory SHA256. Probe không thay
+   đánh giá chất lượng độc lập.
+4. Activate ghi `CURRENT.json` nguyên tử. API vẫn giữ engine đã nạp cho tới reload/restart;
+   reload thành công mới swap engine và fingerprint `version`/`manifest_sha256`.
+5. Export/verify catalog rồi upsert PostgreSQL để ID trong search/chat có trang Web tương ứng.
+   Rollback artifacts cũng cần reload; rollback code không tự rollback schema/database.
 
-```mermaid
-flowchart LR
-    A[import snapshot / crawl] --> B[(SQLite + metadata)]
-    B --> C[chunk + E5 embeddings + BM25]
-    C --> D[version staging]
-    D --> E[probe: shape/NaN/norm/self-retrieval]
-    E --> F[MANIFEST.json + SHA256]
-    F --> G[activate pointer]
-    G --> H[/admin/reload/]
-```
+Lệnh và thứ tự vận hành: [DEPLOY](../deploy/DEPLOY.md). Bridge MinIO trao đổi snapshot
+on-demand; không tự activate RAG và không phải event log đầy đủ ([DATALAKE](DATALAKE.md)).
 
-- `scripts/build_all_v2.py --real-only --no-activate` giữ version mới ngoài pointer.
-- Probe kiểm kỹ thuật; không thay thế đánh giá chất lượng.
-- `--with-cf` sinh interactions synthetic + CF; CF là tùy chọn, thiếu model trả 503 ở
-  personas/for-you nhưng không ảnh hưởng search/chat.
-- Sau activate: `scripts/export_web_catalog.py --refresh` (merge, giữ row cộng đồng) →
-  `scripts/verify_web_catalog.py` (mọi item RAG có row Web) → `web: npm run sync`
-  (upsert PostgreSQL, không xóa enrollment). Thiếu bước này → search/chat thấy item nhưng
-  trang `/courses/:id` trả 404. `refresh_pipeline.py` tự chạy export + verify.
-- GC giữ version current/previous và staging chưa probe; không xóa thủ công khi job đang chạy.
+## State, atomicity và giới hạn mở rộng
 
-## 6. Tương thích
+| State | Chủ sở hữu / ranh giới |
+|---|---|
+| Tài khoản, hội thoại, tiến độ, journey | PostgreSQL; transaction/constraints bảo vệ từng thao tác |
+| Engine đang phục vụ | snapshot trong RAM; reload lỗi giữ engine cũ |
+| Artifacts version/pointer | local filesystem, probe/integrity và atomic pointer |
+| Catalog Web CSV | writer dùng khóa local; không có transaction xuyên CSV ↔ PostgreSQL ↔ artifacts |
+| Rate limit, presence và in-flight state | RAM theo process; không phải shared store |
+| Dữ liệu lake | hệ thống tùy chọn; commit/pointer riêng, không tham gia transaction Web |
 
-- Giữ shim `itlr/core/bm25.py`: pickle cũ tham chiếu module này.
-- Giữ contract V2/V3, schema PostgreSQL, đường dẫn pickle và SSE. Không đổi tên
-  module/class được pickle tham chiếu nếu không có kế hoạch migration riêng.
-- API sync (`/api/chat`, `client.chat/stream`) và async (`achat_stream`) cùng tồn tại;
-  async là đường phục vụ SSE hiện hành.
+Phạm vi hỗ trợ là một host Linux, một worker/replica mỗi service, local filesystem.
+Khóa và limiter hiện tại không cung cấp multi-host/HA. Triển khai/rollback xuyên nhiều
+state cần quy trình release và backup tương ứng ([PRODUCTION](../deploy/PRODUCTION.md)).
 
-## 7. Trace một request (handover)
+## Tương thích phải giữ
 
-Ví dụ người dùng gửi câu hỏi trong `/chat`:
+- `itlr/core/bm25.py` là shim cho pickle cũ; không đổi module/class path tùy tiện.
+- Giữ REST/SSE, response fields, CLI và PostgreSQL contracts khi refactor nội bộ.
+- Sync `chat/stream` dùng cho caller sync; code đã có event loop dùng async interface.
+- Đổi embedding/dimension/prefix cần rebuild artifacts tương ứng.
+- Pickle chỉ từ builder tin cậy: SHA256 không xác nhận tác giả khi cả file và manifest bị sửa.
 
-1. `web/src/views/chat.ejs` + `public/chat*.js` gửi `POST /api/chat/stream` (cookie `token`, header CSRF).
-2. `web/src/routes/api.routes.ts` → `requireAuth` → `chat.handlers.ts` `handleChatStream`.
-3. Handler lấy history thuộc user (`services/chat-history.ts`), mở stream tới API qua
-   `services/recommender.ts` (timeout/cancel) và parse frame bằng `services/chat-stream.ts`.
-4. `itlr/api/server.py` `/api/chat/stream` → `engine.achat_stream`; retrieval ở
-   `itlr/retrieval/service.py` + `itlr/core/chunks.py`; generation/citation ở `itlr/chatbot/`.
-5. Chỉ khi `final` + `done` + EOF sạch, handler lưu hội thoại vào PostgreSQL và trả
-   `response_html` đã render (`services/markdown.ts`).
-
-Cho các luồng khác: `web/src/routes/*.routes.ts` → `services/*` → `db/pool.ts`; offline:
-`scripts/collect_data.py` → `collect/` → `pipelines/` → `versioning.activate` → `/admin/reload`.
-
-## 8. Trade-off đã chọn
-
-| Quyết định | Lợi | Giá phải trả |
-|---|---|---|
-| Extractive binding thay vì freeform | câu trả lời byte-verbatim, không bịa passage | câu trả lời dài/nguyên khối, phụ thuộc chất lượng chunk |
-| Một worker/replica + khóa local | đơn giản, ít thành phần | không scale ngang, không HA |
-| Không transaction xuyên hệ thống | ít phức tạp vận hành | release cần maintenance window |
-| Prompt budget mặc định `None` | giữ chất lượng theo case | prompt lớn, prefill chậm trên CPU |
-| Reranker bật mặc định (`BAAI/bge-reranker-base`), tắt bằng `DISABLE_RERANKER=1` | ranking tốt hơn khi có model | thêm latency/RAM; cấu hình CPU thường tắt |
-
-Các quyết định có bối cảnh/alternative: [ADR](decisions/ADR-001-deepseek-primary-llm.md)
-(001–013). Giới hạn vận hành và gate phát hành: [PRODUCTION](../deploy/PRODUCTION.md).
+Bối cảnh/trade-off lịch sử nằm trong [ADRs](decisions/); kiểm chứng và giới hạn phương pháp
+nằm trong [TESTING](TESTING.md), [EVALUATION](EVALUATION.md) và [SECURITY](SECURITY.md).

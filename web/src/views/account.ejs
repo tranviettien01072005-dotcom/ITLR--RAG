@@ -8,9 +8,9 @@
     <h3><%= user.name %></h3>
     <p class="muted"><%= user.email %></p>
     <span class="badge badge-cat">Vai trò: <%= user.role %></span>
-    <form action="/api/account/avatar?_csrf=<%= csrfToken %>" method="post" enctype="multipart/form-data" class="avatar-form">
+    <form action="/api/account/avatar" method="post" enctype="multipart/form-data" class="avatar-form">
       <label class="pc-attach">🖼️ Đổi ảnh đại diện
-        <input type="file" name="avatar" accept="image/*" hidden data-auto-submit>
+        <input type="file" name="avatar" accept="image/*" hidden data-avatar-upload>
       </label>
     </form>
     <a class="btn-ghost xs" href="/u/<%= user.id %>">Xem trang cá nhân →</a>

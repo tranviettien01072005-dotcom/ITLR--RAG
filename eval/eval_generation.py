@@ -24,6 +24,7 @@ import json
 import os
 import re
 import sys
+from contextlib import contextmanager
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -63,6 +64,15 @@ def citation_stats(citations: list[int], context: set, valid: set) -> dict:
     return {"citations": n,
             "valid_ratio": valid_hits / n,
             "in_context_ratio": ctx_hits / n}
+def citation_hallucination(stats: dict) -> int:
+    """Any citation that is fabricated OR outside the supplied context is a defect."""
+    if not stats.get("citations"):
+        return 0
+    valid = stats.get("valid_ratio")
+    in_context = stats.get("in_context_ratio")
+    return int((valid is None or valid < 1.0) or (in_context is None or in_context < 1.0))
+
+
 def ngram_grounded_ratio(response_text: str, source_texts: list, n: int = 3) -> float:
     """Tỷ lệ n-gram của câu trả lời có mặt trong nguồn đã cấp (xấp xỉ groundedness)."""
     def tokenize(t):
@@ -181,8 +191,7 @@ def _build_testset(out_path: str) -> str:
 def run_case(eng, query: str, is_offtopic: bool, mode: str) -> dict:
     """Chạy 1 case qua engine, trả về metric row.
 
-    mode chỉ đánh dấu NHẪN report: eng.chat() tự quyết định LLM/template theo cấu hình
-    (không có cơ chế "ép LLM" bên ngoài) — vì vậy main() fail-fast khi --llm mà thiếu key.
+    Ghi riêng chế độ yêu cầu và generation_mode thực tế (bao gồm refusal/fallback).
     """
     valid_ids = set(int(i) for i in eng.items["item_id"].astype(int))
     result = eng.chat(query)
@@ -202,21 +211,45 @@ def run_case(eng, query: str, is_offtopic: bool, mode: str) -> dict:
     for s in sources:
         # chat() trả sources là list ITEM DICT trực tiếp (không bọc {"item": ...})
         it = s.get("item") or s
-        source_texts.append(" ".join(str(it.get(k, "")) for k in
-                                     ("title", "topics", "category", "description")))
+        # Prefer the actual supplied excerpt; fall back to catalog metadata.
+        parts = [s.get("excerpt"), it.get("full_text")] + [
+            it.get(k, "") for k in ("title", "topics", "category", "description")]
+        source_texts.append(" ".join(str(p) for p in parts if p))
     tried = {
-        "query": query, "is_offtopic": int(is_offtopic), "mode": mode,
+        "query": query, "is_offtopic": int(is_offtopic), "requested_mode": mode,
+        "mode": result.get("generation_mode") or "unknown",
         "intent": result.get("intent"),
         "citations": stats["citations"],
         "citation_valid_ratio": stats["valid_ratio"],
         "citation_in_context_ratio": stats["in_context_ratio"],
-        "hallucination": int(stats["citations"] > 0 and (stats["valid_ratio"] or 1.0) < 1.0),
+        "hallucination": citation_hallucination(stats),
         "groundedness_ngram": ngram_grounded_ratio(response, source_texts),
         "relevancy": relevancy_proxy(query, response),
         "refusal": int(is_refusal(response)),
         "response_chars": len(response),
     }
     return tried
+
+
+@contextmanager
+def _evaluation_environment(use_llm):
+    """Default evaluation must not invoke a provider, even with configured keys."""
+    overrides = {"DEEPSEEK_API_KEY": None, "OPENAI_API_KEY": None,
+                 "USE_OLLAMA": "0", "ITLR_LLM_LOCAL_ONLY": "0"} if not use_llm else {}
+    previous = {key: os.environ.get(key) for key in overrides}
+    try:
+        for key, value in overrides.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        yield
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
 
 
 def main() -> int:
@@ -226,6 +259,11 @@ def main() -> int:
     ap.add_argument("--testset", default=_default_testset_path())
     ap.add_argument("--out-tag", default="template")
     args = ap.parse_args()
+    with _evaluation_environment(args.llm):
+        return _run(args)
+
+
+def _run(args) -> int:
 
     if not os.path.exists(args.testset):
         _build_testset(args.testset)
@@ -251,6 +289,8 @@ def main() -> int:
     print()
 
     out_df = pd.DataFrame(rows)
+    generation_modes = out_df["mode"].value_counts().to_dict()
+    actual_mode = next(iter(generation_modes)) if len(generation_modes) == 1 else "mixed"
     reports = config.ROOT / "reports"
     os.makedirs(reports, exist_ok=True)
     csv_path = reports / f"generation_eval_{args.out_tag}.csv"
@@ -262,7 +302,7 @@ def main() -> int:
     ontopic = out_df[out_df.is_offtopic == 0]
     md = [
         "# Đánh giá chất lượng GENERATION (chatbot RAG)",
-        f"*Mode: **{mode}** — {'câu trả lời do LLM sinh (cần key riêng)' if mode == 'llm' else 'bộ tổng hợp template KHÔNG dùng LLM (offline)'}.*",
+        f"*Requested mode: **{mode}**; actual generation modes: {generation_modes}.*",
         "*Các số GROUNDEDNESS / RELEVANCY là XẤP XỈ rule-based (n-gram, token-overlap); "
         "HALLUCINATION + CITATION ACCURACY là đo TRỰC TIẾP trên ID nguồn (không xấp xỉ).*",
         "",
@@ -270,7 +310,7 @@ def main() -> int:
         f" valid = {(out_df.citation_valid_ratio.dropna().mean() * 100):.1f}%"
         f" | in-context = {(out_df.citation_in_context_ratio.dropna().mean() * 100):.1f}%"
         f" (tính khi có cite)",
-        f"- **Hallucination rate** (câu có >=1 cite không có thật): "
+        f"- **Hallucination rate** (câu có >=1 cite không có thật hoặc ngoài context): "
         f"{(out_df.hallucination.mean() * 100):.1f}% ({int(out_df.hallucination.sum())}/{len(out_df)})",
         f"- **Groundedness proxy** (n-gram trúng nguồn): "
         f"{out_df.groundedness_ngram.dropna().mean():.3f}",
@@ -285,12 +325,13 @@ def main() -> int:
         "|---|---|---|---|---|---|---|---|---|",
     ]
     for _, r in out_df.iterrows():
+        grounded = "-" if pd.isna(r.groundedness_ngram) else f"{r.groundedness_ngram:.2f}"
         md.append(
             f"| {str(r['query'])[:42]} | {int(r.is_offtopic)} | {r.intent} | {int(r.citations)} |"
             f" {'-' if pd.isna(r.citation_valid_ratio) else round(100 * r.citation_valid_ratio)} |"
             f" {'-' if pd.isna(r.citation_in_context_ratio) else round(100 * r.citation_in_context_ratio)} |"
             f" {int(r.hallucination)} |"
-            f" {'-' if pd.isna(r.groundedness_ngram) else round(r.groundedness_ngram, 2):.2f} |"
+            f" {grounded} |"
             f" {int(r.refusal)} |")
     md_path = reports / f"generation_eval_{args.out_tag}.md"
     with open(md_path, "w", encoding="utf-8") as f:
@@ -304,7 +345,8 @@ def main() -> int:
         return None if pd.isna(x) else round(float(x), 6)
 
     with open(json_path, "w", encoding="utf-8") as f:
-        json.dump({"mode": mode, "n": len(out_df),
+        json.dump({"mode": actual_mode, "requested_mode": mode,
+                   "generation_modes": generation_modes, "n": len(out_df),
                    "mean_valid_ratio": _finite(out_df.citation_valid_ratio.dropna().mean()),
                    "mean_in_context_ratio":
                        _finite(out_df.citation_in_context_ratio.dropna().mean()),

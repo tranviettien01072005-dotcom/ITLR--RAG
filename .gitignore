@@ -3,12 +3,15 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.ruff_cache/
 *.egg-info/
 build/
 dist/
 
 # Secrets — KHÔNG commit (.env.example / .env.docker.example là template được theo repo)
 .env
+.env.local
+.env.*.local
 .env.docker
 deploy/*.env
 deploy/backups/
@@ -43,3 +46,8 @@ var/data/.refresh.lock
 
 # Python coverage data (local)
 .coverage
+.coverage.*
+htmlcov/
+
+# Local MinIO storage for the optional lake bridge
+/var/data/lake/

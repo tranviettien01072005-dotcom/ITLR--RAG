@@ -21,7 +21,7 @@ import os
 import time
 import urllib.parse
 import urllib.request
-from contextlib import closing
+from contextlib import aclosing
 from dataclasses import dataclass
 from threading import Lock
 from typing import AsyncIterator, Iterator, Optional
@@ -113,8 +113,13 @@ def base_url(provider: str) -> str:
                "ollama": "OLLAMA_BASE_URL"}
     value = os.environ.get(env_map[provider]) or DEFAULT_BASE_URLS.get(
         provider, "http://localhost:11434")
-    if urllib.parse.urlsplit(value).scheme not in ("http", "https"):
-        raise LLMError(f"{env_map[provider]} must use http:// or https://")
+    parts = urllib.parse.urlsplit(value)
+    if parts.scheme not in ("http", "https") or parts.username is not None or parts.password is not None:
+        raise LLMError(f"{env_map[provider]} must be an http(s) URL without embedded credentials")
+    # Cloud API keys are sent to this origin: plaintext is only tolerable for a local proxy.
+    if (provider in ("deepseek", "openai") and parts.scheme != "https"
+            and (parts.hostname or "") not in ("localhost", "127.0.0.1", "::1")):
+        raise LLMError(f"{env_map[provider]} must use https:// (or a localhost proxy)")
     return value
 
 
@@ -185,19 +190,33 @@ def _ollama_request(messages, *, stream: bool, num_predict: int,
 
 def ollama_chat(messages, *, num_predict: int = 384, temperature: float = 0.5,
                 output_schema: dict | None = None) -> str:
-    """Gọi Ollama non-stream. Raise (caller dịch thành lỗi nghiệp vụ nếu muốn)."""
-    req = _ollama_request(messages, stream=False, num_predict=num_predict, temperature=temperature,
-                          output_schema=output_schema)
-    with urllib.request.urlopen(req, timeout=timeout_for("ollama", stream=False)) as resp:
-        data = json.loads(resp.read())
-    if not isinstance(data, dict) or data.get('error') or data.get('done') is not True:
-        raise LLMError('Invalid or incomplete Ollama completion')
-    if data.get('done_reason') not in (None, 'stop'):
-        raise LLMError('Incomplete Ollama text completion')
-    message = data.get('message')
-    if not isinstance(message, dict) or not isinstance(message.get('content'), str):
-        raise LLMError('Invalid Ollama text completion')
-    return message['content'].strip()
+    with _sync_runner() as runner:
+        return runner.run(_achat_ollama(messages, num_predict=num_predict,
+            temperature=temperature, output_schema=output_schema))
+
+
+async def _achat_ollama(messages, *, num_predict=384, temperature=.5, output_schema=None):
+    import httpx
+    timeout_s = timeout_for('ollama', stream=False)
+    req = _ollama_request(messages, stream=False, num_predict=num_predict,
+                          temperature=temperature, output_schema=output_schema)
+    try:
+        async with asyncio.timeout(timeout_s):
+            async with httpx.AsyncClient(timeout=timeout_s, trust_env=False) as client:
+                response = await client.post(req.full_url, content=req.data,
+                                             headers={'Content-Type': 'application/json'})
+                response.raise_for_status()
+                data = response.json()
+        if not isinstance(data, dict) or data.get('error') or data.get('done') is not True:
+            raise LLMError('Invalid or incomplete Ollama completion')
+        if data.get('done_reason') not in (None, 'stop'):
+            raise LLMError('Incomplete Ollama text completion')
+        message = data.get('message')
+        if not isinstance(message, dict) or not isinstance(message.get('content'), str):
+            raise LLMError('Invalid Ollama text completion')
+        return message['content'].strip()
+    except Exception as exc:
+        raise LLMError(f'ollama chat failed ({_safe_err_text(exc)})') from exc
 
 
 def _ollama_delta(obj) -> str:
@@ -213,37 +232,59 @@ def _ollama_delta(obj) -> str:
     return piece
 
 
-def _stream_ollama(messages, *, num_predict: int = 384, temperature: float = 0.5,
-                   output_schema: dict | None = None) -> Iterator[str]:
-    """Ollama stream=true — yield từng mảnh văn bản ngay khi sinh."""
-    started = time.monotonic()
-    timeout_s = timeout_for("ollama", stream=True)
-    req = _ollama_request(messages, stream=True, num_predict=num_predict, temperature=temperature,
-                          output_schema=output_schema)
-    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-        for raw in resp:
-            if time.monotonic() - started >= timeout_s:
-                raise LLMError('Ollama generation time budget exhausted')
-            raw = raw.strip()
-            if not raw:
-                continue
+async def _astream_ollama(messages, *, num_predict=384, temperature=.5, output_schema=None):
+    import httpx
+    timeout_s = timeout_for('ollama', stream=True)
+    deadline = time.monotonic() + timeout_s
+    req = _ollama_request(messages, stream=True, num_predict=num_predict,
+                          temperature=temperature, output_schema=output_schema)
+    try:
+        async with httpx.AsyncClient(timeout=timeout_s, trust_env=False) as client:
+            context = client.stream('POST', req.full_url, content=req.data,
+                                    headers={'Content-Type': 'application/json'})
+            response = await _before_deadline(deadline, context.__aenter__())
             try:
-                obj = json.loads(raw)
-            except (ValueError, UnicodeDecodeError) as exc:
-                raise LLMError('Malformed Ollama stream JSON') from exc
-            piece = _ollama_delta(obj)
-            if piece:
-                yield piece
-            if obj.get("done"):
-                return
-    raise LLMError('Ollama stream ended without completion')
+                response.raise_for_status()
+                async with aclosing(_ollama_lines(response)) as lines:
+                    while True:
+                        try:
+                            raw = await _before_deadline(deadline, anext(lines))
+                        except StopAsyncIteration:
+                            break
+                        if not raw.strip():
+                            continue
+                        try:
+                            obj = json.loads(raw)
+                        except ValueError as exc:
+                            raise LLMError('Malformed Ollama stream JSON') from exc
+                        piece = _ollama_delta(obj)
+                        if piece:
+                            yield piece
+                        if obj.get('done'):
+                            return
+                raise LLMError('Ollama stream ended without completion')
+            finally:
+                await context.__aexit__(None, None, None)
+    except Exception as exc:
+        raise LLMError(f'ollama stream failed ({_safe_err_text(exc)})') from exc
 
 
 # --------------------------- Provider orchestration --------------------------- #
 
 
+def local_only() -> bool:
+    """True when cloud providers are forbidden, even if API keys exist."""
+    flag = str(os.environ.get("ITLR_LLM_LOCAL_ONLY", "")).lower()
+    if flag in ("1", "true", "yes", "on"):
+        return True
+    # An explicit USE_OLLAMA=1 is an operator instruction to stay local.
+    return str(os.environ.get("USE_OLLAMA", "")).lower() in ("1", "true", "yes", "on")
+
+
 def provider_status() -> str:
     """Provider đang được cấu hình: 'deepseek' | 'openai' | 'ollama' | 'none'."""
+    if local_only():
+        return "ollama" if ollama_reachable() else "none"
     if api_key("deepseek"):
         return "deepseek"
     if api_key("openai"):
@@ -324,9 +365,9 @@ def _make_client(provider: str, api_key_value: str, timeout_s: float):
 
     max_retries=0: tự quản retry ở tầng chat()/stream() (đồng nhất giữa provider).
     """
-    from openai import OpenAI
+    from openai import AsyncOpenAI
 
-    return OpenAI(api_key=api_key_value, base_url=base_url(provider),
+    return AsyncOpenAI(api_key=api_key_value, base_url=base_url(provider),
                   timeout=timeout_s, max_retries=0)
 
 
@@ -348,126 +389,128 @@ def _retries() -> int:
         raise LLMError('DEEPSEEK_RETRIES must be an integer') from exc
 
 
+def _retryable(exc: BaseException) -> bool:
+    """Only transient transport/timeout/429/5xx failures deserve another provider call."""
+    name = type(exc).__name__.lower()
+    if isinstance(exc, OSError) or "timeout" in name or "connection" in name:
+        return True
+    status = getattr(exc, "status_code", None)
+    if status is None:
+        response = getattr(exc, "response", None)
+        status = getattr(response, "status_code", None)
+    try:
+        status = int(status) if status is not None else None
+    except (TypeError, ValueError):
+        status = None
+    return status == 429 or (status is not None and 500 <= status < 600)
+
+
+def _remaining(deadline: float) -> float:
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise LLMError("LLM request exceeded its total deadline")
+    return left
+
+
 def _validate_text_completion(choice) -> None:
     reason = getattr(choice, 'finish_reason', None)
     if reason not in (None, 'stop'):
         raise LLMError(f'Incomplete text completion ({reason})')
 
 
+def _sync_runner():
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.Runner()
+    raise LLMError("Sync LLM calls cannot run inside an event loop; use achat/astream")
+
+
+def _sync_iter(events):
+    # Run each async step on this caller thread. Closing cancels transport I/O;
+    # no background SDK worker survives a timeout or an abandoned iterator.
+    with _sync_runner() as runner:
+        try:
+            while True:
+                try:
+                    piece = runner.run(anext(events))
+                except StopAsyncIteration:
+                    return
+                yield piece
+        finally:
+            runner.run(events.aclose())
+
+
 def chat(messages, *, track_usage: "str | None" = None,
          temperature: float = DEFAULT_TEMPERATURE,
          max_tokens: int = DEFAULT_MAX_TOKENS,
          char_budget: int = 16000, output_schema: dict | None = None) -> LLMResult:
-    """Gọi LLM non-stream theo thứ tự ưu tiên; trả LLMResult.
-
-    Raise LLMError khi chưa cấu hình LLM hoặc đã cố hết retry-limit (KHÔNG nuốt lỗi).
-    track_usage: nhãn (vd tên truy vấn) chỉ dùng cho log OBSERVABILITY.
-    """
-    provider = provider_status()
-    if provider == "none":
-        raise LLMError("chưa cấu hình LLM (key trống và Ollama không chạy)")
-
-    messages = trim_messages(messages, char_budget=char_budget)
-    if provider in ("deepseek", "openai"):
-        timeout_s = timeout_for(provider, stream=False)
-        backoff = DEFAULT_BACKOFF_S
-        for attempt in range(1, _retries() + 1):
-            try:
-                with closing(_make_client(provider, api_key(provider) or "", timeout_s)) as client:
-                    kwargs = _completions_kwargs(provider, messages, stream=False,
-                                                 temperature=temperature, max_tokens=max_tokens)
-                    resp = client.chat.completions.create(**kwargs)
-                    _validate_text_completion(resp.choices[0])
-                    text = (resp.choices[0].message.content or "").strip()
-                    usage = getattr(resp, "usage", None)
-                    prompt_tokens = getattr(usage, "prompt_tokens", 0) or 0
-                    completion_tokens = getattr(usage, "completion_tokens", 0) or 0
-                    total = getattr(usage, "total_tokens", 0) or (prompt_tokens + completion_tokens)
-                    cost = _record_usage(provider, prompt_tokens, completion_tokens)
-                    logger.info("llm chat ok provider=%s model=%s attempt=%d tokens=%d cost=%.6f%s",
-                                provider, default_model(provider), attempt, total, cost,
-                                f" tag={track_usage}" if track_usage else "")
-                    return LLMResult(text=text, provider=provider,
-                                     model=default_model(provider),
-                                     prompt_tokens=prompt_tokens,
-                                     completion_tokens=completion_tokens,
-                                     total_tokens=total, cost_usd=cost, retries=attempt - 1)
-            except Exception as exc:  # noqa: BLE001
-                if attempt == _retries():
-                    raise LLMError(
-                        f"{provider} chat thất bại sau {_retries()} lần thử "
-                        f"({_safe_err_text(exc)})") from exc
-                time.sleep(backoff)
-                backoff *= 2
-        raise LLMError("không thể gọi LLM")  # không tới được (cho type checker)
-
-    # Ollama fallback
-    try:
-        options = {"output_schema": output_schema} if output_schema is not None else {}
-        text = ollama_chat(messages, num_predict=max_tokens, temperature=temperature, **options)
-    except Exception as exc:  # noqa: BLE001
-        raise LLMError(f"ollama chat thất bại ({_safe_err_text(exc)})") from exc
-    return LLMResult(text=text, provider="ollama", model=ollama_model())
+    """Synchronous generation; async callers must await achat instead."""
+    with _sync_runner() as runner:
+        return runner.run(achat(messages, track_usage=track_usage, temperature=temperature,
+            max_tokens=max_tokens, char_budget=char_budget, output_schema=output_schema))
 
 
 def stream(messages, *, temperature: float = DEFAULT_TEMPERATURE,
            max_tokens: int = DEFAULT_MAX_TOKENS,
            char_budget: int = 16000, output_schema: dict | None = None) -> Iterator[str]:
-    """Yield từng mảnh text theo thứ tự ưu tiên DeepSeek → OpenAI → Ollama.
+    """Synchronous stream over the same cancellable transport as astream."""
+    yield from _sync_iter(astream(messages, temperature=temperature, max_tokens=max_tokens,
+                                 char_budget=char_budget, output_schema=output_schema))
 
-    Lỗi TRƯỚC khi streaming được mảnh nào -> raise LLMError (caller rơi về fallback).
-    Lỗi GIỮA STREAM (đã có mảnh) -> raise LLMError, phần đã stream giữ nguyên (caller
-    quyết định hiển thị thông báo lỗi nối thêm).
-    """
-    provider = provider_status()
+
+async def _before_deadline(deadline, operation):
+    # Apply to every blocking await, including anext: SSE heartbeats and partial
+    # NDJSON must never reset the request-wide budget. Works across sync yields too.
+    timeout = asyncio.timeout(max(0., deadline - time.monotonic()))
+    try:
+        async with timeout:
+            return await operation
+    except TimeoutError as exc:
+        if timeout.expired():
+            raise LLMError('LLM request exceeded its total deadline') from exc
+        raise
+
+
+async def achat(messages, *, track_usage=None, temperature=DEFAULT_TEMPERATURE,
+                max_tokens=DEFAULT_MAX_TOKENS, char_budget=16000, output_schema=None):
+    provider = await asyncio.to_thread(provider_status)
     if provider == "none":
         raise LLMError("chưa cấu hình LLM (key trống và Ollama không chạy)")
-
     messages = trim_messages(messages, char_budget=char_budget)
-    if provider in ("deepseek", "openai"):
-        timeout_s = timeout_for(provider, stream=True)
-        backoff = DEFAULT_BACKOFF_S
-        got_any = False
-        for attempt in range(1, _retries() + 1):
-            saw_stop = False
-            try:
-                with closing(_make_client(provider, api_key(provider) or "", timeout_s)) as client:
-                    kwargs = _completions_kwargs(provider, messages, stream=True,
-                                                 temperature=temperature, max_tokens=max_tokens)
-                    with closing(client.chat.completions.create(**kwargs)) as response:
-                        for chunk in response:
-                            # Usage-only terminal chunks have no completion choices.
-                            if not chunk.choices:
-                                continue
-                            _validate_text_completion(chunk.choices[0])
-                            saw_stop = saw_stop or getattr(chunk.choices[0], 'finish_reason', None) == 'stop'
-                            delta = chunk.choices[0].delta.content
-                            if delta:
-                                got_any = True
-                                yield delta
-                    if not saw_stop:
-                        logger.warning('%s stream accepted without finish metadata: completion unverified (legacy compatibility)', provider)
-                    return
-            except Exception as exc:  # noqa: BLE001
-                if got_any:
-                    raise LLMError(
-                        f"{provider} stream đứt giữa chừng ({_safe_err_text(exc)})") from exc
-                if attempt == _retries():
-                    raise LLMError(
-                        f"{provider} stream thất bại sau {_retries()} lần thử "
-                        f"({_safe_err_text(exc)})") from exc
-                if backoff <= STREAM_RETRY_MAX_BACKOFF:
-                    time.sleep(backoff)
-                backoff *= 2
-        raise LLMError(f"{provider} stream không sinh được mảnh nào")
-
-    try:
-        options = {"output_schema": output_schema} if output_schema is not None else {}
-        yield from _stream_ollama(messages, num_predict=max_tokens, temperature=temperature, **options)
-    except LLMError:
-        raise
-    except Exception as exc:
-        raise LLMError(f'ollama stream failed ({_safe_err_text(exc)})') from exc
+    if provider == "ollama":
+        text = await _achat_ollama(messages, num_predict=max_tokens, temperature=temperature,
+                                   output_schema=output_schema)
+        return LLMResult(text=text, provider=provider, model=ollama_model())
+    timeout_s = timeout_for(provider, stream=False)
+    deadline = time.monotonic() + timeout_s
+    backoff = DEFAULT_BACKOFF_S
+    for attempt in range(1, _retries() + 1):
+        try:
+            async with _make_client(provider, api_key(provider) or "", _remaining(deadline)) as client:
+                resp = await _before_deadline(deadline, client.chat.completions.create(
+                    **_completions_kwargs(provider, messages, stream=False,
+                                          temperature=temperature, max_tokens=max_tokens)))
+                choice = resp.choices[0]
+                _validate_text_completion(choice)
+                if getattr(choice, 'finish_reason', None) != 'stop':
+                    raise LLMError('Missing completion confirmation')
+                usage = getattr(resp, 'usage', None)
+                prompt = getattr(usage, 'prompt_tokens', 0) or 0
+                completion = getattr(usage, 'completion_tokens', 0) or 0
+                cost = _record_usage(provider, prompt, completion)
+                logger.info('llm chat ok provider=%s model=%s attempt=%d tokens=%d cost=%.6f',
+                            provider, default_model(provider), attempt, prompt + completion, cost)
+                return LLMResult(text=(choice.message.content or '').strip(), provider=provider,
+                    model=default_model(provider), prompt_tokens=prompt, completion_tokens=completion,
+                    total_tokens=getattr(usage, 'total_tokens', 0) or prompt + completion,
+                    cost_usd=cost, retries=attempt - 1)
+        except Exception as exc:
+            if attempt == _retries() or not _retryable(exc) or time.monotonic() >= deadline:
+                raise LLMError(f"{provider} chat thất bại sau {attempt} lần thử ({_safe_err_text(exc)})") from exc
+            await _before_deadline(deadline, asyncio.sleep(min(backoff, _remaining(deadline))))
+            backoff *= 2
+    raise LLMError('Generation unavailable')
 
 
 async def _ollama_lines(response):
@@ -487,54 +530,35 @@ async def _ollama_lines(response):
 async def astream(messages, *, temperature: float = DEFAULT_TEMPERATURE,
                   max_tokens: int = DEFAULT_MAX_TOKENS, char_budget: int = 16000,
                   output_schema: dict | None = None) -> AsyncIterator[str]:
-    """Cancellation-safe transport for ASGI; sync stream() remains compatible."""
+    """Cancellation-safe generation with one total provider deadline."""
     provider = await asyncio.to_thread(provider_status)
     if provider == "none":
         raise LLMError("chưa cấu hình LLM (key trống và Ollama không chạy)")
     messages = trim_messages(messages, char_budget=char_budget)
-    timeout_s = timeout_for(provider, stream=True)
-    if provider == "ollama":
-        import httpx
-        req = _ollama_request(messages, stream=True, num_predict=max_tokens, temperature=temperature,
-                              output_schema=output_schema)
-        try:
-            async with asyncio.timeout(timeout_s):
-                async with httpx.AsyncClient(timeout=timeout_s, trust_env=False) as client:
-                    async with client.stream("POST", req.full_url, content=req.data,
-                                             headers={"Content-Type": "application/json"}) as response:
-                        response.raise_for_status()
-                        async for raw in _ollama_lines(response):
-                            if not raw.strip():
-                                continue
-                            try:
-                                obj = json.loads(raw)
-                            except ValueError as exc:
-                                raise LLMError('Malformed Ollama stream JSON') from exc
-                            piece = _ollama_delta(obj)
-                            if piece:
-                                yield piece
-                            if obj.get('done'):
-                                return
-                raise LLMError('Ollama stream ended without completion')
-        except LLMError:
-            raise
-        except Exception as exc:
-            raise LLMError(f'ollama stream failed ({_safe_err_text(exc)})') from exc
+    if provider == 'ollama':
+        async with aclosing(_astream_ollama(messages, num_predict=max_tokens,
+                temperature=temperature, output_schema=output_schema)) as events:
+            async for piece in events:
+                yield piece
         return
-
-    # Preserve the configured cloud contract without blocking the ASGI event loop.
-    from openai import AsyncOpenAI
+    timeout_s = timeout_for(provider, stream=True)
+    deadline = time.monotonic() + timeout_s
     got_any = False
     backoff = DEFAULT_BACKOFF_S
     for attempt in range(1, _retries() + 1):
         saw_stop = False
         try:
-            async with AsyncOpenAI(api_key=api_key(provider) or "", base_url=base_url(provider),
-                                   timeout=timeout_s, max_retries=0) as client:
-                response = await client.chat.completions.create(**_completions_kwargs(
-                    provider, messages, stream=True, temperature=temperature, max_tokens=max_tokens))
+            async with _make_client(provider, api_key(provider) or "", _remaining(deadline)) as client:
+                response = await _before_deadline(deadline, client.chat.completions.create(
+                    **_completions_kwargs(provider, messages, stream=True,
+                                          temperature=temperature, max_tokens=max_tokens)))
                 async with response:
-                    async for chunk in response:
+                    events = aiter(response)
+                    while True:
+                        try:
+                            chunk = await _before_deadline(deadline, anext(events))
+                        except StopAsyncIteration:
+                            break
                         if not chunk.choices:
                             continue
                         choice = chunk.choices[0]
@@ -544,11 +568,11 @@ async def astream(messages, *, temperature: float = DEFAULT_TEMPERATURE,
                             got_any = True
                             yield choice.delta.content
             if not saw_stop:
-                logger.warning('%s stream accepted without finish metadata: completion unverified (legacy compatibility)', provider)
+                raise LLMError('Missing stream completion confirmation')
             return
         except Exception as exc:
-            if got_any or attempt == _retries():
+            if got_any or attempt == _retries() or not _retryable(exc) or time.monotonic() >= deadline:
                 raise LLMError(f'{provider} stream failed ({_safe_err_text(exc)})') from exc
             if backoff <= STREAM_RETRY_MAX_BACKOFF:
-                await asyncio.sleep(backoff)
+                await _before_deadline(deadline, asyncio.sleep(min(backoff, _remaining(deadline))))
             backoff *= 2

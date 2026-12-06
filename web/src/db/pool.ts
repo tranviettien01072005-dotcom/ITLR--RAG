@@ -1,7 +1,16 @@
 import { Pool, type QueryResultRow } from "pg";
 import { env } from "../config/env";
 
-export const pool = new Pool({ connectionString: env.databaseUrl });
+export const pool = new Pool({
+  connectionString: env.databaseUrl,
+  max: 10,
+  // Bounded acquisition/statement time so a saturated pool fails fast with 5xx instead of
+  // leaving HTTP/SSE handlers queued forever.
+  connectionTimeoutMillis: 5_000,
+  idleTimeoutMillis: 30_000,
+  query_timeout: 30_000,
+  statement_timeout: 30_000,
+});
 
 pool.on("error", (err) => {
   console.error("[pg] lỗi connection nhàn rỗi:", err.message);

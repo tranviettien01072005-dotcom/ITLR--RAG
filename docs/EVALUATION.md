@@ -3,6 +3,13 @@
 Mọi con số phải ghi rõ **ai tạo nhãn** và **đo cái gì**. Tài liệu này là nguồn chuẩn cho
 cách đọc các báo cáo trong `reports/`; số cũ giữ nguyên tại báo cáo gốc.
 
+## Corpus và mốc benchmark
+
+Inventory snapshot hiện tại và license/attribution nằm ở [data/README.md](../data/README.md).
+Báo cáo [crawl 2026-12-04](../reports/corpus-expansion-2026-12-04/VERIFICATION.md) ghi corpus
+ở mốc đó; các benchmark dưới dùng dataset/nhãn tại thời điểm ghi, không tự áp dụng cho
+file snapshot hoặc index đang phục vụ hôm nay. Thay corpus cần build/probe/reload và đo lại.
+
 ## 1. Phân loại nhãn
 
 | Loại | Nghĩa | Dùng được như |
@@ -17,7 +24,7 @@ Không đổi nhãn AI thành `human`; chỉ tiêu chưa đo ghi `null`, không 
 
 ## 2. Retrieval
 
-Bộ dữ liệu: 118 snapshot thật (`data/curated_resources.jsonl`), 1576 chunk; 23 query
+Bộ dữ liệu của benchmark lịch sử: 118 snapshot thật ở checkpoint cũ, 1576 chunk; 23 query
 release (VI/EN, nhiễu, nhiều bước); qrels **engineer-authored**, không phải panel độc lập.
 
 | Metric | Định nghĩa | Cách đọc |
@@ -90,7 +97,7 @@ nhãn người (kiểm chất lượng qrels train), không thay thế chấm fa
 |---|---|---|
 | `eval_cf.py`, `eval_off_policy.py` | synthetic seed 7 | đo cơ chế, không phải hiệu quả cá nhân hóa thật |
 | `eval_offtopic.py` | rule-based | ngưỡng off-topic đã chọn trên dev |
-| `report/latency.md` | đo máy | p50/p95 search/chat template; không phải SLO đã cam kết |
+| `reports/latency.md` | đo máy | p50/p95 search/chat template; không phải SLO đã cam kết |
 | `bench_latency.py` | đo thật | dùng cho benchmark prefill/decode; xem §12 certification |
 
 ## 6. Giới hạn phương pháp

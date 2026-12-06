@@ -15,7 +15,6 @@ Các hợp đồng được khóa:
 9. Test pickle-handle guard phải theo dõi cả pipeline V2 thật (build_embeddings_v2).
 """
 
-import os
 import sys
 import threading
 from types import ModuleType

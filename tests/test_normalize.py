@@ -81,6 +81,17 @@ class TestAssemble:
         assert row["crawl_license"] == "CC BY-SA"
         assert "docker" in str(row["topics"])
 
+    @pytest.mark.parametrize('level', ['Cơ bản', None])
+    def test_assemble_uses_source_level_or_neutral_fallback(self, tmp_path, monkeypatch, level):
+        db = self._store_with_docs(tmp_path, [self._doc('level-doc', 'Title', 'Body')])
+        st = CollectStore(db)
+        st._conn.execute('UPDATE sources SET level_label=?', (level,))
+        st._conn.commit()
+        st.close()
+        monkeypatch.setattr('itlr.collect.normalize.config', type(
+            'C', (), {'COLLECT_DB': db, 'ITEMS_CSV': tmp_path / 'missing.csv', 'DATA_DIR': tmp_path}))
+        assert assemble_itlr_items().iloc[0]['level'] == (level or 'Chưa phân mức')
+
     def test_item_id_stable_across_reassembles(self, tmp_path, monkeypatch):
         key = content_key("https://dev.to/stable-doc")
         db = self._store_with_docs(tmp_path, [

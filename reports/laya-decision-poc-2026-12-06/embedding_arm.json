@@ -1,0 +1,1588 @@
+{
+  "arm": "embedding",
+  "n_train": 67,
+  "n_test": 95,
+  "accuracy": 0.5052631578947369,
+  "macro_f1": {
+    "macro_f1": 0.4071278841225447,
+    "per_class": {
+      "definition": {
+        "precision": 0.5,
+        "recall": 0.6875,
+        "f1": 0.5789473684210527,
+        "support": 16
+      },
+      "comparison": {
+        "precision": 0.8,
+        "recall": 0.5333333333333333,
+        "f1": 0.64,
+        "support": 15
+      },
+      "debug": {
+        "precision": 0.875,
+        "recall": 0.4666666666666667,
+        "f1": 0.608695652173913,
+        "support": 15
+      },
+      "howto": {
+        "precision": 0.5769230769230769,
+        "recall": 0.9375,
+        "f1": 0.7142857142857143,
+        "support": 16
+      },
+      "career_path": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 4
+      },
+      "skill_gap": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 4
+      },
+      "next_skill": {
+        "precision": 0.3333333333333333,
+        "recall": 0.16666666666666666,
+        "f1": 0.2222222222222222,
+        "support": 6
+      },
+      "time_estimate": {
+        "precision": 0.6,
+        "recall": 0.6,
+        "f1": 0.6,
+        "support": 5
+      },
+      "other": {
+        "precision": 0.5,
+        "recall": 0.21428571428571427,
+        "f1": 0.3,
+        "support": 14
+      }
+    }
+  },
+  "ece": 0.14471637920329444,
+  "rows": [
+    {
+      "id": "def-eventloop",
+      "gold": "definition",
+      "pred": "other",
+      "probabilities": {
+        "career_path": 0.04312164708971977,
+        "comparison": 0.19370317459106445,
+        "debug": 0.20596563816070557,
+        "definition": 0.048124708235263824,
+        "howto": 0.1355098932981491,
+        "next_skill": 0.024417024105787277,
+        "other": 0.2196907252073288,
+        "skill_gap": 0.008270720951259136,
+        "time_estimate": 0.12119652330875397
+      }
+    },
+    {
+      "id": "def-rest",
+      "gold": "definition",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.016386481001973152,
+        "comparison": 0.022605884820222855,
+        "debug": 0.027669869363307953,
+        "definition": 0.7699298858642578,
+        "howto": 0.057187989354133606,
+        "next_skill": 0.00270553189329803,
+        "other": 0.02544212155044079,
+        "skill_gap": 0.0027878684923052788,
+        "time_estimate": 0.07528441399335861
+      }
+    },
+    {
+      "id": "def-di",
+      "gold": "definition",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.011683531105518341,
+        "comparison": 0.04993921145796776,
+        "debug": 0.19294680655002594,
+        "definition": 0.5682993531227112,
+        "howto": 0.02886597439646721,
+        "next_skill": 0.010453824885189533,
+        "other": 0.04434458538889885,
+        "skill_gap": 0.013859317637979984,
+        "time_estimate": 0.07960735261440277
+      }
+    },
+    {
+      "id": "def-attention",
+      "gold": "definition",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.004494092892855406,
+        "comparison": 0.01048978604376316,
+        "debug": 0.024062087759375572,
+        "definition": 0.7021331191062927,
+        "howto": 0.02587893046438694,
+        "next_skill": 0.005523575469851494,
+        "other": 0.09132455289363861,
+        "skill_gap": 0.007225862238556147,
+        "time_estimate": 0.1288679838180542
+      }
+    },
+    {
+      "id": "def-vdom",
+      "gold": "definition",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.008385905995965004,
+        "comparison": 0.003064681077376008,
+        "debug": 0.003428452415391803,
+        "definition": 0.9540497064590454,
+        "howto": 0.007777753286063671,
+        "next_skill": 0.004724872764199972,
+        "other": 0.004954897332936525,
+        "skill_gap": 0.0007765475893393159,
+        "time_estimate": 0.012837272137403488
+      }
+    },
+    {
+      "id": "cmp-react-vue",
+      "gold": "comparison",
+      "pred": "comparison",
+      "probabilities": {
+        "career_path": 0.04404852166771889,
+        "comparison": 0.4585283398628235,
+        "debug": 0.023131292313337326,
+        "definition": 0.022892311215400696,
+        "howto": 0.17536863684654236,
+        "next_skill": 0.005564338527619839,
+        "other": 0.07502909749746323,
+        "skill_gap": 0.005284515209496021,
+        "time_estimate": 0.19015292823314667
+      }
+    },
+    {
+      "id": "cmp-docker-vm",
+      "gold": "comparison",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.0038075060583651066,
+        "comparison": 0.024453559890389442,
+        "debug": 0.0029877652414143085,
+        "definition": 0.8648956418037415,
+        "howto": 0.047312166541814804,
+        "next_skill": 0.051040008664131165,
+        "other": 0.0017888505244627595,
+        "skill_gap": 0.0016888320678845048,
+        "time_estimate": 0.00202569249086082
+      }
+    },
+    {
+      "id": "cmp-tcp-udp",
+      "gold": "comparison",
+      "pred": "comparison",
+      "probabilities": {
+        "career_path": 0.01613255962729454,
+        "comparison": 0.568668007850647,
+        "debug": 0.006508693099021912,
+        "definition": 0.0377412773668766,
+        "howto": 0.33119529485702515,
+        "next_skill": 0.00668027950450778,
+        "other": 0.022401779890060425,
+        "skill_gap": 0.0044451323337852955,
+        "time_estimate": 0.006226927507668734
+      }
+    },
+    {
+      "id": "cmp-graphql-rest",
+      "gold": "comparison",
+      "pred": "comparison",
+      "probabilities": {
+        "career_path": 0.014512104913592339,
+        "comparison": 0.5471940040588379,
+        "debug": 0.013328376226127148,
+        "definition": 0.33694568276405334,
+        "howto": 0.0064870924688875675,
+        "next_skill": 0.034142784774303436,
+        "other": 0.009645674377679825,
+        "skill_gap": 0.007110372185707092,
+        "time_estimate": 0.030633943155407906
+      }
+    },
+    {
+      "id": "dbg-cors",
+      "gold": "debug",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.031099895015358925,
+        "comparison": 0.003419045824557543,
+        "debug": 0.2754761278629303,
+        "definition": 0.5629632472991943,
+        "howto": 0.09156285971403122,
+        "next_skill": 0.007442499976605177,
+        "other": 0.018428828567266464,
+        "skill_gap": 0.0037948142271488905,
+        "time_estimate": 0.0058127050288021564
+      }
+    },
+    {
+      "id": "dbg-django",
+      "gold": "debug",
+      "pred": "debug",
+      "probabilities": {
+        "career_path": 0.0011233169352635741,
+        "comparison": 0.03185107186436653,
+        "debug": 0.8705589771270752,
+        "definition": 0.027714738622307777,
+        "howto": 0.03715957701206207,
+        "next_skill": 0.0015068500069901347,
+        "other": 0.009817530401051044,
+        "skill_gap": 0.018466107547283173,
+        "time_estimate": 0.0018017991678789258
+      }
+    },
+    {
+      "id": "dbg-useeffect",
+      "gold": "debug",
+      "pred": "debug",
+      "probabilities": {
+        "career_path": 0.05098022148013115,
+        "comparison": 0.013652971014380455,
+        "debug": 0.63408362865448,
+        "definition": 0.20674118399620056,
+        "howto": 0.025549476966261864,
+        "next_skill": 0.0023921995889395475,
+        "other": 0.0056775715202093124,
+        "skill_gap": 0.0038126336876302958,
+        "time_estimate": 0.057110123336315155
+      }
+    },
+    {
+      "id": "dbg-docker",
+      "gold": "debug",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.02227894589304924,
+        "comparison": 0.012126067653298378,
+        "debug": 0.1757320910692215,
+        "definition": 0.36442530155181885,
+        "howto": 0.36908355355262756,
+        "next_skill": 0.03235809877514839,
+        "other": 0.00401280727237463,
+        "skill_gap": 0.009280134923756123,
+        "time_estimate": 0.010703020729124546
+      }
+    },
+    {
+      "id": "how-venv",
+      "gold": "howto",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.007848662324249744,
+        "comparison": 0.024096757173538208,
+        "debug": 0.0127419950440526,
+        "definition": 0.003340526483952999,
+        "howto": 0.9134304523468018,
+        "next_skill": 0.0011489047901704907,
+        "other": 0.028535235673189163,
+        "skill_gap": 0.006195115856826305,
+        "time_estimate": 0.0026623690500855446
+      }
+    },
+    {
+      "id": "how-nginx",
+      "gold": "howto",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.07870226353406906,
+        "comparison": 0.02496526762843132,
+        "debug": 0.02537059225142002,
+        "definition": 0.02327200584113598,
+        "howto": 0.8152525424957275,
+        "next_skill": 0.004148009233176708,
+        "other": 0.026077549904584885,
+        "skill_gap": 0.0007714221137575805,
+        "time_estimate": 0.001440271851606667
+      }
+    },
+    {
+      "id": "how-pytest",
+      "gold": "howto",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.009543541818857193,
+        "comparison": 0.04091015085577965,
+        "debug": 0.04605868458747864,
+        "definition": 0.00813175830990076,
+        "howto": 0.7651307582855225,
+        "next_skill": 0.0028516112361103296,
+        "other": 0.020824655890464783,
+        "skill_gap": 0.09810979664325714,
+        "time_estimate": 0.008439074270427227
+      }
+    },
+    {
+      "id": "how-spring",
+      "gold": "howto",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.0554225780069828,
+        "comparison": 0.30592137575149536,
+        "debug": 0.01756960339844227,
+        "definition": 0.00946986023336649,
+        "howto": 0.5324622988700867,
+        "next_skill": 0.05036185309290886,
+        "other": 0.01309951487928629,
+        "skill_gap": 0.007716598454862833,
+        "time_estimate": 0.007976322434842587
+      }
+    },
+    {
+      "id": "car-data",
+      "gold": "career_path",
+      "pred": "skill_gap",
+      "probabilities": {
+        "career_path": 0.08534860610961914,
+        "comparison": 0.022396452724933624,
+        "debug": 0.004063371568918228,
+        "definition": 0.005028420127928257,
+        "howto": 0.11634931713342667,
+        "next_skill": 0.01924995705485344,
+        "other": 0.1731986403465271,
+        "skill_gap": 0.5545687675476074,
+        "time_estimate": 0.01979644224047661
+      }
+    },
+    {
+      "id": "car-devops",
+      "gold": "career_path",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.09900041669607162,
+        "comparison": 0.16155093908309937,
+        "debug": 0.02350950427353382,
+        "definition": 0.012125528417527676,
+        "howto": 0.5189562439918518,
+        "next_skill": 0.010891100391745567,
+        "other": 0.020507389679551125,
+        "skill_gap": 0.10502000153064728,
+        "time_estimate": 0.04843883588910103
+      }
+    },
+    {
+      "id": "gap-frontend",
+      "gold": "skill_gap",
+      "pred": "career_path",
+      "probabilities": {
+        "career_path": 0.6898284554481506,
+        "comparison": 0.009929324500262737,
+        "debug": 0.06934364140033722,
+        "definition": 0.05282232537865639,
+        "howto": 0.01844738982617855,
+        "next_skill": 0.019287265837192535,
+        "other": 0.07287032157182693,
+        "skill_gap": 0.05779311805963516,
+        "time_estimate": 0.00967814214527607
+      }
+    },
+    {
+      "id": "gap-java",
+      "gold": "skill_gap",
+      "pred": "career_path",
+      "probabilities": {
+        "career_path": 0.9192787408828735,
+        "comparison": 0.006420397199690342,
+        "debug": 0.01828671619296074,
+        "definition": 0.011291544884443283,
+        "howto": 0.0020322599448263645,
+        "next_skill": 0.010784084908664227,
+        "other": 0.008948192931711674,
+        "skill_gap": 0.01792091131210327,
+        "time_estimate": 0.0050371428951621056
+      }
+    },
+    {
+      "id": "next-python",
+      "gold": "next_skill",
+      "pred": "skill_gap",
+      "probabilities": {
+        "career_path": 0.14523765444755554,
+        "comparison": 0.014057345688343048,
+        "debug": 0.024914320558309555,
+        "definition": 0.02875414863228798,
+        "howto": 0.009317914955317974,
+        "next_skill": 0.23060265183448792,
+        "other": 0.08578605204820633,
+        "skill_gap": 0.43286484479904175,
+        "time_estimate": 0.028464999049901962
+      }
+    },
+    {
+      "id": "next-react",
+      "gold": "next_skill",
+      "pred": "time_estimate",
+      "probabilities": {
+        "career_path": 0.05664972588419914,
+        "comparison": 0.003455686615779996,
+        "debug": 0.004250753670930862,
+        "definition": 0.002496770117431879,
+        "howto": 0.0015196178574115038,
+        "next_skill": 0.2831515669822693,
+        "other": 0.012981866486370564,
+        "skill_gap": 0.003261447884142399,
+        "time_estimate": 0.6322326064109802
+      }
+    },
+    {
+      "id": "time-ml",
+      "gold": "time_estimate",
+      "pred": "time_estimate",
+      "probabilities": {
+        "career_path": 0.005544201470911503,
+        "comparison": 0.010672606527805328,
+        "debug": 0.007306023966521025,
+        "definition": 0.06472871452569962,
+        "howto": 0.0013652704656124115,
+        "next_skill": 0.001576256356202066,
+        "other": 0.07945539057254791,
+        "skill_gap": 0.02833135612308979,
+        "time_estimate": 0.8010202050209045
+      }
+    },
+    {
+      "id": "time-backend",
+      "gold": "time_estimate",
+      "pred": "career_path",
+      "probabilities": {
+        "career_path": 0.6433488726615906,
+        "comparison": 0.003339727409183979,
+        "debug": 0.0027471466455608606,
+        "definition": 0.014673614874482155,
+        "howto": 0.0015316260978579521,
+        "next_skill": 0.005208189599215984,
+        "other": 0.012342235073447227,
+        "skill_gap": 0.0023935779463499784,
+        "time_estimate": 0.31441497802734375
+      }
+    },
+    {
+      "id": "oth-docker-docs",
+      "gold": "other",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.012387417256832123,
+        "comparison": 0.07523024827241898,
+        "debug": 0.006360356695950031,
+        "definition": 0.02092067152261734,
+        "howto": 0.6665247082710266,
+        "next_skill": 0.06860294938087463,
+        "other": 0.13145725429058075,
+        "skill_gap": 0.010293037630617619,
+        "time_estimate": 0.00822339579463005
+      }
+    },
+    {
+      "id": "oth-sec-free",
+      "gold": "other",
+      "pred": "career_path",
+      "probabilities": {
+        "career_path": 0.6823083758354187,
+        "comparison": 0.011715482920408249,
+        "debug": 0.0231305044144392,
+        "definition": 0.10542487353086472,
+        "howto": 0.009198792278766632,
+        "next_skill": 0.058697476983070374,
+        "other": 0.06696119159460068,
+        "skill_gap": 0.013345266692340374,
+        "time_estimate": 0.029218167066574097
+      }
+    },
+    {
+      "id": "oth-unknown",
+      "gold": "other",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.006591804791241884,
+        "comparison": 0.1287197470664978,
+        "debug": 0.09144812077283859,
+        "definition": 0.3419511914253235,
+        "howto": 0.2524157464504242,
+        "next_skill": 0.09321413934230804,
+        "other": 0.030365321785211563,
+        "skill_gap": 0.024820363149046898,
+        "time_estimate": 0.03047359548509121
+      }
+    },
+    {
+      "id": "oth-multi",
+      "gold": "other",
+      "pred": "other",
+      "probabilities": {
+        "career_path": 0.04079219698905945,
+        "comparison": 0.04416641220450401,
+        "debug": 0.01700969785451889,
+        "definition": 0.002190993633121252,
+        "howto": 0.11344309151172638,
+        "next_skill": 0.012867647223174572,
+        "other": 0.3981481194496155,
+        "skill_gap": 0.02079981006681919,
+        "time_estimate": 0.3505820035934448
+      }
+    },
+    {
+      "id": "oth-salary",
+      "gold": "other",
+      "pred": "career_path",
+      "probabilities": {
+        "career_path": 0.9259488582611084,
+        "comparison": 0.00333085423335433,
+        "debug": 0.003471235278993845,
+        "definition": 0.021112794056534767,
+        "howto": 0.004029108211398125,
+        "next_skill": 0.0008896494982764125,
+        "other": 0.0009288922883570194,
+        "skill_gap": 0.00995989702641964,
+        "time_estimate": 0.030328743159770966
+      }
+    },
+    {
+      "id": "def-eventloop-noaccent",
+      "gold": "definition",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.015260337851941586,
+        "comparison": 0.15201491117477417,
+        "debug": 0.07378694415092468,
+        "definition": 0.036554764956235886,
+        "howto": 0.35770663619041443,
+        "next_skill": 0.01062455028295517,
+        "other": 0.13312584161758423,
+        "skill_gap": 0.006788220722228289,
+        "time_estimate": 0.2141377329826355
+      }
+    },
+    {
+      "id": "def-eventloop-typo",
+      "gold": "definition",
+      "pred": "comparison",
+      "probabilities": {
+        "career_path": 0.009978359565138817,
+        "comparison": 0.3328579068183899,
+        "debug": 0.19702506065368652,
+        "definition": 0.029100852087140083,
+        "howto": 0.2257513701915741,
+        "next_skill": 0.014058355242013931,
+        "other": 0.09573689103126526,
+        "skill_gap": 0.006609806790947914,
+        "time_estimate": 0.08888134360313416
+      }
+    },
+    {
+      "id": "def-eventloop-enmix",
+      "gold": "definition",
+      "pred": "debug",
+      "probabilities": {
+        "career_path": 0.02545345388352871,
+        "comparison": 0.22835464775562286,
+        "debug": 0.39230579137802124,
+        "definition": 0.10179551690816879,
+        "howto": 0.09056536108255386,
+        "next_skill": 0.0075908200815320015,
+        "other": 0.07938715070486069,
+        "skill_gap": 0.01084570400416851,
+        "time_estimate": 0.06370151042938232
+      }
+    },
+    {
+      "id": "def-rest-noaccent",
+      "gold": "definition",
+      "pred": "other",
+      "probabilities": {
+        "career_path": 0.010190809145569801,
+        "comparison": 0.013639801181852818,
+        "debug": 0.06374793499708176,
+        "definition": 0.15647053718566895,
+        "howto": 0.2740490734577179,
+        "next_skill": 0.026231685653328896,
+        "other": 0.31949132680892944,
+        "skill_gap": 0.004561214242130518,
+        "time_estimate": 0.13161759078502655
+      }
+    },
+    {
+      "id": "def-rest-enmix",
+      "gold": "definition",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.015784790739417076,
+        "comparison": 0.04108007624745369,
+        "debug": 0.05100901424884796,
+        "definition": 0.7666303515434265,
+        "howto": 0.07197917997837067,
+        "next_skill": 0.0009979215683415532,
+        "other": 0.02043626271188259,
+        "skill_gap": 0.002537174616008997,
+        "time_estimate": 0.029545163735747337
+      }
+    },
+    {
+      "id": "def-di-noaccent",
+      "gold": "definition",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.011408910155296326,
+        "comparison": 0.07773416489362717,
+        "debug": 0.12260317802429199,
+        "definition": 0.5431247353553772,
+        "howto": 0.04002049192786217,
+        "next_skill": 0.021532079204916954,
+        "other": 0.037783220410346985,
+        "skill_gap": 0.018785852938890457,
+        "time_estimate": 0.12700729072093964
+      }
+    },
+    {
+      "id": "def-di-enmix",
+      "gold": "definition",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.007972221821546555,
+        "comparison": 0.05962776020169258,
+        "debug": 0.3343166410923004,
+        "definition": 0.5054875016212463,
+        "howto": 0.025249149650335312,
+        "next_skill": 0.002577322069555521,
+        "other": 0.02534417249262333,
+        "skill_gap": 0.017546361312270164,
+        "time_estimate": 0.021878859028220177
+      }
+    },
+    {
+      "id": "def-attention-noaccent",
+      "gold": "definition",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.01042596623301506,
+        "comparison": 0.007935834117233753,
+        "debug": 0.0113738514482975,
+        "definition": 0.5994802713394165,
+        "howto": 0.06776843965053558,
+        "next_skill": 0.029846852645277977,
+        "other": 0.06299085170030594,
+        "skill_gap": 0.012143903411924839,
+        "time_estimate": 0.19803404808044434
+      }
+    },
+    {
+      "id": "def-attention-enmix",
+      "gold": "definition",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.004406741354614496,
+        "comparison": 0.01842391863465309,
+        "debug": 0.04119857773184776,
+        "definition": 0.7670111060142517,
+        "howto": 0.046188052743673325,
+        "next_skill": 0.0021294201724231243,
+        "other": 0.06564085930585861,
+        "skill_gap": 0.008292477577924728,
+        "time_estimate": 0.046708934009075165
+      }
+    },
+    {
+      "id": "def-vdom-noaccent",
+      "gold": "definition",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.00453514140099287,
+        "comparison": 0.007481517735868692,
+        "debug": 0.00170585245359689,
+        "definition": 0.9486512541770935,
+        "howto": 0.006292164325714111,
+        "next_skill": 0.00889740139245987,
+        "other": 0.00660657649859786,
+        "skill_gap": 0.0016551177250221372,
+        "time_estimate": 0.014174966141581535
+      }
+    },
+    {
+      "id": "def-vdom-enmix",
+      "gold": "definition",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.0081106498837471,
+        "comparison": 0.008356975391507149,
+        "debug": 0.008181643672287464,
+        "definition": 0.9548600912094116,
+        "howto": 0.008772396482527256,
+        "next_skill": 0.0017626147018745542,
+        "other": 0.004669936839491129,
+        "skill_gap": 0.0009784747380763292,
+        "time_estimate": 0.004307258408516645
+      }
+    },
+    {
+      "id": "cmp-react-vue-noaccent",
+      "gold": "comparison",
+      "pred": "other",
+      "probabilities": {
+        "career_path": 0.22680294513702393,
+        "comparison": 0.18663571774959564,
+        "debug": 0.017652150243520737,
+        "definition": 0.06421598792076111,
+        "howto": 0.0614069439470768,
+        "next_skill": 0.0192075427621603,
+        "other": 0.2958489954471588,
+        "skill_gap": 0.008914017118513584,
+        "time_estimate": 0.11931570619344711
+      }
+    },
+    {
+      "id": "cmp-react-vue-typo",
+      "gold": "comparison",
+      "pred": "comparison",
+      "probabilities": {
+        "career_path": 0.010505192913115025,
+        "comparison": 0.46033796668052673,
+        "debug": 0.01765185035765171,
+        "definition": 0.022688915953040123,
+        "howto": 0.08288337290287018,
+        "next_skill": 0.008284301497042179,
+        "other": 0.23220139741897583,
+        "skill_gap": 0.008950317278504372,
+        "time_estimate": 0.15649674832820892
+      }
+    },
+    {
+      "id": "cmp-react-vue-enmix",
+      "gold": "comparison",
+      "pred": "comparison",
+      "probabilities": {
+        "career_path": 0.03957201912999153,
+        "comparison": 0.5612749457359314,
+        "debug": 0.0330667719244957,
+        "definition": 0.06984526664018631,
+        "howto": 0.18790413439273834,
+        "next_skill": 0.0024938664864748716,
+        "other": 0.029688555747270584,
+        "skill_gap": 0.007009258959442377,
+        "time_estimate": 0.06914513558149338
+      }
+    },
+    {
+      "id": "cmp-docker-vm-noaccent",
+      "gold": "comparison",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.007082404103130102,
+        "comparison": 0.03430425748229027,
+        "debug": 0.014148026704788208,
+        "definition": 0.5280879139900208,
+        "howto": 0.18419180810451508,
+        "next_skill": 0.16342753171920776,
+        "other": 0.0387563556432724,
+        "skill_gap": 0.014522762969136238,
+        "time_estimate": 0.01547895185649395
+      }
+    },
+    {
+      "id": "cmp-docker-vm-typo",
+      "gold": "comparison",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.0036903591826558113,
+        "comparison": 0.019203757867217064,
+        "debug": 0.004246690776199102,
+        "definition": 0.8790255784988403,
+        "howto": 0.04057847335934639,
+        "next_skill": 0.040308889001607895,
+        "other": 0.007233519107103348,
+        "skill_gap": 0.002555243903771043,
+        "time_estimate": 0.0031575914472341537
+      }
+    },
+    {
+      "id": "cmp-docker-vm-enmix",
+      "gold": "comparison",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.003859766060486436,
+        "comparison": 0.04638803377747536,
+        "debug": 0.006957083009183407,
+        "definition": 0.8565813899040222,
+        "howto": 0.05418886989355087,
+        "next_skill": 0.02400432527065277,
+        "other": 0.0035012902226299047,
+        "skill_gap": 0.0024250205606222153,
+        "time_estimate": 0.0020940941758453846
+      }
+    },
+    {
+      "id": "cmp-tcp-udp-noaccent",
+      "gold": "comparison",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.04157651588320732,
+        "comparison": 0.10482169687747955,
+        "debug": 0.007872815243899822,
+        "definition": 0.135829895734787,
+        "howto": 0.6508212089538574,
+        "next_skill": 0.03997279331088066,
+        "other": 0.008480238728225231,
+        "skill_gap": 0.006554247811436653,
+        "time_estimate": 0.004070548340678215
+      }
+    },
+    {
+      "id": "cmp-tcp-udp-enmix",
+      "gold": "comparison",
+      "pred": "comparison",
+      "probabilities": {
+        "career_path": 0.014740345999598503,
+        "comparison": 0.5997623205184937,
+        "debug": 0.007864629849791527,
+        "definition": 0.056270498782396317,
+        "howto": 0.2987096607685089,
+        "next_skill": 0.0035777015145868063,
+        "other": 0.009776728227734566,
+        "skill_gap": 0.006531071849167347,
+        "time_estimate": 0.0027670711278915405
+      }
+    },
+    {
+      "id": "cmp-graphql-rest-noaccent",
+      "gold": "comparison",
+      "pred": "comparison",
+      "probabilities": {
+        "career_path": 0.02953110635280609,
+        "comparison": 0.34776875376701355,
+        "debug": 0.050071462988853455,
+        "definition": 0.09331025183200836,
+        "howto": 0.06583810597658157,
+        "next_skill": 0.07203134149312973,
+        "other": 0.21478429436683655,
+        "skill_gap": 0.03725280612707138,
+        "time_estimate": 0.0894118994474411
+      }
+    },
+    {
+      "id": "cmp-graphql-rest-enmix",
+      "gold": "comparison",
+      "pred": "comparison",
+      "probabilities": {
+        "career_path": 0.011111307889223099,
+        "comparison": 0.49329519271850586,
+        "debug": 0.03501615300774574,
+        "definition": 0.4039427638053894,
+        "howto": 0.006640756502747536,
+        "next_skill": 0.011284182779490948,
+        "other": 0.010835306718945503,
+        "skill_gap": 0.01126099657267332,
+        "time_estimate": 0.016613319516181946
+      }
+    },
+    {
+      "id": "dbg-cors-noaccent",
+      "gold": "debug",
+      "pred": "next_skill",
+      "probabilities": {
+        "career_path": 0.09720966219902039,
+        "comparison": 0.01236890908330679,
+        "debug": 0.019248077645897865,
+        "definition": 0.29803311824798584,
+        "howto": 0.050858087837696075,
+        "next_skill": 0.3442167341709137,
+        "other": 0.0670371800661087,
+        "skill_gap": 0.03306850418448448,
+        "time_estimate": 0.07795976847410202
+      }
+    },
+    {
+      "id": "dbg-cors-enmix",
+      "gold": "debug",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.016033530235290527,
+        "comparison": 0.006016655825078487,
+        "debug": 0.26934581995010376,
+        "definition": 0.5450810194015503,
+        "howto": 0.1190716028213501,
+        "next_skill": 0.0029577433597296476,
+        "other": 0.031648844480514526,
+        "skill_gap": 0.004924265202134848,
+        "time_estimate": 0.004920448642224073
+      }
+    },
+    {
+      "id": "dbg-django-noaccent",
+      "gold": "debug",
+      "pred": "debug",
+      "probabilities": {
+        "career_path": 0.011544244363904,
+        "comparison": 0.06410181522369385,
+        "debug": 0.7753655910491943,
+        "definition": 0.029724372550845146,
+        "howto": 0.04937189072370529,
+        "next_skill": 0.0045813280157744884,
+        "other": 0.00884582381695509,
+        "skill_gap": 0.050708889961242676,
+        "time_estimate": 0.0057560354471206665
+      }
+    },
+    {
+      "id": "dbg-django-typo",
+      "gold": "debug",
+      "pred": "debug",
+      "probabilities": {
+        "career_path": 0.003523477353155613,
+        "comparison": 0.07461892068386078,
+        "debug": 0.6291574835777283,
+        "definition": 0.07890696078538895,
+        "howto": 0.10296083986759186,
+        "next_skill": 0.0057212719693779945,
+        "other": 0.07172471284866333,
+        "skill_gap": 0.026104310527443886,
+        "time_estimate": 0.0072819944471120834
+      }
+    },
+    {
+      "id": "dbg-django-enmix",
+      "gold": "debug",
+      "pred": "debug",
+      "probabilities": {
+        "career_path": 0.0006683574756607413,
+        "comparison": 0.01770828291773796,
+        "debug": 0.9035226702690125,
+        "definition": 0.029484156519174576,
+        "howto": 0.022944152355194092,
+        "next_skill": 0.0005980550777167082,
+        "other": 0.010288458317518234,
+        "skill_gap": 0.013789298012852669,
+        "time_estimate": 0.0009965156204998493
+      }
+    },
+    {
+      "id": "dbg-useeffect-noaccent",
+      "gold": "debug",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.1180369034409523,
+        "comparison": 0.020949261263012886,
+        "debug": 0.05572819337248802,
+        "definition": 0.4512551724910736,
+        "howto": 0.0645504742860794,
+        "next_skill": 0.0150255486369133,
+        "other": 0.10395964980125427,
+        "skill_gap": 0.09363909065723419,
+        "time_estimate": 0.07685572654008865
+      }
+    },
+    {
+      "id": "dbg-useeffect-typo",
+      "gold": "debug",
+      "pred": "debug",
+      "probabilities": {
+        "career_path": 0.03366759791970253,
+        "comparison": 0.01574154570698738,
+        "debug": 0.650941014289856,
+        "definition": 0.1768040657043457,
+        "howto": 0.033399466425180435,
+        "next_skill": 0.0034982634242624044,
+        "other": 0.013426894322037697,
+        "skill_gap": 0.004361469764262438,
+        "time_estimate": 0.06815969944000244
+      }
+    },
+    {
+      "id": "dbg-useeffect-enmix",
+      "gold": "debug",
+      "pred": "debug",
+      "probabilities": {
+        "career_path": 0.019219957292079926,
+        "comparison": 0.01429583691060543,
+        "debug": 0.7619070410728455,
+        "definition": 0.14709874987602234,
+        "howto": 0.022593321278691292,
+        "next_skill": 0.0005319789634086192,
+        "other": 0.005601007957011461,
+        "skill_gap": 0.0034993314184248447,
+        "time_estimate": 0.02525278367102146
+      }
+    },
+    {
+      "id": "dbg-docker-noaccent",
+      "gold": "debug",
+      "pred": "next_skill",
+      "probabilities": {
+        "career_path": 0.08384229987859726,
+        "comparison": 0.011682607233524323,
+        "debug": 0.02088993228971958,
+        "definition": 0.3070548176765442,
+        "howto": 0.16794361174106598,
+        "next_skill": 0.3475753664970398,
+        "other": 0.00431887898594141,
+        "skill_gap": 0.03344940021634102,
+        "time_estimate": 0.02324313297867775
+      }
+    },
+    {
+      "id": "dbg-docker-typo",
+      "gold": "debug",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.015535775572061539,
+        "comparison": 0.008839980699121952,
+        "debug": 0.10455802828073502,
+        "definition": 0.35936370491981506,
+        "howto": 0.4425797164440155,
+        "next_skill": 0.031669799238443375,
+        "other": 0.018282894045114517,
+        "skill_gap": 0.007926715537905693,
+        "time_estimate": 0.011243412271142006
+      }
+    },
+    {
+      "id": "dbg-docker-enmix",
+      "gold": "debug",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.00956506934016943,
+        "comparison": 0.015589454211294651,
+        "debug": 0.18594415485858917,
+        "definition": 0.4243756830692291,
+        "howto": 0.3327305018901825,
+        "next_skill": 0.010771048255264759,
+        "other": 0.005399871151894331,
+        "skill_gap": 0.009125185199081898,
+        "time_estimate": 0.0064990525133907795
+      }
+    },
+    {
+      "id": "how-venv-noaccent",
+      "gold": "howto",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.005026802886277437,
+        "comparison": 0.011787611991167068,
+        "debug": 0.0073239547200500965,
+        "definition": 0.00244866288267076,
+        "howto": 0.9469757080078125,
+        "next_skill": 0.0006319757667370141,
+        "other": 0.020210525020956993,
+        "skill_gap": 0.0015683956444263458,
+        "time_estimate": 0.004026398994028568
+      }
+    },
+    {
+      "id": "how-venv-typo",
+      "gold": "howto",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.0072764926590025425,
+        "comparison": 0.03666461259126663,
+        "debug": 0.01239706389605999,
+        "definition": 0.0034241010434925556,
+        "howto": 0.8986772894859314,
+        "next_skill": 0.0011285372311249375,
+        "other": 0.029193732887506485,
+        "skill_gap": 0.008067880757153034,
+        "time_estimate": 0.0031702611595392227
+      }
+    },
+    {
+      "id": "how-venv-enmix",
+      "gold": "howto",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.007055454887449741,
+        "comparison": 0.04173913225531578,
+        "debug": 0.04726555943489075,
+        "definition": 0.0176822692155838,
+        "howto": 0.8492813110351562,
+        "next_skill": 0.0006925964844413102,
+        "other": 0.01943770982325077,
+        "skill_gap": 0.014253615401685238,
+        "time_estimate": 0.0025923633947968483
+      }
+    },
+    {
+      "id": "how-nginx-noaccent",
+      "gold": "howto",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.2947452962398529,
+        "comparison": 0.05037174001336098,
+        "debug": 0.02556220069527626,
+        "definition": 0.02096950076520443,
+        "howto": 0.5192734003067017,
+        "next_skill": 0.006386693101376295,
+        "other": 0.07998278737068176,
+        "skill_gap": 0.001164715038612485,
+        "time_estimate": 0.0015436331741511822
+      }
+    },
+    {
+      "id": "how-nginx-typo",
+      "gold": "howto",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.08745674788951874,
+        "comparison": 0.028435923159122467,
+        "debug": 0.03240738809108734,
+        "definition": 0.018862493336200714,
+        "howto": 0.790751576423645,
+        "next_skill": 0.007096451707184315,
+        "other": 0.03252701833844185,
+        "skill_gap": 0.0008162020822055638,
+        "time_estimate": 0.001646230579353869
+      }
+    },
+    {
+      "id": "how-nginx-enmix",
+      "gold": "howto",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.03994229435920715,
+        "comparison": 0.04235324263572693,
+        "debug": 0.06646783649921417,
+        "definition": 0.052709177136421204,
+        "howto": 0.77452152967453,
+        "next_skill": 0.00124235765542835,
+        "other": 0.019776999950408936,
+        "skill_gap": 0.001682559261098504,
+        "time_estimate": 0.0013040193589404225
+      }
+    },
+    {
+      "id": "how-pytest-noaccent",
+      "gold": "howto",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.02345922216773033,
+        "comparison": 0.10134545713663101,
+        "debug": 0.024532290175557137,
+        "definition": 0.021936342120170593,
+        "howto": 0.6572282314300537,
+        "next_skill": 0.007262458559125662,
+        "other": 0.07408761978149414,
+        "skill_gap": 0.05288350582122803,
+        "time_estimate": 0.03726493567228317
+      }
+    },
+    {
+      "id": "how-pytest-typo",
+      "gold": "howto",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.008638623170554638,
+        "comparison": 0.05727993696928024,
+        "debug": 0.05173515900969505,
+        "definition": 0.0075937435030937195,
+        "howto": 0.7274603843688965,
+        "next_skill": 0.0039007277227938175,
+        "other": 0.02106192149221897,
+        "skill_gap": 0.11245757341384888,
+        "time_estimate": 0.0098719522356987
+      }
+    },
+    {
+      "id": "how-pytest-enmix",
+      "gold": "howto",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.005880453623831272,
+        "comparison": 0.0666697546839714,
+        "debug": 0.06739524751901627,
+        "definition": 0.019424190744757652,
+        "howto": 0.6986045837402344,
+        "next_skill": 0.0013844413915649056,
+        "other": 0.013944949023425579,
+        "skill_gap": 0.11775486916303635,
+        "time_estimate": 0.008941490203142166
+      }
+    },
+    {
+      "id": "how-spring-noaccent",
+      "gold": "howto",
+      "pred": "comparison",
+      "probabilities": {
+        "career_path": 0.08418980240821838,
+        "comparison": 0.6052578091621399,
+        "debug": 0.012252077460289001,
+        "definition": 0.0021714940667152405,
+        "howto": 0.16555079817771912,
+        "next_skill": 0.07306338101625443,
+        "other": 0.027111195027828217,
+        "skill_gap": 0.004585305694490671,
+        "time_estimate": 0.02581816166639328
+      }
+    },
+    {
+      "id": "how-spring-typo",
+      "gold": "howto",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.0627063438296318,
+        "comparison": 0.3425053060054779,
+        "debug": 0.018849743530154228,
+        "definition": 0.009176966734230518,
+        "howto": 0.5000444650650024,
+        "next_skill": 0.03162828087806702,
+        "other": 0.015087786130607128,
+        "skill_gap": 0.007153896614909172,
+        "time_estimate": 0.01284724473953247
+      }
+    },
+    {
+      "id": "how-spring-enmix",
+      "gold": "howto",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.030197208747267723,
+        "comparison": 0.39513424038887024,
+        "debug": 0.04809054359793663,
+        "definition": 0.031048914417624474,
+        "howto": 0.4536147713661194,
+        "next_skill": 0.011078492738306522,
+        "other": 0.013709350489079952,
+        "skill_gap": 0.0114408228546381,
+        "time_estimate": 0.005685681477189064
+      }
+    },
+    {
+      "id": "car-data-noaccent",
+      "gold": "career_path",
+      "pred": "skill_gap",
+      "probabilities": {
+        "career_path": 0.1419926881790161,
+        "comparison": 0.018156206235289574,
+        "debug": 0.005091533530503511,
+        "definition": 0.003180356230586767,
+        "howto": 0.12181581556797028,
+        "next_skill": 0.01321466639637947,
+        "other": 0.16848132014274597,
+        "skill_gap": 0.5177329778671265,
+        "time_estimate": 0.010334409773349762
+      }
+    },
+    {
+      "id": "car-devops-noaccent",
+      "gold": "career_path",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.03644813597202301,
+        "comparison": 0.0667676329612732,
+        "debug": 0.030735647305846214,
+        "definition": 0.0037917469162493944,
+        "howto": 0.7371307611465454,
+        "next_skill": 0.0014115908415988088,
+        "other": 0.03719314932823181,
+        "skill_gap": 0.03684544935822487,
+        "time_estimate": 0.04967593774199486
+      }
+    },
+    {
+      "id": "gap-frontend-noaccent",
+      "gold": "skill_gap",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.29720720648765564,
+        "comparison": 0.012183994054794312,
+        "debug": 0.032544445246458054,
+        "definition": 0.40361008048057556,
+        "howto": 0.13096924126148224,
+        "next_skill": 0.02260434813797474,
+        "other": 0.048384640365839005,
+        "skill_gap": 0.04060007259249687,
+        "time_estimate": 0.011895956471562386
+      }
+    },
+    {
+      "id": "gap-java-noaccent",
+      "gold": "skill_gap",
+      "pred": "career_path",
+      "probabilities": {
+        "career_path": 0.4594370424747467,
+        "comparison": 0.01390846911817789,
+        "debug": 0.1975986510515213,
+        "definition": 0.23741629719734192,
+        "howto": 0.008713345974683762,
+        "next_skill": 0.0035275372210890055,
+        "other": 0.009814695455133915,
+        "skill_gap": 0.06104223057627678,
+        "time_estimate": 0.008541647344827652
+      }
+    },
+    {
+      "id": "next-python-noaccent",
+      "gold": "next_skill",
+      "pred": "skill_gap",
+      "probabilities": {
+        "career_path": 0.12716327607631683,
+        "comparison": 0.07032635807991028,
+        "debug": 0.14850807189941406,
+        "definition": 0.11357652395963669,
+        "howto": 0.027510618790984154,
+        "next_skill": 0.0768602043390274,
+        "other": 0.04305364564061165,
+        "skill_gap": 0.34855037927627563,
+        "time_estimate": 0.04445093497633934
+      }
+    },
+    {
+      "id": "next-python-typo",
+      "gold": "next_skill",
+      "pred": "skill_gap",
+      "probabilities": {
+        "career_path": 0.08568524569272995,
+        "comparison": 0.017527403309941292,
+        "debug": 0.025125103071331978,
+        "definition": 0.03734389692544937,
+        "howto": 0.01477422658354044,
+        "next_skill": 0.1596864014863968,
+        "other": 0.21552050113677979,
+        "skill_gap": 0.3798905313014984,
+        "time_estimate": 0.06444662064313889
+      }
+    },
+    {
+      "id": "next-react-noaccent",
+      "gold": "next_skill",
+      "pred": "time_estimate",
+      "probabilities": {
+        "career_path": 0.023224903270602226,
+        "comparison": 0.012363146990537643,
+        "debug": 0.015428705140948296,
+        "definition": 0.026635412126779556,
+        "howto": 0.008223275654017925,
+        "next_skill": 0.3959285020828247,
+        "other": 0.01693636365234852,
+        "skill_gap": 0.009857439436018467,
+        "time_estimate": 0.491402268409729
+      }
+    },
+    {
+      "id": "next-react-typo",
+      "gold": "next_skill",
+      "pred": "next_skill",
+      "probabilities": {
+        "career_path": 0.014472019858658314,
+        "comparison": 0.004303503781557083,
+        "debug": 0.002586003392934799,
+        "definition": 0.0026770608965307474,
+        "howto": 0.000510829093400389,
+        "next_skill": 0.6522431969642639,
+        "other": 0.027787405997514725,
+        "skill_gap": 0.004964103456586599,
+        "time_estimate": 0.2904558479785919
+      }
+    },
+    {
+      "id": "time-ml-noaccent",
+      "gold": "time_estimate",
+      "pred": "time_estimate",
+      "probabilities": {
+        "career_path": 0.002415858441963792,
+        "comparison": 0.004835433792322874,
+        "debug": 0.001068282057531178,
+        "definition": 0.039764806628227234,
+        "howto": 0.006479266565293074,
+        "next_skill": 0.007840779609978199,
+        "other": 0.13178399205207825,
+        "skill_gap": 0.015319691970944405,
+        "time_estimate": 0.7904918789863586
+      }
+    },
+    {
+      "id": "time-backend-noaccent",
+      "gold": "time_estimate",
+      "pred": "career_path",
+      "probabilities": {
+        "career_path": 0.7053546905517578,
+        "comparison": 0.004448221530765295,
+        "debug": 0.003020260948687792,
+        "definition": 0.13875944912433624,
+        "howto": 0.0094111617654562,
+        "next_skill": 0.01448786724358797,
+        "other": 0.04598071426153183,
+        "skill_gap": 0.006971234455704689,
+        "time_estimate": 0.07156627625226974
+      }
+    },
+    {
+      "id": "oth-docker-docs-noaccent",
+      "gold": "other",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.02459322288632393,
+        "comparison": 0.13667753338813782,
+        "debug": 0.004195936024188995,
+        "definition": 0.06755174696445465,
+        "howto": 0.5365885496139526,
+        "next_skill": 0.12579934298992157,
+        "other": 0.05406402796506882,
+        "skill_gap": 0.016846725717186928,
+        "time_estimate": 0.033682968467473984
+      }
+    },
+    {
+      "id": "oth-docker-docs-typo",
+      "gold": "other",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.009118040092289448,
+        "comparison": 0.056994762271642685,
+        "debug": 0.008015771396458149,
+        "definition": 0.014116554521024227,
+        "howto": 0.6402245163917542,
+        "next_skill": 0.10101082175970078,
+        "other": 0.15186257660388947,
+        "skill_gap": 0.011758074164390564,
+        "time_estimate": 0.006898830179125071
+      }
+    },
+    {
+      "id": "oth-sec-free-noaccent",
+      "gold": "other",
+      "pred": "other",
+      "probabilities": {
+        "career_path": 0.035692475736141205,
+        "comparison": 0.03174948692321777,
+        "debug": 0.005658349022269249,
+        "definition": 0.15983450412750244,
+        "howto": 0.006369295530021191,
+        "next_skill": 0.10672987252473831,
+        "other": 0.6019232869148254,
+        "skill_gap": 0.01351544912904501,
+        "time_estimate": 0.03852734714746475
+      }
+    },
+    {
+      "id": "oth-unknown-noaccent",
+      "gold": "other",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.031145790591835976,
+        "comparison": 0.14488989114761353,
+        "debug": 0.155450239777565,
+        "definition": 0.061786483973264694,
+        "howto": 0.4676736891269684,
+        "next_skill": 0.056316908448934555,
+        "other": 0.029198303818702698,
+        "skill_gap": 0.018633779138326645,
+        "time_estimate": 0.034904975444078445
+      }
+    },
+    {
+      "id": "oth-multi-noaccent",
+      "gold": "other",
+      "pred": "career_path",
+      "probabilities": {
+        "career_path": 0.23619435727596283,
+        "comparison": 0.10089250653982162,
+        "debug": 0.018190179020166397,
+        "definition": 0.004452577326446772,
+        "howto": 0.21178032457828522,
+        "next_skill": 0.0033700568601489067,
+        "other": 0.10001564025878906,
+        "skill_gap": 0.10181742161512375,
+        "time_estimate": 0.22328691184520721
+      }
+    },
+    {
+      "id": "oth-multi-typo",
+      "gold": "other",
+      "pred": "other",
+      "probabilities": {
+        "career_path": 0.03795787692070007,
+        "comparison": 0.046258945018053055,
+        "debug": 0.017000464722514153,
+        "definition": 0.002222668146714568,
+        "howto": 0.09830757975578308,
+        "next_skill": 0.010290993377566338,
+        "other": 0.4231567680835724,
+        "skill_gap": 0.020610950887203217,
+        "time_estimate": 0.3441937565803528
+      }
+    },
+    {
+      "id": "oth-salary-noaccent",
+      "gold": "other",
+      "pred": "career_path",
+      "probabilities": {
+        "career_path": 0.6485221982002258,
+        "comparison": 0.017978249117732048,
+        "debug": 0.006613881792873144,
+        "definition": 0.03219566494226456,
+        "howto": 0.043202828615903854,
+        "next_skill": 0.006432669702917337,
+        "other": 0.013943257741630077,
+        "skill_gap": 0.022806189954280853,
+        "time_estimate": 0.20830504596233368
+      }
+    },
+    {
+      "id": "follow-react",
+      "gold": "comparison",
+      "pred": "definition",
+      "probabilities": {
+        "career_path": 0.004200942348688841,
+        "comparison": 0.038884732872247696,
+        "debug": 0.01005956158041954,
+        "definition": 0.8278519511222839,
+        "howto": 0.014522423036396503,
+        "next_skill": 0.0058253793977200985,
+        "other": 0.07280454784631729,
+        "skill_gap": 0.006403433158993721,
+        "time_estimate": 0.019447071477770805
+      }
+    },
+    {
+      "id": "follow-k8s",
+      "gold": "time_estimate",
+      "pred": "time_estimate",
+      "probabilities": {
+        "career_path": 0.0012445501051843166,
+        "comparison": 0.0010729602072387934,
+        "debug": 0.0008699038298800588,
+        "definition": 0.009446549229323864,
+        "howto": 0.0003981745394412428,
+        "next_skill": 0.0037914328277111053,
+        "other": 0.11812209337949753,
+        "skill_gap": 0.0005549837951548398,
+        "time_estimate": 0.8644993305206299
+      }
+    },
+    {
+      "id": "multi-python-react",
+      "gold": "other",
+      "pred": "career_path",
+      "probabilities": {
+        "career_path": 0.6662461757659912,
+        "comparison": 0.019226986914873123,
+        "debug": 0.05102044716477394,
+        "definition": 0.009912445209920406,
+        "howto": 0.008729967288672924,
+        "next_skill": 0.023050040006637573,
+        "other": 0.023762604221701622,
+        "skill_gap": 0.08078065514564514,
+        "time_estimate": 0.11727077513933182
+      }
+    },
+    {
+      "id": "multi-docker-k8s",
+      "gold": "other",
+      "pred": "howto",
+      "probabilities": {
+        "career_path": 0.038188595324754715,
+        "comparison": 0.0787511095404625,
+        "debug": 0.012751705944538116,
+        "definition": 0.05162268504500389,
+        "howto": 0.5463452339172363,
+        "next_skill": 0.04769739508628845,
+        "other": 0.1698548048734665,
+        "skill_gap": 0.031598497182130814,
+        "time_estimate": 0.02319001406431198
+      }
+    }
+  ]
+}

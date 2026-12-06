@@ -1,0 +1,28 @@
+{
+  "before": 118,
+  "after": 263,
+  "added": 145,
+  "old_rows_unchanged": true,
+  "by_source": {
+    "crawl:docker-official": 13,
+    "crawl:mdn-official": 36,
+    "crawl:python-official": 70,
+    "crawl:postgresql-official": 42,
+    "crawl:fastapi-official": 36,
+    "crawl:owasp-cheatsheets": 30,
+    "crawl:kubernetes-official": 28,
+    "crawl:kubernetes-vietnamese": 8
+  },
+  "by_language": {
+    "en": 255,
+    "vi": 8
+  },
+  "by_category": {
+    "DevOps": 49,
+    "Lập trình": 106,
+    "Cơ sở dữ liệu": 42,
+    "Backend": 36,
+    "An toàn thông tin": 30
+  },
+  "characters": 2463139
+}

@@ -1,0 +1,11 @@
+{
+  "data/curated_resources.jsonl": "fa24e2422e586c99f175b5d03cb3567716109486425778fddc7f3f1484a258a0",
+  "configs/curated.resources.json": "e8315a108c0d607ddec5f3e66758f146f8db9c62b9a10ca5ad0e0f67e7dc939d",
+  "data/licenses/OWASP-CC-BY-SA-4.0.txt": "2b47ecdd5078e948395bc5980226933854228ff688f10d1dd059208be4956084",
+  "data/licenses/MDN-CC-BY-SA-2.5.html": "c054abc4d00e2029c620128d4e23f26a2e7048597cc9ac478a060cb26748958a",
+  "data/licenses/Python-license.html": "bbecb86cfad1e553c5a333cf318f054d9f7cdf7482b126eeeb7bdf553d6dedd4",
+  "data/licenses/Docker-Apache-2.0.txt": "089009c932d3cc296355e429fa9d6faf80ac89597da866e2424b4ea09add64b1",
+  "data/licenses/FastAPI-MIT.txt": "4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e",
+  "data/licenses/Kubernetes-CC-BY-4.0.txt": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+  "data/licenses/PostgreSQL-license.html": "a181133a965648f06772ddce73d9e4420014c6f8a005dff91534fc26e52bda07"
+}

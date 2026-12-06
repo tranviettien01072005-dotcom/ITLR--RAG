@@ -14,6 +14,9 @@
   <h1><%= course.title %></h1>
   <p class="meta">👤 <%= course.instructor %> · 🌐 <%= course.platform %></p>
   <p class="course-desc"><%= course.description %></p>
+  <% if (course.origin && course.origin.startsWith('crawl:')) { %>
+    <p class="muted small">Tài liệu nguồn từ <%= course.instructor %>. Giấy phép <%= course.crawl_license || 'xem tại nguồn' %>.</p>
+  <% } %>
 
   <% if (course.topics) { %>
     <div class="topics">
@@ -44,7 +47,7 @@
             <option value="completed" <%= (enrollment&&enrollment.status==='completed')?'selected':'' %>>Hoàn thành</option>
           </select>
         </label>
-        <label>Tiến độ: <b id="enroll-prog-val"><%= enrollment ? enrollment.progress : 0 %></b>%</label>
+        <label>Tiến độ: <span><b id="enroll-prog-val"><%= enrollment ? enrollment.progress : 0 %></b>%</span></label>
       </div>
       <div class="progress"><div class="progress-fill" id="enroll-bar" style="width: <%= enrollment ? enrollment.progress : 0 %>%"></div></div>
       <p class="muted small">Tiến độ tự tính theo số bài học video đã xem xong.</p>
@@ -62,7 +65,7 @@
 </article>
 
 <section class="lessons">
-  <h2 class="section-title">🎬 Bài học video</h2>
+  <h2 class="section-title">Bài học video</h2>
   <% if (lessons.length) { %>
     <p class="muted small">Xem xong mỗi video rồi bấm "Đã xem xong" — thanh tiến độ ở trên tự cập nhật.</p>
     <div class="lesson-list">
@@ -96,7 +99,7 @@
 </section>
 
 <section class="attach">
-  <h2 class="section-title">📎 Tài liệu đính kèm</h2>
+  <h2 class="section-title">Tài liệu đính kèm</h2>
   <ul class="attach-list" id="attach-list">
     <% attachments.forEach(function(a){ %>
       <li data-att="<%= a.id %>">

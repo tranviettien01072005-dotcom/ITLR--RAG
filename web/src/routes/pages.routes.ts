@@ -58,7 +58,7 @@ pagesRouter.get("/search", async (req, res) => {
     return res.render("search", { title: "Tìm kiếm", data: null, recError: false, ...base });
   }
   try {
-    const data = await recommender.search(q, type || null, minPct);
+    const data = await recommender.search(q, type || null, minPct, req.ip);
     if (level)
       data.results = data.results.filter((r) => (r.level || "").normalize("NFC") === level);
     res.render("search", { title: `Tìm: ${q}`, data, recError: false, ...base });
@@ -84,7 +84,7 @@ pagesRouter.get("/courses/:id", async (req, res) => {
 
   let related: RecItem[] = [];
   try {
-    related = (await recommender.search(course.title, null, 88)).results
+    related = (await recommender.search(course.title, null, 88, req.ip)).results
       .filter((r) => r.item_id !== id)
       .slice(0, 4);
   } catch (err) {
@@ -125,24 +125,32 @@ pagesRouter.get("/courses/:id", async (req, res) => {
 
 pagesRouter.get("/dashboard", requireAuth, async (req, res) => {
   const userId = req.user!.id;
-  const saved = await query<Course & { status: string; progress: number }>(
-    `SELECT c.*, e.status, e.progress
-       FROM enrollments e JOIN courses c ON c.item_id = e.course_id
-      WHERE e.user_id = $1
-      ORDER BY e.updated_at DESC`,
-    [userId],
-  );
-
-  let forYou: RecItem[] = [];
   let recError = false;
-  try {
-    const personas = await recommender.personas();
-    const persona = personas[0]?.uid ?? 0;
-    const interested = saved.map((c) => c.item_id);
-    forYou = (await recommender.forYou(persona, interested)).recs.slice(0, 8);
-  } catch {
+  // Optional decoration gets a short independent budget; saved courses remain available.
+  const recController = new AbortController();
+  const recTimer = setTimeout(() => recController.abort(), 2_000);
+  const [saved, personas] = await Promise.all([
+    query<Course & { status: string; progress: number }>(
+      `SELECT c.*, e.status, e.progress
+         FROM enrollments e JOIN courses c ON c.item_id = e.course_id
+        WHERE e.user_id = $1
+        ORDER BY e.updated_at DESC`,
+      [userId],
+    ),
+    recommender.personas(recController.signal, req.ip).catch(() => null),
+  ]);
+  let forYou: RecItem[] = [];
+  if (personas?.length) {
+    try {
+      const interested = saved.map((c) => c.item_id);
+      forYou = (await recommender.forYou(personas[0].uid, interested, recController.signal, req.ip)).recs.slice(0, 8);
+    } catch {
+      recError = true;
+    }
+  } else {
     recError = true;
   }
+  clearTimeout(recTimer);
   const savedIds = new Set(saved.map((c) => c.item_id));
   res.render("dashboard", { title: "Bảng điều khiển", saved, forYou, recError, savedIds });
 });
@@ -186,10 +194,10 @@ pagesRouter.get("/chat", requireAuth, async (req, res) => {
     if (own.length) {
       activeId = c;
       const rows = await query<{ role: string; content: string; metadata: unknown }>(
-        "SELECT role, content, metadata FROM messages WHERE conversation_id = $1 ORDER BY id",
+        "SELECT role, content, metadata FROM messages WHERE conversation_id = $1 ORDER BY id DESC LIMIT 200",
         [c],
       );
-      messages = rows.map((m) => {
+      messages = rows.reverse().map((m) => {
         const metadata = storedChatSchema.safeParse(m.metadata);
         const sources = metadata.success ? metadata.data.sources : [];
         return {

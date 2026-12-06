@@ -1,0 +1,8 @@
+before cpu_s 29.6 rss_mb 1942.2
+call 0 ReadTimeout
+call 1 ReadTimeout
+call 2 ReadTimeout
+call 3 ReadTimeout
+call 4 ReadTimeout
+after-calls wall_s 0.52 timeouts 5 cpu_delta_s 2.21
+after-wait cpu_delta_s 9.24 rss_mb 1942.2

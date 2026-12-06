@@ -99,10 +99,24 @@ def test_async_stream_rejects_truncated_completion_without_replaying_tokens(sdk)
     assert sdk["closed"] == 1
 
 
-def test_async_stream_preserves_visible_legacy_metadata_warning(sdk, caplog):
+def test_async_stream_rejects_missing_completion_metadata(sdk):
     sdk["finish"] = None
 
     async def run():
         return [text async for text in lc.astream([])]
-    assert asyncio.run(run()) == ["answer"]
-    assert "completion unverified" in caplog.text
+    with pytest.raises(lc.LLMError, match='completion'):
+        asyncio.run(run())
+    assert sdk['closed'] == 1
+
+
+def test_retry_backoff_cannot_outlive_total_deadline(sdk, monkeypatch):
+    sdk['fail'] = 2
+    monkeypatch.setattr(lc, 'timeout_for', lambda *_args, **_kwargs: .03)
+    monkeypatch.setattr(lc, 'DEFAULT_BACKOFF_S', .8)
+
+    async def run():
+        return [piece async for piece in lc.astream([])]
+
+    with pytest.raises(lc.LLMError, match='deadline'):
+        asyncio.run(run())
+    assert sdk['calls'] == 1

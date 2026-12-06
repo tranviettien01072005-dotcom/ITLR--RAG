@@ -1,0 +1,6 @@
+# Optional bridge environment, separate from Spark/Dagster and the serving environment.
+minio>=7.2,<8
+psycopg[binary]>=3.2,<4
+pyarrow>=18,<27
+# The approved snapshot validator reuses the existing collection helpers.
+beautifulsoup4>=4.12,<5
