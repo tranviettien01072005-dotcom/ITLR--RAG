@@ -1,4 +1,4 @@
-"""Build embeddings + ANN V2 — có CHUNKING cho tài liệu dài (khác build_embeddings legacy).
+"""Build embeddings V2 — có CHUNKING cho tài liệu dài (khác build_embeddings legacy).
 
 Khác biệt so với bản legacy:
 - Text mỗi item được CHIA ĐOẠN (itlr.collect.chunk.chunk_text) rồi encode TỪNG đoạn;
@@ -14,6 +14,8 @@ Chạy: ITLR_ARTIFACTS_DIR=<staging> ITLR_ITEMS_CSV=<catalog.csv> \
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import pickle
 import sys
@@ -26,46 +28,51 @@ os.environ.setdefault("HF_HUB_OFFLINE", "1")
 os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
-import hashlib  # noqa: E402
-
 import numpy as np  # noqa: E402
-from sklearn.feature_extraction.text import TfidfVectorizer  # noqa: E402
 
 from itlr import config  # noqa: E402
-from itlr.collect.chunk import chunk_text  # noqa: E402
-from itlr.core.embeddings import encode_passages, load_model, meta_from_preset, resolve_preset  # noqa: E402
-from itlr.core.recommender import strip_accents  # noqa: E402
-
-CHUNK_MAX_CHARS = 900
-CHUNK_OVERLAP = 120
+from itlr.collect.chunk import section_chunks  # noqa: E402
+from itlr.core.chunks import ranking_text  # noqa: E402
+from itlr.core.embeddings import encode_passages, load_release_model, meta_from_preset, pin_encoder, resolve_preset  # noqa: E402
+from itlr.pipelines.build_embeddings import build_text as metadata_text, write_char_index  # noqa: E402
 
 
 def build_text(row) -> str:
-    """Câu tự nhiên để encode (lowercase — khớp lưu ý search_by_embedding legacy)."""
+    """Giữ nguyên hoa/thường của nguồn; dùng metadata như bản legacy nếu thiếu nội dung."""
     full_text = row.get("full_text", "")
     if isinstance(full_text, str) and full_text.strip():
         return full_text.strip()
-    return (
-        f"{str(row['title']).strip()}. "
-        f"Thể loại: {str(row['category']).strip()}. "
-        f"Chủ đề: {str(row['topics']).strip()}. "
-        f"{str(row['description']).strip()}"
-    ).lower()
+    return metadata_text(row)
+
+
+def document_chunks(row):
+    full_text = row.get("full_text", "")
+    has_source = isinstance(full_text, str) and bool(full_text.strip())
+    text = build_text(row)
+    passages = dict.fromkeys(section_chunks(text)) or {("", text): None}
+    for index, (section, text) in enumerate(passages):
+        yield {
+            "item_id": int(row["item_id"]), "chunk_idx": index, "chunk_text": text,
+            "document_title": str(row.get("title") or ""), "section": section,
+            "source_url": str(row.get("link") or ""),
+            "evidence_kind": "source_text" if has_source else "catalog_metadata",
+        }
 
 
 def build_char_index(items, out_dir: str):
     """Char n-gram TF-IDF (bỏ dấu) trên title+topics+category — như bản legacy."""
-    searchable = [
-        strip_accents(f"{r['title']} {r['topics']} {r['category']}")
-        for _, r in items.iterrows()
-    ]
-    vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4), min_df=1)
-    matrix = vec.fit_transform(searchable)
-    with open(os.path.join(out_dir, "char_vectorizer.pkl"), "wb") as f:
-        pickle.dump(vec, f)
-    with open(os.path.join(out_dir, "char_matrix.pkl"), "wb") as f:
-        pickle.dump(matrix, f)
-    print(f"[OK] char_vectorizer.pkl + char_matrix.pkl {matrix.shape}")
+    shape = write_char_index(items, out_dir)
+    print(f"[OK] char_vectorizer.pkl + char_matrix.pkl {shape}")
+
+
+def catalog_embedding_text(row):
+    from itlr.retrieval.service import catalog_heading
+
+    heading = catalog_heading(row)
+    description = row.get("description")
+    if isinstance(description, str) and description.strip():
+        return heading + "\n" + description.strip()[:320]
+    return heading
 
 
 def main() -> int:
@@ -73,25 +80,21 @@ def main() -> int:
     with open(os.path.join(out_dir, "item_list.pkl"), "rb") as f:
         items = pickle.load(f).reset_index(drop=True)
     n = len(items)
-    preset = resolve_preset()
+    preset = pin_encoder(resolve_preset())
     print(f"[i] Items: {n} — model: {preset['model_name']} — dir: {out_dir}")
 
-    model = load_model(preset["model_name"])
+    model = load_release_model(preset)
 
     t0 = time.time()
     # ---- chunking + encode từng đoạn (tài liệu dài không bị cắt đuôi) ----
-    texts = [build_text(row) for _, row in items.iterrows()]
     all_passages: list[str] = []
     owner: list[int] = []          # index item mà đoạn thuộc về
     chunk_meta_rows: list[dict] = []
     for i, (_, row) in enumerate(items.iterrows()):
-        chunks = chunk_text(texts[i], max_chars=CHUNK_MAX_CHARS,
-                            overlap_chars=CHUNK_OVERLAP) or [texts[i]]
-        for j, ch in enumerate(chunks):
-            all_passages.append(ch)
+        for chunk in document_chunks(row):
+            all_passages.append(ranking_text(chunk))
             owner.append(i)
-            chunk_meta_rows.append({"item_id": int(row["item_id"]), "chunk_idx": j,
-                                    "chunk_text": ch})
+            chunk_meta_rows.append(chunk)
     print(f"[i] Đoạn (chunks): {len(all_passages)} từ {n} items "
           f"(trung bình {len(all_passages)/max(1, n):.2f}/item)")
 
@@ -114,43 +117,26 @@ def main() -> int:
 
     with open(os.path.join(out_dir, "embeddings.pkl"), "wb") as f:
         pickle.dump(emb, f)
+    meta = meta_from_preset(preset)
+    meta["catalog_vectors"] = encode_passages(model, [catalog_embedding_text(r) for r in items.to_dict("records")], preset)
     with open(os.path.join(out_dir, "search_meta.pkl"), "wb") as f:
-        pickle.dump(meta_from_preset(preset), f)
+        pickle.dump(meta, f)
     with open(os.path.join(out_dir, "chunk_meta.pkl"), "wb") as f:
         pickle.dump({"rows": chunk_meta_rows, "n_items": n, "dim": int(emb.shape[1])}, f)
 
-    # ---- ANN ----
-    backend = None
-    try:
-        from itlr.core.ann import build_ann
-
-        backend = build_ann(emb, out_dir)
-        if backend:
-            print(f"[OK] ANN ({backend}) → ann_index.*")
-        else:
-            print("[!] Bỏ qua ANN (chưa cài faiss/hnswlib) — runtime sẽ brute-force.")
-    except Exception as exc:  # noqa: BLE001
-        print(f"[!] Bỏ qua ANN do lỗi: {exc}")
-
     build_char_index(items, out_dir)
-
-    import json
 
     catalog_hash = ""
     cat_path = str(config.ITEMS_CSV)
     if os.path.isfile(cat_path):
-        h = hashlib.sha256()
         with open(cat_path, "rb") as f:
-            for blk in iter(lambda: f.read(1 << 20), b""):
-                h.update(blk)
-        catalog_hash = h.hexdigest()[:16]
+            catalog_hash = hashlib.file_digest(f, "sha256").hexdigest()[:16]
     manifest = {
         "step": "embeddings_v2",
-        "model_name": preset["model_name"],
+        **meta_from_preset(preset),
         "n_items": n,
         "n_chunks": len(all_passages),
         "dim": int(emb.shape[1]),
-        "ann_backend": backend,
         "items_csv": cat_path,
         "catalog_sha256_16": catalog_hash,
         "ok": True,

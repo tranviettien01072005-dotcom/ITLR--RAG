@@ -1,0 +1,51 @@
+[OK] Catalog V2: 8 items (crawl thật: 8) → /app/var/artifacts/versions/20261206-224713-030d9ae0a2fe/catalog.csv
+[1/4] Catalog: /app/var/artifacts/versions/20261206-224713-030d9ae0a2fe/catalog.csv
+[2/4] Staging: /app/var/artifacts/versions/20261206-224713-030d9ae0a2fe
+--- [retrieval_model] python -m itlr.pipelines.build_model
+============================================================
+Tuned Model: Multi-field TF-IDF + BM25 + Hybrid v2 + MMR
+============================================================
+Items: 8
+TF-IDF features (full): 10955
+
+Retrieval Quality (10 labeled queries):
+  Category accuracy @top1: 10.0%
+  Topic relevance @top1:   0.0%
+  Avg top-1 score:         6.9%
+
+Query-based retrieval samples:
+  Q: Machine Learning khóa học
+     -> Workflow syntax for GitHub Actions - GitHub D (DevOps) 18.2%
+     -> Tutorial: Create and run your first GitLab CI (DevOps) 12.3%
+  Q: tài liệu Docker Kubernetes DevOps
+     -> Workflows - GitHub Docs (DevOps) 32.0%
+     -> Managing environments for deployment - GitHub (DevOps) 31.4%
+  Q: học Python lập trình cơ bản
+     -> Quickstart for GitHub Actions - GitHub Docs (DevOps) 0.0%
+     -> Runners | GitLab Docs Runners (DevOps) 0.0%
+[OK] retrieval_model (3.8s)
+--- [embeddings_v2] python -m itlr.pipelines.build_embeddings_v2
+[i] Items: 8 — model: intfloat/multilingual-e5-base — dir: /app/var/artifacts/versions/20261206-224713-030d9ae0a2fe
+Could not reach the Hub (Cannot reach https://huggingface.co/api/models/intfloat/multilingual-e5-base: offline mode is enabled. To disable it, please unset the `HF_HUB_OFFLINE` environment variable.). Using cached commit hash for 'intfloat/multilingual-e5-base'.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 3805.72it/s]
+[i] Đoạn (chunks): 85 từ 8 items (trung bình 10.62/item)
+Batches:   0%|          | 0/3 [00:00<?, ?it/s]Batches:  33%|███▎      | 1/3 [00:11<00:23, 11.67s/it]Batches:  67%|██████▋   | 2/3 [00:24<00:12, 12.37s/it]Batches: 100%|██████████| 3/3 [00:31<00:00,  9.93s/it]Batches: 100%|██████████| 3/3 [00:31<00:00, 10.52s/it]
+[OK] Encode xong 31.6s — dim 768
+[OK] ANN (faiss) → ann_index.*
+[OK] char_vectorizer.pkl + char_matrix.pkl (8, 471)
+[OK] Hoàn tất build_embeddings_v2:
+{
+  "step": "embeddings_v2",
+  "model_name": "intfloat/multilingual-e5-base",
+  "n_items": 8,
+  "n_chunks": 85,
+  "dim": 768,
+  "ann_backend": "faiss",
+  "items_csv": "/app/var/artifacts/versions/20261206-224713-030d9ae0a2fe/catalog.csv",
+  "catalog_sha256_16": "81431d15e3501587",
+  "ok": true
+}
+[OK] embeddings_v2 (45.9s)
+[3/4] Probe staging (validate + self-retrieval + engine subprocess)...
+[LỖI] Probe FAIL — phiên bản 20261206-224713-030d9ae0a2fe KHÔNG được activate. Điểm hỏng: [{"check": "engine_probe", "ok": false, "detail": "AssertionError: không có kết quả search"}]
+Bản đang chạy giữ nguyên. Fix xong chạy lại build (mk version mới).

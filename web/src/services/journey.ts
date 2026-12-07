@@ -42,7 +42,7 @@ const milestoneSpecSchema = z.object({
 }).passthrough();
 
 export const planResultSchema = z.object({
-  project_slug: z.literal("expense-api"),
+  project_slug: z.enum(["expense-api", "deploy-app"]),
   title: z.string().min(3).max(300),
   summary: z.string().min(5).max(2000),
   assumptions: z.array(z.string()).max(12),
@@ -79,6 +79,7 @@ export const evaluationResultSchema = z.object({
   summary: z.string().min(3).max(3000),
   criteria: z.array(criterionResultSchema).min(1).max(12),
   execution: z.literal("not_run"),
+  runtime_verified: z.literal(false).default(false),
   analysis_mode: z.enum(["static_ast", "pattern", "text"]),
   feedback_mode: z.enum(["llm", "rule_based", "template"]),
   model_note: z.string().max(3000).default(""),
@@ -438,13 +439,28 @@ export async function loadJourneyState(userId: number, q: QueryFn = query): Prom
       [userId, currentTask.id],
     ).then((rows) => rows.reverse())
     : [];
+  // History is paginated independently of the evidence retained by a passed task.
+  const passedTasks = tasks.filter(task => task.state === "passed");
+  const missing = passedTasks.filter(task =>
+    !submissions.some(s => s.task_id === task.id && (task.current_submission_id === null
+      ? s.status === "evaluated" : s.id === task.current_submission_id)));
+  const retained = missing.length ? await q<SubmissionRow>(`
+    SELECT s.* FROM plan_tasks t
+    JOIN LATERAL (
+      SELECT s.* FROM task_submissions s
+      WHERE s.task_id=t.id AND s.user_id=$1 AND s.status='evaluated'
+        AND (t.current_submission_id IS NULL OR s.id=t.current_submission_id)
+      ORDER BY s.id DESC LIMIT 1
+    ) s ON true WHERE t.plan_id=$2 AND t.id=ANY($3::int[])`,
+    [userId, plan.id, missing.map(t => t.id)],
+  ) : [];
+  const evidenceRows = [...submissions, ...retained];
   const evaluation = currentEvaluation(currentSubmission);
-  const passed = tasks.filter((task) => task.state === "passed").length;
-  const evidence = tasks
-    .filter((task) => task.state === "passed")
+  const passed = passedTasks.length;
+  const evidence = passedTasks
     .map((task) => {
-      const submission = submissions.find((s) => s.id === task.current_submission_id) ||
-        submissions.find((s) => s.task_id === task.id && s.status === "evaluated");
+      const submission = evidenceRows.find(s => s.task_id === task.id && (task.current_submission_id === null
+        ? s.status === "evaluated" : s.id === task.current_submission_id));
       const evalResult = currentEvaluation(submission || null);
       return submission && evalResult ? { task, submission, evaluation: evalResult } : null;
     })

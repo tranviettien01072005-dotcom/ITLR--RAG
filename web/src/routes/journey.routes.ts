@@ -3,7 +3,8 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { query, withTransaction, type QueryFn } from "../db/pool";
 import { requireAuth } from "../middleware/auth";
-import { assess, publicQuiz } from "../services/learning";
+import { assess } from "../services/learning";
+import { assessDiagnostic, publicDiagnostic } from "../services/learning-assessment";
 import { AgentHttpError, recommender, type AgentStep } from "../services/recommender";
 import { safeSourceUrl, renderChatMd } from "../services/chat-stream";
 import {
@@ -26,15 +27,26 @@ import {
 export const journeyRouter = Router();
 
 const uuid = z.string().uuid();
-const startSchema = z.object({
+const startFields = {
   goal: z.string().trim().min(5).max(240),
   weekly_minutes: z.number().int().min(60).max(2400),
   self_rating: z.number().int().min(0).max(2),
   experience: z.string().trim().max(500).default(""),
-  answers: z.array(z.number().int().min(0).max(2)).length(3),
-  track: z.literal("python").default("python"),
+  track: z.enum(["python", "devops"]).default("python"),
+  project_slug: z.enum(["auto", "expense-api", "deploy-app"]).optional(),
   request_id: uuid,
-}).strict();
+};
+const startSchema = z.union([
+  z.strictObject({
+    ...startFields,
+    answers: z.array(z.number().int().min(0).max(2)).length(3),
+  }),
+  z.strictObject({
+    ...startFields,
+    assessment_version: z.literal("v2"),
+    answers: z.array(z.number().int().min(0).max(3)).length(6),
+  }),
+]);
 
 const submitSchema = z.object({
   content: z.string().min(1).max(50_000),
@@ -188,7 +200,8 @@ async function planReplay(userId: number, requestId: string, digest: string): Pr
 
 export const startDigest = (input: {
   goal: string; weekly_minutes: number; self_rating: number; experience: string;
-  answers: number[]; track: string;
+  answers: number[]; track: string; project_slug?: "auto" | "expense-api" | "deploy-app";
+  assessment_version?: "v2";
 }) => digestOf({ v: 2, ...input });
 
 interface SubmissionReplayRow {
@@ -323,15 +336,60 @@ function wireTask<T extends TaskRow>(row: T): T {
 
 journeyRouter.get("/journey", requireAuth, async (req, res) => {
   const state = await loadJourneyState(req.user!.id);
+  const isbnTask = state.tasks.find(task => task.slug === "http-errors" && task.state === "passed");
+  const isbnPassed = isbnTask ? (await query<{ id: number }>(
+    `SELECT id FROM task_messages WHERE user_id = $1 AND task_id = $2
+      AND role = 'assistant' AND metadata @> '{"kind":"isbn_transfer_v1","passed":true}'::jsonb LIMIT 1`,
+    [req.user!.id, isbnTask.id],
+  )).length > 0 : false;
   res.setHeader("Cache-Control", "private, no-store");
   res.render("journey", {
     title: "Dự án thực hành",
     ...state,
+    isbnTask,
+    isbnPassed,
     statusLabel,
-    quiz: publicQuiz("python"),
+    quiz: publicDiagnostic("python").questions,
+    deploymentQuiz: publicDiagnostic("devops").questions,
+    quizVersion: "v2",
+    selectedProject: req.query.project === "deploy-app" || req.query.project === "expense-api" ? req.query.project : "auto",
+    newPlan: req.query.new === "1",
     notice: typeof req.query.notice === "string" ? req.query.notice.slice(0, 200) : "",
     renderChatMd,
   });
+});
+
+journeyRouter.post("/api/journey/tasks/:id/isbn", requireAuth, async (req, res) => {
+  const taskId = z.coerce.number().int().positive().max(2147483647).safeParse(req.params.id);
+  const attempt = z.object({
+    match: z.enum(["second", "404"]),
+    missing: z.enum(["404", "422"]),
+  }).strict().safeParse(req.body);
+  if (!taskId.success || !attempt.success) {
+    return res.status(400).json({ error: "Chọn kết quả cho cả hai trường hợp." });
+  }
+  const userId = req.user!.id;
+  const passed = attempt.data.match === "second" && attempt.data.missing === "404";
+  const result = await withTransaction(async q => {
+    const [task] = await q<{ id: number }>(
+      `SELECT t.id FROM plan_tasks t JOIN learning_plans p ON t.plan_id = p.id
+        WHERE t.id = $1 AND p.user_id = $2 AND p.status = 'active'
+        AND t.slug = 'http-errors' AND t.state = 'passed' FOR UPDATE OF t`,
+      [taskId.data, userId],
+    );
+    if (!task) return false;
+    const metadata = JSON.stringify({ kind: "isbn_transfer_v1", ...attempt.data, passed });
+    await q(
+      `INSERT INTO task_messages (user_id, task_id, role, content, metadata)
+       SELECT $1,$2,'assistant',$3,$4::jsonb
+       WHERE NOT EXISTS (SELECT 1 FROM task_messages WHERE user_id = $1 AND task_id = $2
+         AND role = 'assistant' AND metadata = $4::jsonb)`,
+      [userId, task.id, passed ? "Đạt bài áp dụng ISBN (trắc nghiệm)." : "Cần thử lại bài áp dụng ISBN.", metadata],
+    );
+    return true;
+  });
+  if (!result) return res.status(404).json({ error: "Bài áp dụng chưa mở hoặc không thuộc kế hoạch của bạn." });
+  return res.json({ ok: true, passed });
 });
 
 journeyRouter.post("/api/journey/start", requireAuth, async (req, res) => {
@@ -340,9 +398,19 @@ journeyRouter.post("/api/journey/start", requireAuth, async (req, res) => {
     return res.status(400).json({ error: "Thông tin mục tiêu chưa hợp lệ (mục tiêu 5–240 ký tự, 60–2400 phút/tuần)." });
   }
   const userId = req.user!.id;
-  const { goal, weekly_minutes, self_rating, experience, answers, track, request_id } = parsed.data;
-  const result = assess(track, answers);
-  const digest = startDigest({ goal, weekly_minutes, self_rating, experience, answers, track });
+  const { goal, weekly_minutes, self_rating, experience, answers, track, request_id, project_slug } = parsed.data;
+  const normalizedGoal = goal.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const selectedProject = project_slug && project_slug !== "auto" ? project_slug
+    : /\bdeploy(?:ment)?\b|trien khai|\bdocker\b|\bdevops\b/.test(normalizedGoal) ? "deploy-app" : "expense-api";
+  const expectedTrack = selectedProject === "deploy-app" ? "devops" : "python";
+  if (track !== expectedTrack) {
+    return res.status(400).json({ error: "quiz_track_mismatch", message: "Hãy trả lời bộ câu hỏi đúng với dự án đã chọn." });
+  }
+  const assessmentVersion = "assessment_version" in parsed.data ? parsed.data.assessment_version : undefined;
+  const result = assessmentVersion === "v2" ? assessDiagnostic(track, answers) : assess(track, answers);
+  const digest = startDigest({ goal, weekly_minutes, self_rating, experience, answers, track,
+    ...(project_slug === undefined ? {} : { project_slug }),
+    ...(assessmentVersion ? { assessment_version: assessmentVersion } : {}) });
 
   const replay = await planReplay(userId, request_id, digest);
   if (replyReplay(res, replay)) return;
@@ -364,7 +432,7 @@ journeyRouter.post("/api/journey/start", requireAuth, async (req, res) => {
 
   try {
     const envelope = await recommender.agentPlan<unknown>({
-      project_slug: "expense-api",
+      project_slug: selectedProject,
       goal,
       level: result.level,
       quiz_score: result.score,
@@ -383,6 +451,10 @@ journeyRouter.post("/api/journey/start", requireAuth, async (req, res) => {
       return res.status(502).json({ error: "invalid_result", message: validated.error });
     }
     const plan = validated.data;
+    if (plan.project_slug !== selectedProject) {
+      await withTransaction((q) => finishRun(q, run.id, "failed", "project_mismatch", null, envelope.steps));
+      return res.status(502).json({ error: "project_mismatch", message: "Kế hoạch trả về không khớp dự án đã chọn." });
+    }
     const planId = await withTransaction(async (q) => {
       await q("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId]);
       const [again] = await q<{ id: number }>(
@@ -396,12 +468,12 @@ journeyRouter.post("/api/journey/start", requireAuth, async (req, res) => {
       const [created] = await q<{ id: number }>(
         `INSERT INTO learning_plans
            (user_id, version, status, project_slug, goal, level, weekly_minutes, summary,
-            assumptions, agent_mode, resource_status, estimated_weeks, request_key)
-         VALUES ($1,$2,'active','expense-api',$3,$4,$5,$6,$7,$8,$9,$10,$11)
+            assumptions, agent_mode, resource_status, estimated_weeks, request_key, track)
+         VALUES ($1,$2,'active',$12,$3,$4,$5,$6,$7,$8,$9,$10,$11,$13)
          RETURNING id`,
         [userId, versionRow.version, goal, result.level, weekly_minutes, plan.summary,
          JSON.stringify(plan.assumptions), plan.mode, plan.resource_status,
-         plan.estimated_weeks, request_id]);
+         plan.estimated_weeks, request_id, plan.project_slug, expectedTrack]);
       let taskPosition = 0;
       for (const [mi, milestone] of plan.milestones.entries()) {
         const [m] = await q<{ id: number }>(
@@ -424,19 +496,23 @@ journeyRouter.post("/api/journey/start", requireAuth, async (req, res) => {
              mi === 0 && ti === 0 ? "available" : "locked"]);
         }
       }
+      // The versioned diagnostic owns the entire roadmap profile, including
+      // the track used to interpret its answers. Keep it intact on conflict.
       await q(
         `INSERT INTO learning_profiles
            (user_id, track, goal, score, level, weekly_minutes, self_rating, experience,
             project_slug, survey, updated_at)
-         VALUES ($1,'python',$2,$3,$4,$5,$6,$7,'expense-api',$8,now())
+         VALUES ($1,$9,$2,$3,$4,$5,$6,$7,$10,$8,now())
          ON CONFLICT (user_id) DO UPDATE SET
            track = EXCLUDED.track, goal = EXCLUDED.goal, score = EXCLUDED.score,
            level = EXCLUDED.level, weekly_minutes = EXCLUDED.weekly_minutes,
            self_rating = EXCLUDED.self_rating, experience = EXCLUDED.experience,
            project_slug = EXCLUDED.project_slug, survey = EXCLUDED.survey,
-           updated_at = now()`,
+           updated_at = now()
+         WHERE learning_profiles.survey->>'assessment_version' IS NULL`,
         [userId, goal, result.score, result.level, weekly_minutes, self_rating, experience,
-         JSON.stringify({ answers, source: "self_reported+rule_based" })]);
+         JSON.stringify({ assessment_version: assessmentVersion, answers, source: "self_reported+rule_based" }),
+         expectedTrack, plan.project_slug]);
       await finishRun(q, run.id, "succeeded", "", plan, envelope.steps);
       await q("UPDATE agent_runs SET plan_id = $1 WHERE id = $2", [created.id, run.id]);
       return created.id;

@@ -27,3 +27,12 @@
 .learning-intro { margin-top:1rem}
 .learning-panel { padding:1rem}
 }
+
+.learning-question { padding:1rem; border:1px solid var(--line); border-radius:10px; background:var(--surface); margin:1rem 0 }
+.learning-question-index { display:block; color:var(--brand-600); font-size:.8rem; margin-bottom:.4rem }
+.learning-skills { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem; margin:1rem 0 }
+.learning-skill,.learning-practice,.learning-review { padding:1rem; border:1px solid var(--line); border-radius:10px; background:var(--surface) }
+.learning-skill h4,.learning-practice h4 { margin:0 0 .5rem }.learning-skill p { font-size:.85rem }
+.learning-review { margin-bottom:1rem }.learning-review summary { cursor:pointer; font-weight:600 }.learning-review article { border-top:1px solid var(--line); margin-top:1rem }
+#weekly-minutes { width:100%; padding:.65rem; border:1px solid var(--line); border-radius:6px; font:inherit }
+@media(max-width:800px) { .learning-skills { grid-template-columns:1fr } }

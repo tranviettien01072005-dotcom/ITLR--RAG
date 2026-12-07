@@ -37,7 +37,7 @@ def build_service(encoder, texts=("docker networks", "docker volumes", "python l
                   platforms=("Docs", "Coursera", "Coursera"),
                   origin="crawl:example.org"):
     from itlr.retrieval.service import RetrievalService
-    from itlr.core.chunks import ChunkIndex
+    from test_qdrant_index import make_chunk_index
     rows = [dict(item_id=i + 1, chunk_idx=0, chunk_text=t) for i, t in enumerate(texts)]
     items = pd.DataFrame([
         dict(item_id=i + 1, type='Tài liệu', title=f'Item {i + 1}', category='DevOps',
@@ -46,11 +46,11 @@ def build_service(encoder, texts=("docker networks", "docker volumes", "python l
         for i, t in enumerate(texts)
     ])
     vecs = np.asarray(vectors, dtype='float32')[:len(texts)]
-    return RetrievalService(ChunkIndex(rows, vecs), items, encoder, 'query: ')
+    return RetrievalService(make_chunk_index(rows, vecs), items, encoder, 'query: ')
 
 
 def chatbot_stub(service):
-    return SimpleNamespace(embed_model=object(), search_index={'retrieval': service})
+    return SimpleNamespace(embed_model=object(), search_index={'retrieval': service}, chat_candidate_k=32)
 
 
 class BotHarness(EducationalChatbot):

@@ -18,6 +18,24 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def test_local_model_smoke_preserves_external_hf_cache(tmp_path, monkeypatch):
+    from scripts import verify_local_models as smoke
+
+    cache = tmp_path / "offline-models"
+    monkeypatch.setattr(os, "environ", {**os.environ, "HF_HOME": str(cache)})
+    monkeypatch.setattr(smoke, "ROOT", tmp_path)
+    (tmp_path / "var/downloads").mkdir(parents=True)
+    monkeypatch.setattr("itlr.chatbot.llm_client.ollama_chat", lambda *a, **kw: "fixture")
+
+    def inspect_child(*args, env, **kwargs):
+        assert env["HF_HOME"] == str(cache)
+        raise StopIteration
+
+    monkeypatch.setattr(subprocess, "Popen", inspect_child)
+    with pytest.raises(StopIteration):
+        smoke.main()
+
+
 def test_pyproject_exists_and_valid_toml():
     p = ROOT / "pyproject.toml"
     assert p.exists(), "phải có pyproject.toml (metadata + dependencies)"
@@ -28,7 +46,7 @@ def test_pyproject_exists_and_valid_toml():
 def test_pyproject_declares_core_deps():
     text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     for dep in ("fastapi", "uvicorn", "pandas", "scikit-learn", "openai",
-                "sentence-transformers", "faiss-cpu"):
+                "sentence-transformers"):
         assert dep in text, f"pyproject.toml thiếu dependency {dep}"
 
 
@@ -86,3 +104,41 @@ def test_scripts_build_all_help():
         capture_output=True, text=True, timeout=60, cwd=str(ROOT),
     )
     assert r.returncode == 0, f"--help phải rc=0. stderr: {r.stderr[:400]}"
+
+
+def test_release_lock_pins_direct_requirements_once():
+    from packaging.requirements import Requirement
+    from packaging.utils import canonicalize_name
+
+    def requirements(path):
+        out = []
+        for line in path.read_text().splitlines():
+            line = line.split('#', 1)[0].strip()
+            if not line:
+                continue
+            if line.startswith('-r '):
+                out.extend(requirements(ROOT / line[3:].strip()))
+            else:
+                out.append(Requirement(line))
+        return out
+
+    direct = requirements(ROOT / 'requirements.txt')
+    assert len({canonicalize_name(r.name) for r in direct}) == len(direct)
+    pinned = requirements(ROOT / 'requirements-cpu-py312.lock')
+    lock = {canonicalize_name(r.name): str(r.specifier) for r in pinned}
+    assert len(lock) == len(pinned)
+    for req in direct:
+        pin = lock[canonicalize_name(req.name)]
+        assert pin.startswith('==') and pin[2:] in req.specifier
+    assert all(pin.startswith('==') and '*' not in pin for pin in lock.values())
+
+
+def test_ci_runs_datalake_suite_and_postgres_integrations():
+    import yaml
+
+    jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+    lake_steps = [step.get("run", "") for step in jobs.get("datalake", {}).get("steps", [])]
+    assert any("pytest" in cmd and "DataLake/etl_pipeline/etl_pipeline_tests" in cmd for cmd in lake_steps)
+    web_steps = [step.get("run", "") for step in jobs["web-integration"]["steps"]]
+    required = ["npm run migrate", "npm run build", "node integration/catalog.cjs", "node integration/serving.mjs"]
+    assert [cmd for cmd in web_steps if cmd in required] == required

@@ -26,3 +26,11 @@ import pytest  # noqa: E402
 @pytest.fixture()
 def repo_root() -> Path:
     return ROOT
+
+
+@pytest.fixture
+def chunk_index():
+    """Run the real adapter against the in-process Qdrant HTTP contract fixture."""
+    from test_qdrant_index import make_chunk_index
+
+    return make_chunk_index

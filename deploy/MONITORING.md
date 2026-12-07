@@ -44,7 +44,7 @@ dc stop prometheus grafana loki promtail tempo otel-collector cadvisor node-expo
 3. Tạo tải thật: mở http://localhost:3000, tìm kiếm một chủ đề CNTT và gửi 1 câu hỏi chat.
 4. Đọc panel:
    - **API request rate / p95-p99** (giây): tăng khi có request; đối chiếu SLO của môi trường đang đo.
-   - **Retrieval p50/p95** (giây): E5 + FAISS + BM25 + RRF; dùng để tách latency truy hồi khỏi generation.
+   - **Retrieval p50/p95** (giây): E5 + Qdrant + BM25 + RRF; dùng để tách latency truy hồi khỏi generation.
    - **LLM latency theo mode**, **TTFT**: `llm_extractive` là generation có binding;
      `insufficient_evidence` có thể là từ chối hoặc fallback do lỗi, cần đọc `generation_error`.
    - **Tokens/s** (prompt/completion), **Generation modes**, **SSE outcomes** (done/error/aborted).
@@ -55,7 +55,7 @@ dc stop prometheus grafana loki promtail tempo otel-collector cadvisor node-expo
 5. Trace: **Explore → Tempo → Search** chọn service `itlr-api`; span `http.request` chứa
    `retrieval.search`, `generation.chat` (không có nội dung câu hỏi/prompt).
 6. Log: **Explore → Loki** query `{service="api"}` hoặc `{service="web"}`.
-7. Alert: Prometheus → **Alerts** (10 rule: API down/5xx/p95, retrieval, generation error, SSE,
+7. Alert: Prometheus → **Alerts** (11 rule: API down/5xx/p95, retrieval, lỗi agent, generation error, SSE,
    citation invalid, PostgreSQL down, RAM container, disk thấp).
 
 Số liệu trên dashboard là **runtime**; Recall@K/faithfulness vẫn phải chạy `eval/` và không được
@@ -66,10 +66,11 @@ suy ra từ dashboard.
 | Metric | Ý nghĩa |
 |---|---|
 | `itlr_http_requests_total`, `itlr_http_request_duration_seconds` | request API theo route template/method/status class |
-| `itlr_retrieval_duration_seconds` | search (gồm E5 encode + FAISS + BM25 + RRF) |
+| `itlr_retrieval_duration_seconds` | search (gồm E5 encode + Qdrant + BM25 + RRF) |
 | `itlr_llm_request_duration_seconds`, `itlr_llm_ttft_seconds` | generation wall-clock và TTFT (SSE text đầu tiên) |
 | `itlr_llm_tokens_total{kind=prompt\|completion}` | token provider báo (không nội dung) |
 | `itlr_generation_modes_total`, `itlr_citation_status_total`, `itlr_sse_streams_total` | mode cuối, citation valid/invalid/missing, SSE done/error/aborted |
+| `itlr_agent_runs_total{operation,outcome}` | lượt plan/evaluate/coach kết thúc, phân theo kết quả lập kế hoạch, rubric, chế độ coach hoặc lỗi run có cấu trúc |
 | `itlr_artifact_info{version,manifest_sha256}`, `itlr_artifact_items` | snapshot artifacts đang phục vụ (chỉ đổi sau reload) |
 | `itlr_web_*` | request Web, process/runtime Node, SSE outcome phía Web |
 

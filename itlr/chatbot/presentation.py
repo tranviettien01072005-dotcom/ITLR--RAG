@@ -1,5 +1,7 @@
 """Offline catalog answer formatting, independent of retrieval and LLM transport."""
 
+from typing import Any, NamedTuple
+
 from itlr.chatbot import knowledge_base as kb
 from itlr.core.recommender import QUERY_STOP_WORDS, normalize_text, row_to_dict, strip_accents
 
@@ -11,6 +13,18 @@ _ADVANCED_KW = ["nang cao", "advanced", "chuyen sau", "master", "expert",
 
 
 _LEVEL_TO_RANK = {"co ban": 0, "trung cap": 1, "nang cao": 2}
+
+
+class _AnswerContext(NamedTuple):
+    query: str
+    category: str | None
+    item_list: Any
+    top: dict
+    all_items: list
+    foot: str
+    intro: str
+    overview: str
+    tips_block: str
 
 
 def difficulty_rank(item):
@@ -413,6 +427,198 @@ def practical_tips(category, all_items):
     return "\n".join(f"- {t}" for t in tips[:4])
 
 
+def _answer_context(query, sources, recommendations, mode, category, item_list):
+    """Shared, already-deduplicated inputs for every answer mode."""
+    top = sources[0]["item"]
+    all_items = dedupe_items([s["item"] for s in sources] + recommendations)
+    tips = practical_tips(category, all_items)
+    return _AnswerContext(
+        query=query,
+        category=category,
+        item_list=item_list,
+        top=top,
+        all_items=all_items,
+        foot=followup_block(query, category, all_items, mode=mode),
+        intro=_pick(_INTROS, query),
+        overview=build_overview(query, all_items, category),
+        tips_block=f"\n\n### 🎯 Lời khuyên cho bạn\n{tips}" if tips else "",
+    )
+
+
+def _learning_path_answer(ctx):
+    staged = sorted(enumerate(ctx.all_items), key=lambda x: (difficulty_rank(x[1]), x[0]))
+    ordered = [it for _, it in staged]
+    used = []
+
+    def take(pred, k):
+        picked = []
+        for it in ordered:
+            if it in used:
+                continue
+            if pred(it):
+                picked.append(it)
+                used.append(it)
+            if len(picked) >= k:
+                break
+        return picked
+
+    basics = take(lambda it: difficulty_rank(it) == 0, 3)
+    mids = take(lambda it: difficulty_rank(it) == 1, 4)
+    adv = take(lambda it: difficulty_rank(it) == 2, 3)
+
+    if ctx.item_list is not None and ctx.category:
+        used_ids = {it["item_id"] for it in used}
+
+        def backfill(stage, level, target):
+            need = target - len(stage)
+            if need <= 0:
+                return stage
+            extra = category_stage_items(
+                ctx.item_list, ctx.category, level, used_ids, need, query=ctx.query
+            )
+            for it in extra:
+                used_ids.add(it["item_id"])
+            return stage + extra
+
+        basics = backfill(basics, 0, 3)
+        mids = backfill(mids, 1, 4)
+        adv = backfill(adv, 2, 3)
+
+    basics = basics or take(lambda it: True, 3)
+    mids = mids or take(lambda it: True, 4)
+
+    def render_stage(emoji, name, subtitle, goal, items, start):
+        if not items:
+            return "", start
+        head = (
+            f"\n\n### {emoji} {name}\n"
+            f"_{subtitle}_\n\n"
+            f"{stage_overview(items)}\n\n"
+            f"🎯 **Mục tiêu giai đoạn:** {goal}\n\n"
+        )
+        body = format_items_detailed(items, start=start, query=ctx.query)
+        return head + body, start + len(items)
+
+    out = "## 🗺️ Lộ trình học tập"
+    if ctx.category:
+        out += f" — {ctx.category}"
+    out += f"\n\n{ctx.intro}{ctx.overview}\n\n"
+    n_stages = sum(1 for s in (basics, mids, adv) if s)
+    out += (
+        f"Dựa trên *\"{ctx.query}\"*, mình thiết kế lộ trình **{n_stages} giai đoạn** dưới đây — "
+        f"toàn bộ tài nguyên đều lấy trực tiếp từ catalog ({len(ctx.all_items)} mục liên quan), "
+        "sắp xếp theo độ khó tăng dần để bạn đi từng bước vững chắc. "
+        "Mỗi mục kèm mô tả đầy đủ, chủ đề sẽ học và liên kết truy cập:\n"
+    )
+
+    idx = 1
+    block, idx = render_stage(
+        "🟢", "Giai đoạn 1 — Nền tảng",
+        "Nắm vững khái niệm cốt lõi trước khi đi sâu.",
+        "Hiểu các khái niệm gốc, làm quen công cụ và hoàn thành bài tập cơ bản đầu tiên.",
+        basics[:3], idx,
+    )
+    out += block
+    block, idx = render_stage(
+        "🟡", "Giai đoạn 2 — Trung cấp & chuyên môn",
+        "Thực hành dự án, đi sâu vào kỹ thuật.",
+        "Vận dụng kiến thức vào một dự án thực tế, nắm chắc các kỹ thuật cốt lõi của lĩnh vực.",
+        mids[:4], idx,
+    )
+    out += block
+    block, idx = render_stage(
+        "🔴", "Giai đoạn 3 — Nâng cao & thực chiến",
+        "Tối ưu, kiến trúc, triển khai thực tế.",
+        "Làm chủ kiến trúc/triển khai ở quy mô lớn và tối ưu hiệu năng cho bài toán thực.",
+        adv[:3], idx,
+    )
+    out += block
+
+    out += ctx.tips_block
+    out += (
+        "\n\n💪 Cứ đi tuần tự từng giai đoạn, hoàn thành một **dự án nhỏ** ở mỗi bước "
+        "rồi mới sang giai đoạn sau — đó là cách tiến bộ nhanh và chắc nhất. Chúc bạn học vui!"
+    )
+    return out + ctx.foot
+
+
+def _compare_answer(ctx):
+    picks = ctx.all_items[:5]
+    out = f"## ⚖️ So sánh tài nguyên liên quan\n\n{ctx.intro}{ctx.overview}\n\n"
+    out += f"Với *\"{ctx.query}\"*, dưới đây là các lựa chọn nổi bật để bạn cân nhắc:\n\n"
+    out += format_items_detailed(picks, query=ctx.query)
+    categories = sorted({i["category"] for i in picks})
+    courses = [i for i in picks if i["type"] == "Khóa học"]
+    docs = [i for i in picks if i["type"] == "Tài liệu"]
+    out += "\n\n### 📊 Nên chọn cái nào?\n"
+    out += f"- **Phạm vi:** {len(picks)} tài nguyên thuộc {len(categories)} chuyên mục ({', '.join(categories)}).\n"
+    out += f"- **Loại hình:** {len(courses)} khóa học, {len(docs)} tài liệu.\n"
+    if courses:
+        out += f"- **Muốn học có hướng dẫn bài bản** → ưu tiên *{courses[0]['title']}* trên {courses[0]['platform']}.\n"
+    if docs:
+        out += f"- **Muốn tra cứu nhanh / tự đọc sâu** → chọn *{docs[0]['title']}*.\n"
+    out += "- **Người mới** nên bắt đầu từ mục có chữ *cơ bản/nhập môn*; đã có nền thì nhảy thẳng vào mục *nâng cao*.\n"
+    out += ctx.tips_block
+    return out + ctx.foot
+
+
+def _search_answer(ctx):
+    out = f"## 🔍 Kết quả tìm kiếm\n\n{ctx.intro}{ctx.overview}\n\n"
+    out += f"Mình tìm thấy **{len(ctx.all_items)}** tài nguyên liên quan đến *\"{ctx.query}\"*, "
+    out += "xếp theo độ phù hợp giảm dần (kèm mô tả đầy đủ, chủ đề và liên kết):\n\n"
+    out += format_items_detailed(ctx.all_items[:6], query=ctx.query)
+    out += ctx.tips_block
+    return out + ctx.foot
+
+
+def _recommend_answer(ctx):
+    top = ctx.top
+    out = f"## 💡 Gợi ý học tập\n\n{ctx.intro}{ctx.overview}\n\n"
+    out += (
+        f"Phù hợp nhất với yêu cầu của bạn là **{top['title']}** "
+        f"({top['type']} · {top['category']}) — và đây là lý do mình chọn nó:\n\n"
+    )
+    out += f"> {top['description'][:280]}{'...' if len(top['description']) > 280 else ''}\n\n"
+    out += f"👤 {top['instructor']} · 🌐 {top['platform']}"
+    if str(top.get("topics", "")).strip():
+        out += f" · 🏷️ {top['topics']}"
+    out += grounding_line(ctx.query, top)
+    out += "\n\n### Một vài lựa chọn liên quan khác\n\n"
+    others = [i for i in ctx.all_items if i["item_id"] != top["item_id"]]
+    out += format_items_detailed(others[:5], query=ctx.query)
+    out += ctx.tips_block
+    return out + ctx.foot
+
+
+def _default_answer(ctx):
+    top = ctx.top
+    out = f"## 💬 Trả lời\n\n{ctx.intro}{ctx.overview}\n\n"
+    out += (
+        f"Đi vào câu hỏi *\"{ctx.query}\"*: nội dung sát nhất trong catalog là "
+        f"**{top['title']}** ({top['type']} · {top['category']}). Cụ thể:\n\n"
+    )
+    out += f"{top['description']}\n\n"
+    out += f"- **Giảng viên/Tác giả:** {top['instructor']}\n"
+    out += f"- **Nền tảng:** {top['platform']}\n"
+    out += f"- **Chủ đề chính:** {top['topics']}\n"
+    out += grounding_line(ctx.query, top)
+
+    others = [i for i in ctx.all_items[1:] if i["item_id"] != top["item_id"]]
+    if others:
+        out += "\n### 📚 Tài nguyên liên quan khác\n\n"
+        out += format_items_detailed(others[:4], query=ctx.query)
+    out += ctx.tips_block
+    return out + ctx.foot
+
+
+_ANSWER_BUILDERS = {
+    "learning_path": _learning_path_answer,
+    "compare": _compare_answer,
+    "search": _search_answer,
+    "recommend": _recommend_answer,
+}
+
+
 def synthesize_answer(query, sources, recommendations, mode, category=None, item_list=None):
     """Soạn câu trả lời GIÀU NGỮ CẢNH, bám sát catalog, không cần LLM."""
     if not sources:
@@ -425,169 +631,5 @@ def synthesize_answer(query, sources, recommendations, mode, category=None, item
             "- Chỉ định loại: *khóa học* hoặc *tài liệu*\n"
             "- Mô tả mục tiêu học tập cụ thể hơn"
         )
-
-    top = sources[0]["item"]
-    all_items = dedupe_items([s["item"] for s in sources] + recommendations)
-    foot = followup_block(query, category, all_items, mode=mode)
-    intro = _pick(_INTROS, query)
-    overview = build_overview(query, all_items, category)
-    tips = practical_tips(category, all_items)
-    tips_block = f"\n\n### 🎯 Lời khuyên cho bạn\n{tips}" if tips else ""
-
-    if mode == "learning_path":
-        staged = sorted(enumerate(all_items), key=lambda x: (difficulty_rank(x[1]), x[0]))
-        ordered = [it for _, it in staged]
-        used = []
-
-        def take(pred, k):
-            picked = []
-            for it in ordered:
-                if it in used:
-                    continue
-                if pred(it):
-                    picked.append(it)
-                    used.append(it)
-                if len(picked) >= k:
-                    break
-            return picked
-
-        basics = take(lambda it: difficulty_rank(it) == 0, 3)
-        mids = take(lambda it: difficulty_rank(it) == 1, 4)
-        adv = take(lambda it: difficulty_rank(it) == 2, 3)
-
-        if item_list is not None and category:
-            used_ids = {it["item_id"] for it in used}
-
-            def backfill(stage, level, target):
-                need = target - len(stage)
-                if need <= 0:
-                    return stage
-                extra = category_stage_items(
-                    item_list, category, level, used_ids, need, query=query
-                )
-                for it in extra:
-                    used_ids.add(it["item_id"])
-                return stage + extra
-
-            basics = backfill(basics, 0, 3)
-            mids = backfill(mids, 1, 4)
-            adv = backfill(adv, 2, 3)
-
-        basics = basics or take(lambda it: True, 3)
-        mids = mids or take(lambda it: True, 4)
-
-        def render_stage(emoji, name, subtitle, goal, items, start):
-            if not items:
-                return "", start
-            head = (
-                f"\n\n### {emoji} {name}\n"
-                f"_{subtitle}_\n\n"
-                f"{stage_overview(items)}\n\n"
-                f"🎯 **Mục tiêu giai đoạn:** {goal}\n\n"
-            )
-            body = format_items_detailed(items, start=start, query=query)
-            return head + body, start + len(items)
-
-        out = "## 🗺️ Lộ trình học tập"
-        if category:
-            out += f" — {category}"
-        out += f"\n\n{intro}{overview}\n\n"
-        n_stages = sum(1 for s in (basics, mids, adv) if s)
-        out += (
-            f"Dựa trên *\"{query}\"*, mình thiết kế lộ trình **{n_stages} giai đoạn** dưới đây — "
-            f"toàn bộ tài nguyên đều lấy trực tiếp từ catalog ({len(all_items)} mục liên quan), "
-            "sắp xếp theo độ khó tăng dần để bạn đi từng bước vững chắc. "
-            "Mỗi mục kèm mô tả đầy đủ, chủ đề sẽ học và liên kết truy cập:\n"
-        )
-
-        idx = 1
-        block, idx = render_stage(
-            "🟢", "Giai đoạn 1 — Nền tảng",
-            "Nắm vững khái niệm cốt lõi trước khi đi sâu.",
-            "Hiểu các khái niệm gốc, làm quen công cụ và hoàn thành bài tập cơ bản đầu tiên.",
-            basics[:3], idx,
-        )
-        out += block
-        block, idx = render_stage(
-            "🟡", "Giai đoạn 2 — Trung cấp & chuyên môn",
-            "Thực hành dự án, đi sâu vào kỹ thuật.",
-            "Vận dụng kiến thức vào một dự án thực tế, nắm chắc các kỹ thuật cốt lõi của lĩnh vực.",
-            mids[:4], idx,
-        )
-        out += block
-        block, idx = render_stage(
-            "🔴", "Giai đoạn 3 — Nâng cao & thực chiến",
-            "Tối ưu, kiến trúc, triển khai thực tế.",
-            "Làm chủ kiến trúc/triển khai ở quy mô lớn và tối ưu hiệu năng cho bài toán thực.",
-            adv[:3], idx,
-        )
-        out += block
-
-        out += tips_block
-        out += (
-            "\n\n💪 Cứ đi tuần tự từng giai đoạn, hoàn thành một **dự án nhỏ** ở mỗi bước "
-            "rồi mới sang giai đoạn sau — đó là cách tiến bộ nhanh và chắc nhất. Chúc bạn học vui!"
-        )
-        return out + foot
-
-    if mode == "compare":
-        picks = all_items[:5]
-        out = f"## ⚖️ So sánh tài nguyên liên quan\n\n{intro}{overview}\n\n"
-        out += f"Với *\"{query}\"*, dưới đây là các lựa chọn nổi bật để bạn cân nhắc:\n\n"
-        out += format_items_detailed(picks, query=query)
-        categories = sorted({i["category"] for i in picks})
-        courses = [i for i in picks if i["type"] == "Khóa học"]
-        docs = [i for i in picks if i["type"] == "Tài liệu"]
-        out += "\n\n### 📊 Nên chọn cái nào?\n"
-        out += f"- **Phạm vi:** {len(picks)} tài nguyên thuộc {len(categories)} chuyên mục ({', '.join(categories)}).\n"
-        out += f"- **Loại hình:** {len(courses)} khóa học, {len(docs)} tài liệu.\n"
-        if courses:
-            out += f"- **Muốn học có hướng dẫn bài bản** → ưu tiên *{courses[0]['title']}* trên {courses[0]['platform']}.\n"
-        if docs:
-            out += f"- **Muốn tra cứu nhanh / tự đọc sâu** → chọn *{docs[0]['title']}*.\n"
-        out += "- **Người mới** nên bắt đầu từ mục có chữ *cơ bản/nhập môn*; đã có nền thì nhảy thẳng vào mục *nâng cao*.\n"
-        out += tips_block
-        return out + foot
-
-    if mode == "search":
-        out = f"## 🔍 Kết quả tìm kiếm\n\n{intro}{overview}\n\n"
-        out += f"Mình tìm thấy **{len(all_items)}** tài nguyên liên quan đến *\"{query}\"*, "
-        out += "xếp theo độ phù hợp giảm dần (kèm mô tả đầy đủ, chủ đề và liên kết):\n\n"
-        out += format_items_detailed(all_items[:6], query=query)
-        out += tips_block
-        return out + foot
-
-    if mode == "recommend":
-        out = f"## 💡 Gợi ý học tập\n\n{intro}{overview}\n\n"
-        out += (
-            f"Phù hợp nhất với yêu cầu của bạn là **{top['title']}** "
-            f"({top['type']} · {top['category']}) — và đây là lý do mình chọn nó:\n\n"
-        )
-        out += f"> {top['description'][:280]}{'...' if len(top['description']) > 280 else ''}\n\n"
-        out += f"👤 {top['instructor']} · 🌐 {top['platform']}"
-        if str(top.get("topics", "")).strip():
-            out += f" · 🏷️ {top['topics']}"
-        out += grounding_line(query, top)
-        out += "\n\n### Một vài lựa chọn liên quan khác\n\n"
-        others = [i for i in all_items if i["item_id"] != top["item_id"]]
-        out += format_items_detailed(others[:5], query=query)
-        out += tips_block
-        return out + foot
-
-    out = f"## 💬 Trả lời\n\n{intro}{overview}\n\n"
-    out += (
-        f"Đi vào câu hỏi *\"{query}\"*: nội dung sát nhất trong catalog là "
-        f"**{top['title']}** ({top['type']} · {top['category']}). Cụ thể:\n\n"
-    )
-    out += f"{top['description']}\n\n"
-    out += f"- **Giảng viên/Tác giả:** {top['instructor']}\n"
-    out += f"- **Nền tảng:** {top['platform']}\n"
-    out += f"- **Chủ đề chính:** {top['topics']}\n"
-    out += grounding_line(query, top)
-
-    others = [i for i in all_items[1:] if i["item_id"] != top["item_id"]]
-    if others:
-        out += "\n### 📚 Tài nguyên liên quan khác\n\n"
-        out += format_items_detailed(others[:4], query=query)
-    out += tips_block
-    return out + foot
+    ctx = _answer_context(query, sources, recommendations, mode, category, item_list)
+    return _ANSWER_BUILDERS.get(mode, _default_answer)(ctx)

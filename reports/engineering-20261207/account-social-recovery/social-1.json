@@ -1,0 +1,1 @@
+{"checks":["register two users","logout/login","profile persists after reload","friend request/accept","message send/recipient/reload","community post/reload","forgot unavailable-mail neutral response","fixture reset token changes password/single-use","admin elevation with fixture admin account"],"pageErrors":[],"http5xx":[],"reset":"fixture token; SMTP delivery not exercised"}

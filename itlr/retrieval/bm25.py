@@ -5,6 +5,11 @@ from collections import Counter
 
 from itlr.core.recommender import tokenize
 
+_QUERY_STOP_WORDS = frozenset({
+    "và", "với", "các", "của", "một", "những", "được", "là", "có",
+    "đến", "từ", "trên", "dưới", "này", "đó",
+})
+
 
 class BM25Index:
     """Okapi BM25 index over tokenized documents."""
@@ -33,7 +38,7 @@ class BM25Index:
             self.doc_freqs.append(tf)
             for term, frequency in tf.items():
                 self.postings.setdefault(term, []).append((position, frequency))
-            df_counter.update(set(tokens))
+            df_counter.update(tf.keys())
 
         self.avgdl = sum(self.doc_lengths) / max(self.n_docs, 1)
 
@@ -43,7 +48,9 @@ class BM25Index:
         return self
 
     def score_query(self, query):
-        query_tokens = tokenize(query)
+        # Filter query terms only: keep existing pickle vocabulary and document lengths.
+        query_tokens = [term for term in tokenize(query)
+                        if not _QUERY_STOP_WORDS.intersection(term.split("_"))]
         if not query_tokens:
             return [0.0] * self.n_docs
 

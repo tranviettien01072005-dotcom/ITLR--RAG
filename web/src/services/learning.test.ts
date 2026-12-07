@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { assessDiagnostic } from "./learning-assessment";
 import { assess, publicQuiz, buildRoadmap, progressSchema } from "./learning";
 
 describe("learning diagnostic", () => {
@@ -56,4 +57,56 @@ it("uses Python tutorial prerequisites before library references from the real c
   const updated = rows.map(r => r.item_id === 5126 ? { ...r, progress: 50, status: "in_progress" } : r);
   expect(buildRoadmap("python", "beginner", updated)[0].resources[0].progress).toBe(50);
   expect(buildRoadmap("python", "beginner", rows.filter(r => r.item_id === 5108)).every(s => !s.resources.length)).toBe(true);
+});
+
+it("turns skill gaps into practice without skipping prerequisites or inventing resources", () => {
+  const roadmap = buildRoadmap("devops", "intermediate", [], {
+    goal: "Deploy ứng dụng Node.js đang có", weeklyMinutes: 120,
+    assessment: assessDiagnostic("devops", [2, 1, 3, 3, 3, 3]),
+  });
+  expect(roadmap).toHaveLength(3);
+  expect(roadmap.map(s => s.focus)).toEqual(["practice", "reinforce", "reinforce"]);
+  expect(roadmap[1].prerequisite).toBe(roadmap[0].title);
+  for (const step of roadmap) {
+    expect(step.practice.length).toBeGreaterThan(20);
+    expect(step.deliverable.length).toBeGreaterThan(15);
+    expect(Number.isFinite(step.estimatedMinutes)).toBe(true);
+    expect(step.schedule).toMatch(/Tuần \d/);
+    expect(step.resources).toEqual([]);
+    expect(step.goalContext).toContain("Node.js");
+  }
+  expect(roadmap[2].projectUrl).toBe("/journey?new=1&project=deploy-app");
+  expect(roadmap[1].suggestion).toContain("Container");
+});
+
+it("bounds invalid weekly budgets and makes pace estimates reflect available time", () => {
+  for (const weeklyMinutes of [NaN, Infinity, -5, 0, 10000]) {
+    const roadmap = buildRoadmap("web", "beginner", [], { weeklyMinutes });
+    expect(roadmap.every(s => /^Tuần \d+(?:–\d+)?$/.test(s.schedule))).toBe(true);
+  }
+  const slow = buildRoadmap("python", "beginner", [], { weeklyMinutes: 60 });
+  const fast = buildRoadmap("python", "beginner", [], { weeklyMinutes: 600 });
+  expect(slow[2].schedule).not.toBe(fast[2].schedule);
+  expect(slow.map(s => s.deliverable)).toEqual(fast.map(s => s.deliverable));
+});
+
+it("does not force a project template onto unrelated goals", () => {
+  expect(buildRoadmap("web", "beginner", [], { goal: "Xây portfolio HTML CSS" })
+    .every(s => s.projectUrl === null)).toBe(true);
+  expect(buildRoadmap("python", "beginner", [], { goal: "Viết API quản lý chi tiêu" })[2].projectUrl)
+    .toBe("/journey?new=1&project=expense-api");
+});
+
+
+it.each([
+  [[3, 3, 2, 1, 0, 2], 0],
+  [[1, 0, 3, 3, 0, 2], 1],
+  [[1, 0, 2, 1, 3, 3], 2],
+] as const)("reinforces the measured skill for v2 answers %j", (answers, weak) => {
+  const assessment = assessDiagnostic("python", [...answers]);
+  const steps = buildRoadmap("python", assessment.level, [], { assessment });
+  expect(steps.map(step => step.focus)).toEqual(
+    steps.map((_, index) => index === weak ? "reinforce" : "practice"),
+  );
+  expect(steps[weak].suggestion).toContain(assessment.skills[weak].label);
 });

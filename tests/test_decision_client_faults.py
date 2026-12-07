@@ -9,9 +9,9 @@ from pathlib import Path
 import httpx
 import pytest
 
-from itlr.decision.client import DecisionClient
-from itlr.decision.contracts import QUESTION_LABELS, QUESTION_VERSION, DecisionConfig
-from itlr.decision import runtime
+from eval.legacy_laya.client import DecisionClient
+from eval.legacy_laya.contracts import QUESTION_LABELS, QUESTION_VERSION, DecisionConfig
+from eval.legacy_laya import runtime
 
 
 def valid_payload(model="laya:multilingual"):
@@ -300,7 +300,7 @@ def test_load_config_rejects_threshold_outside_allowlist(monkeypatch, tmp_path):
 
 
 def test_activate_only_assists_and_requires_slots(monkeypatch):
-    from itlr.decision.contracts import DecisionResult
+    from eval.legacy_laya.contracts import DecisionResult
 
     result = DecisionResult(
         label="debug", probabilities={"debug": 1.0}, p_max=1.0, margin=1.0,
@@ -369,3 +369,43 @@ def test_total_deadline_rejects_trickling_body():
         assert time.monotonic() - started < .25
     finally:
         client.close(); server.shutdown(); server.server_close()
+
+
+@pytest.mark.parametrize("models", [[None], {"unexpected": {}}, "not a list", 1])
+def test_health_rejects_malformed_sidecar_model_list(models):
+    client = client_with(lambda request: httpx.Response(200, json={"models": models}))
+    try:
+        assert client.health() is False
+        assert client.circuit_state == "closed"
+    finally:
+        client.close()
+
+
+def test_admission_wait_is_bounded_by_total_deadline(monkeypatch):
+    client = client_with(lambda request: httpx.Response(200, json=valid_payload()),
+                         timeout_ms=50, queue_wait_ms=500)
+    waits = []
+    def unavailable(*, timeout):
+        waits.append(timeout)
+        return False
+    monkeypatch.setattr(client._sem, "acquire", unavailable)
+    try:
+        assert client.decide("queued") is None
+        assert 0 <= waits[0] <= .05
+    finally:
+        client.close()
+
+
+@pytest.mark.parametrize(("changed", "overrides"), [
+    ({"ITLR_DECISION_DIGEST": "different"}, {}),
+    ({"ITLR_DECISION_MODEL": "another-checkpoint"}, {}),
+    ({}, {"question_version": ""}),
+    ({}, {"version": ""}),
+])
+def test_calibration_is_bound_to_question_checkpoint_and_version(monkeypatch, tmp_path, changed, overrides):
+    monkeypatch.setenv("ITLR_DECISION_MODE", "assist")
+    monkeypatch.setenv("ITLR_DECISION_CALIBRATION", str(_write_calibration(tmp_path, **overrides)))
+    for key, value in changed.items():
+        monkeypatch.setenv(key, value)
+    with pytest.raises(runtime.DecisionConfigError):
+        runtime.load_config()

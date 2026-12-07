@@ -18,8 +18,9 @@ Presence of a module did not establish its runtime quality or deployment readine
 
 The current primary interface is Express + TypeScript + EJS with PostgreSQL in `web/`, port 3000.
 FastAPI `itlr.api.server:app`, port 8000, provides retrieval/chat; its static UI is secondary.
-Current chunk retrieval is shared through `itlr/retrieval/`; `itlr/core/chunks.py` owns FAISS
-chunk ranking/RRF/passage reranking. Generation belongs to `itlr/chatbot/llm_client.py`.
+The shared retrieval path in `itlr/retrieval/` queries Qdrant for dense chunks,
+combines them with BM25 via RRF, and optionally reranks passages.
+Generation belongs to `itlr/chatbot/llm_client.py`.
 Collection/pipelines and versioning/locking have separate responsibilities. The sections below
 preserve the earlier design observations rather than prescribe a second architecture.
 

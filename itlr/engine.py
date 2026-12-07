@@ -11,11 +11,15 @@ import hashlib
 import logging
 import os
 import pickle
+import re
 import threading
 from pathlib import Path
+from time import monotonic
 
 from itlr import config
-from itlr.core.recommender import recommend_for_user, search_by_embedding
+from itlr.catalog_identity import catalog_provenance, catalog_sha256
+from itlr.core.recommender import recommend_for_user, row_to_dict
+from itlr.retrieval.qdrant_index import RetrievalUnavailable
 from itlr.retrieval.service import DEFAULT_SEARCH_MIN_PCT
 
 LOG = logging.getLogger("itlr.engine")
@@ -37,55 +41,95 @@ class RecommenderEngine:
         self.artifact_fingerprint = None
 
     def search(self, query, item_type=None, min_pct=DEFAULT_SEARCH_MIN_PCT):
+        full = self._search_one(query, item_type, min_pct)
+        if not full["results"]:
+            return full
+        # Only an explicit two-step request. Bare conjunctions, code and quoted
+        # examples often describe a single task.
+        parts = re.split(r",\s*(?:sau đó|then)\s+", query, flags=re.IGNORECASE)
+        if (len(parts) != 2 or any(len(p.split()) < 3 for p in parts)
+                or any(mark in query for mark in ('`', '"', '\n'))):
+            return full
+        legs = []
+        for part in parts:
+            try:
+                hits = self._search_one(part.strip(), item_type, min_pct)["results"]
+            except RetrievalUnavailable:
+                LOG.info("Sequential discovery returned the completed full-query result")
+                return full
+            if not hits:
+                return full
+            legs.append(hits)
+        first, second = legs
+        original = full["results"]
+        ordered = {}
+        for hit in [original[0], first[0], second[0], *original, *first, *second]:
+            ordered.setdefault(hit["item_id"], hit)
+        full["results"] = list(ordered.values())[:8]
+        full["note"] = " · ".join(filter(None, [full["note"], "tìm theo câu đầy đủ và từng bước"]))
+        full["corrected"] = True
+        return full
+
+    def _search_one(self, query, item_type=None, min_pct=DEFAULT_SEARCH_MIN_PCT):
         """Tìm kiếm ngữ nghĩa — logic hiểu truy vấn của tab Tìm kiếm.
 
         Mở rộng viết tắt + sửa lỗi chính tả + bổ sung tên/chủ đề khái niệm (nếu truy vấn
         là một khái niệm trong glossary), rồi truy hồi qua `search_by_embedding`.
         Trả dict: {results, display, note, corrected}.
         """
-        from itlr.chatbot.knowledge_base import CONCEPTS, safe_concept_match, _key
-        from itlr.chatbot.query_understanding import understand_query
+        from itlr.chatbot.knowledge_base import (
+            CONCEPTS,
+            result_mentions_concept,
+            safe_concept_match,
+            _key,
+        )
+        from itlr.chatbot.query_understanding import strip_search_boilerplate, understand_query
 
         if not query or not query.strip():
             return {"results": [], "display": "", "note": "", "corrected": False}
 
-        understanding = understand_query(query, self.search_index.get("vocab") or frozenset())
-        search_query = query
+        base_query = strip_search_boilerplate(query)
+        understanding = understand_query(base_query, self.search_index.get("vocab") or frozenset())
+        search_query = base_query
         if understanding["corrections"] or understanding["expansions"]:
-            search_query = understanding["corrected"] or query
+            search_query = understanding["corrected"] or base_query
 
         matched = None
-        mkey = safe_concept_match(query)
-        # Expand bare aliases, not a specific question merely mentioning the concept.
+        mkey = safe_concept_match(base_query)
         concept = CONCEPTS[mkey] if mkey else None
-        if concept and _key(query) in {_key(alias) for alias in
-                                      [concept['name'], *concept.get('aliases', [])]}:
+        if concept and _key(base_query) in {_key(alias) for alias in
+                                           [concept['name'], *concept.get('aliases', [])]}:
             matched = concept
-            search_query = f"{search_query} {matched['name']} {' '.join(matched.get('topics', []))}"
+            topics = matched.get("topics", [])
+            # Use the canonical catalog topic directly. For generic names such
+            # as "Token", the glossary topics supply the missing domain.
+            if _key(matched["name"]) in {_key(topic) for topic in topics}:
+                search_query = f"{matched['name']} tutorial"
+            else:
+                search_query = f"{search_query} {matched['name']} {' '.join(topics)}"
 
         notes = []
+        if base_query != " ".join(query.split()):
+            notes.append("bỏ cụm từ chung")
         if understanding["expansions"]:
             notes.append("mở rộng: " + ", ".join(understanding["expansions"]))
         if matched:
             notes.append(f"khái niệm: {matched['name']}")
 
-        if self.search_index.get("retrieval") is not None:
-            from itlr.core.recommender import row_to_dict
-            hits = self.search_index["retrieval"].search(search_query,item_type=item_type,
-                                                       min_relevance=min_pct/100., unique_items=True)
-            results = [{**row_to_dict(hit["item"], score=hit["dense_score"]),
-                        "chunk_id": hit["chunk_id"], "excerpt": hit["excerpt"]}
-                       for hit in hits]
-        else:
-            results = search_by_embedding(
-                search_query, self.items, self.model, self.search_index["embeddings"],
-                char_vectorizer=self.search_index["char_vectorizer"],
-                char_matrix=self.search_index["char_matrix"],
-                item_type=item_type, min_relevance=min_pct / 100.0,
-                query_prefix=self.search_index.get("query_prefix", ""),
-                ann=self.search_index.get("ann"),
-                reranker=self.search_index.get("reranker"),
-            )
+        hits = self.search_index["retrieval"].search(
+            search_query, item_type=item_type, min_relevance=min_pct / 100.,
+            unique_items=True, include_catalog=True,
+        )
+        results = [{**row_to_dict(hit["item"], score=hit["dense_score"]),
+                    "chunk_id": hit["chunk_id"], "excerpt": hit["excerpt"],
+                    "evidence_kind": hit["evidence_kind"]}
+                   for hit in hits]
+
+        if matched and results:
+            direct = [item for item in results if result_mentions_concept(item, matched)]
+            if not direct:
+                notes.append(f"corpus chưa có tài liệu trực tiếp về {matched['name']}")
+            results = direct
         return {
             "results": results,
             "display": understanding["display"],
@@ -135,15 +179,18 @@ class RecommenderEngine:
                 "không gắn dữ liệu thật).")
 
 
-def _load_engine():
+def _load_engine(*, provision_qdrant=False):
     """Nạp toàn bộ artifacts MỘT LẦN (cache process-level) và dựng RecommenderEngine.
 
     Ném FileNotFoundError nếu thiếu artifacts -> caller hiển thị hướng dẫn build.
     """
-    from itlr.versioning import verify_integrity
+    from itlr.retrieval.backend import build_chunk_index
+    from itlr.versioning import VersionError, probe_ok, verify_integrity
 
     active_dir = config.current_dir()
-    verify_integrity(active_dir, required=os.environ.get("ITLR_REQUIRE_ARTIFACT_MANIFEST") == "1")
+    verify_integrity(active_dir, required=True)
+    if active_dir.parent.name != "versions" or not probe_ok(active_dir):
+        raise VersionError("Qdrant requires a validated versioned release")
     manifest_path = active_dir / "MANIFEST.json"
     fingerprint = {
         "version": active_dir.name if active_dir.parent.name == "versions" else None,
@@ -153,6 +200,8 @@ def _load_engine():
         return str(active_dir / name)
     with open(artifact("item_list.pkl"), "rb") as f:
         items = pickle.load(f).reset_index(drop=True)
+    fingerprint["catalog_sha256"] = catalog_sha256(items)
+    fingerprint["synthetic_items"], fingerprint["catalog_mode"] = catalog_provenance(items)
     with open(artifact("search_meta.pkl"), "rb") as f:
         meta = pickle.load(f)
     with open(artifact("retrieval_model.pkl"), "rb") as f:
@@ -188,39 +237,33 @@ def _load_engine():
         search_index["chunk_meta"] = (chunk_meta.get("rows", []) if isinstance(chunk_meta, dict)
                                       else chunk_meta.to_dict("records") if hasattr(chunk_meta, "to_dict") else chunk_meta)
 
-    if (active_dir / "chunk_embeddings.pkl").is_file():
-        if not has_chunk_meta:
-            # Nửa bộ artifacts (bản chép nửa vời / GC giữa chừng): fail-closed trước
-            # nhập ChunkIndex — bản 503 của API, không hề KeyError 500.
-            raise FileNotFoundError(
-                "chunk_embeddings.pkl có mặt nhưng thiếu cặp chunk_meta.pkl trong "
-                f"{active_dir} — phiên bản incomplete, hãy rebuild (scripts/build_all_v2.py).")
-        from itlr.core.chunks import ChunkIndex
-        with (active_dir / "chunk_embeddings.pkl").open("rb") as handle:
-            search_index["chunks"] = ChunkIndex(search_index["chunk_meta"], pickle.load(handle))
+    embeddings_path = active_dir / "chunk_embeddings.pkl"
+    if not has_chunk_meta or not embeddings_path.is_file():
+        raise FileNotFoundError("Qdrant requires chunk_meta.pkl and chunk_embeddings.pkl")
+    with embeddings_path.open("rb") as handle:
+        search_index["chunks"] = build_chunk_index(
+            search_index["chunk_meta"], pickle.load(handle), fingerprint,
+            provision=provision_qdrant,
+        )
 
-    from sentence_transformers import SentenceTransformer
+    from itlr.core.embeddings import load_release_model
 
     from itlr.chatbot.chatbot import EducationalChatbot
-    from itlr.core.ann import load_ann
     from itlr.core.rerank import get_reranker
+    from itlr.retrieval.service import RetrievalService
 
-    model = SentenceTransformer(meta["model_name"])
-    # ANN phải thuộc đúng version đang active và đúng shape với embeddings/items.
-    # load_ann tự trả None (fallback brute-force) nếu meta lệch — xem itlr/core/ann.py.
-    ann = load_ann(artifacts_dir=active_dir, expected_n=len(items), expected_dim=meta.get("dim"))
-    reranker = get_reranker()
-    search_index["ann"] = ann
+    model = load_release_model(meta)
+    reranker = None if "DISABLE_RERANKER" not in os.environ else get_reranker()
     search_index["reranker"] = reranker
 
-    if search_index.get("chunks") is not None:
-        from itlr.retrieval.service import RetrievalService
-        search_index["retrieval"] = RetrievalService(search_index["chunks"],items,model,
-                                                     search_index["query_prefix"],reranker)
+    search_index["retrieval"] = RetrievalService(
+        search_index["chunks"], items, model, search_index["query_prefix"], reranker,
+        catalog_vectors=meta.get("catalog_vectors"),
+    )
 
     chatbot = EducationalChatbot(
         items, retrieval_model, search_index=search_index, embed_model=model,
-        query_prefix=search_index["query_prefix"], ann=ann, reranker=reranker,
+        query_prefix=search_index["query_prefix"], reranker=reranker,
     )
     search_index["vocab"] = chatbot.vocab
     engine = RecommenderEngine(items, model, search_index, cf_model, chatbot)
@@ -230,6 +273,7 @@ def _load_engine():
 
 _ENGINE = None
 _ENGINE_LOCK = threading.RLock()
+_ENGINE_RETRY_AT = 0.0
 
 
 def load_engine():
@@ -238,23 +282,32 @@ def load_engine():
         return cached
     with _ENGINE_LOCK:
         if _ENGINE is None:
+            if monotonic() < _ENGINE_RETRY_AT:
+                raise RetrievalUnavailable("Engine waiting to retry Qdrant")
             return _reload_engine()
         return _ENGINE
 
 
 def _reload_engine():
-    global _ENGINE
+    global _ENGINE, _ENGINE_RETRY_AT
     from itlr.locking import file_lock
     with _ENGINE_LOCK, file_lock(config.ARTIFACTS_DIR / ".activation.lock", shared=True):
-        candidate = _load_engine()
+        try:
+            candidate = _load_engine()
+        except RetrievalUnavailable:
+            if _ENGINE is None:
+                _ENGINE_RETRY_AT = monotonic() + 5
+            raise
         _ENGINE = candidate
+        _ENGINE_RETRY_AT = 0.0
         return candidate
 
 
 def _clear_engine():
-    global _ENGINE
+    global _ENGINE, _ENGINE_RETRY_AT
     with _ENGINE_LOCK:
         _ENGINE = None
+        _ENGINE_RETRY_AT = 0.0
 
 
 load_engine.cache_clear = _clear_engine

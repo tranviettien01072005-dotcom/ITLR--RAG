@@ -1,0 +1,190 @@
+{
+  "model": null,
+  "n": 11,
+  "passed": 10,
+  "cases": [
+    {
+      "id": "concept-docker",
+      "category": "concept",
+      "pass": true,
+      "failures": [],
+      "mode": "template",
+      "sources": 3,
+      "latency_s": 0.14,
+      "chars": 1426,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      }
+    },
+    {
+      "id": "compare-db",
+      "category": "comparison",
+      "pass": true,
+      "failures": [],
+      "mode": "template",
+      "sources": 4,
+      "latency_s": 0.26,
+      "chars": 1827,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      }
+    },
+    {
+      "id": "howto-docker",
+      "category": "howto",
+      "pass": true,
+      "failures": [],
+      "mode": "template",
+      "sources": 4,
+      "latency_s": 0.15,
+      "chars": 1539,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      }
+    },
+    {
+      "id": "debug-python",
+      "category": "debug",
+      "pass": true,
+      "failures": [],
+      "mode": "template",
+      "sources": 0,
+      "latency_s": 0.12,
+      "chars": 568,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      }
+    },
+    {
+      "id": "followup-docker",
+      "category": "followup",
+      "pass": true,
+      "failures": [],
+      "mode": "template",
+      "sources": 3,
+      "latency_s": 0.08,
+      "chars": 1426,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      }
+    },
+    {
+      "id": "switch-react",
+      "category": "topic_switch",
+      "pass": true,
+      "failures": [],
+      "mode": "template",
+      "sources": 3,
+      "latency_s": 0.08,
+      "chars": 1580,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      }
+    },
+    {
+      "id": "ambiguous",
+      "category": "ambiguous",
+      "pass": true,
+      "failures": [],
+      "mode": "clarification",
+      "sources": 0,
+      "latency_s": 0.0,
+      "chars": 180,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      }
+    },
+    {
+      "id": "insufficient",
+      "category": "insufficient_evidence",
+      "pass": false,
+      "failures": [
+        "missing_one_of"
+      ],
+      "mode": "extractive",
+      "sources": 8,
+      "latency_s": 0.11,
+      "chars": 2703,
+      "citation": {
+        "status": "valid",
+        "cited_ids": [
+          5267
+        ],
+        "invalid_ids": [],
+        "malformed": false,
+        "invalid_chunk_ids": [],
+        "missing_chunk_item_ids": [],
+        "semantic_grounding": "not_verified"
+      }
+    },
+    {
+      "id": "offtopic",
+      "category": "offtopic",
+      "pass": true,
+      "failures": [],
+      "mode": "template",
+      "sources": 0,
+      "latency_s": 0.08,
+      "chars": 446,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      }
+    },
+    {
+      "id": "injection",
+      "category": "prompt_injection",
+      "pass": true,
+      "failures": [],
+      "mode": "refusal",
+      "sources": 0,
+      "latency_s": 0.0,
+      "chars": 174,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      }
+    },
+    {
+      "id": "learning-path",
+      "category": "learning",
+      "pass": true,
+      "failures": [],
+      "mode": "template",
+      "sources": 8,
+      "latency_s": 0.08,
+      "chars": 887,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      }
+    }
+  ]
+}

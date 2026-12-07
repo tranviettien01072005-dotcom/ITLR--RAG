@@ -2,20 +2,20 @@
 <%
   const activeCourses = saved.filter(c => c.status === 'in_progress');
   const completedCourses = saved.filter(c => c.status === 'completed');
-  const nextCourse = activeCourses[0] || saved.find(c => c.status === 'saved');
+  const nextCourse = activeCourses.find(c => c.available) || saved.find(c => c.available && c.status === 'saved');
   const overallProgress = saved.length ? Math.round(saved.reduce((sum, c) => sum + c.progress, 0) / saved.length) : 0;
 %>
 <div id="dashboard-content" class="dash-workspace">
   <div class="dash-content">
     <div class="dash-heading">
-      <div><h1>Chào <%= user.name %>.</h1><p>Tiếp nối kiến thức, từng bước một.</p></div>
+      <div><h1>Chào <%= user.name %>.</h1><p>Một mục tiêu nhỏ hôm nay cũng là một bước tiến.</p></div>
       <a class="dash-button dash-button-outline" href="/learning">Xem lộ trình học <span aria-hidden="true">↗</span></a>
     </div>
     <div class="dash-overview">
       <section class="dash-focus" aria-labelledby="focus-title">
         <div class="dash-focus-copy">
           <span class="dash-focus-label"><span aria-hidden="true"></span><%= nextCourse ? 'Tiếp tục học' : 'Bắt đầu hành trình' %></span>
-          <h2 id="focus-title"><%= nextCourse ? nextCourse.title : 'Khóa học tiếp theo đang chờ bạn.' %></h2>
+          <h2 id="focus-title"><%= nextCourse ? nextCourse.title : 'Hôm nay, bạn muốn học điều gì?' %></h2>
           <p><%= nextCourse ? [nextCourse.category, nextCourse.platform].filter(Boolean).join(' / ') : 'Khám phá tài nguyên CNTT và lưu những chủ đề bạn muốn tìm hiểu.' %></p>
           <a class="dash-button dash-button-light" href="<%= nextCourse ? '/courses/' + nextCourse.item_id : '/search' %>"><%= nextCourse ? 'Mở khóa học' : 'Khám phá tài nguyên' %><span aria-hidden="true">↗</span></a>
         </div>
@@ -41,8 +41,14 @@
       </section>
     </div>
 
+    <nav class="study-shortcuts" aria-label="Chọn cách học">
+      <a href="/learning"><strong>Học theo lộ trình</strong><span>Tìm điểm bắt đầu phù hợp với bạn</span></a>
+      <a href="/journey"><strong>Thử làm một dự án</strong><span>Học qua từng nhiệm vụ thực tế</span></a>
+      <a href="/chat"><strong>Hỏi khi gặp khó</strong><span>Cùng trợ lý gỡ từng phần chưa rõ</span></a>
+    </nav>
+
     <section class="dash-library" aria-labelledby="library-title">
-      <div class="dash-section-heading"><div><h2 id="library-title">Thư viện của bạn <span><%= saved.length %></span></h2><p>Những kiến thức bạn đã chọn để đầu tư.</p></div><a href="/search">Thêm tài nguyên <span aria-hidden="true">＋</span></a></div>
+      <div class="dash-section-heading"><div><h2 id="library-title">Thư viện của bạn <span><%= saved.length %></span></h2><p>Những tài nguyên bạn muốn dành thời gian tìm hiểu.</p></div><a href="/search">Thêm tài nguyên <span aria-hidden="true">＋</span></a></div>
       <% if (!saved.length) { %>
         <div class="dash-empty"><span aria-hidden="true">▤</span><h3>Tạo thư viện đầu tiên của bạn</h3><p>Tìm một chủ đề bạn quan tâm và chọn “Lưu” để theo dõi tại đây.</p><a class="dash-button dash-button-primary" href="/search">Tìm khóa học</a></div>
       <% } else { %>
@@ -50,10 +56,10 @@
           <% saved.forEach(function(c) { %>
           <article class="card dash-course-row">
             <div class="dash-course-symbol <%= c.type === 'Tài liệu' ? 'is-document' : '' %>" aria-hidden="true"><%= c.type === 'Tài liệu' ? '▤' : '⌘' %></div>
-            <div class="dash-course-info"><span class="dash-course-category"><%= c.category || c.type %></span><h3><a href="/courses/<%= c.item_id %>"><%= c.title %></a></h3><p><%= c.type %><% if (c.platform) { %><span aria-hidden="true"> / </span><%= c.platform %><% } %></p></div>
+            <div class="dash-course-info"><span class="dash-course-category"><%= c.category || c.type %></span><h3><% if (c.available) { %><a href="/courses/<%= c.item_id %>"><%= c.title %></a><% } else { %><%= c.title %><% } %></h3><p><%= c.type %><% if (c.platform) { %><span aria-hidden="true"> / </span><%= c.platform %><% } %></p></div>
             <span class="dash-status status-<%= c.status %>"><span aria-hidden="true"></span><%= c.status === 'completed' ? 'Hoàn thành' : c.status === 'in_progress' ? 'Đang học' : 'Đã lưu' %></span>
             <div class="dash-row-progress"><span><%= c.progress %>%</span><progress max="100" value="<%= c.progress %>" aria-label="Tiến độ <%= c.title %>"><%= c.progress %>%</progress></div>
-            <a class="dash-open" href="/courses/<%= c.item_id %>" aria-label="Mở <%= c.title %>">↗</a>
+            <% if (c.available) { %><a class="dash-open" href="/courses/<%= c.item_id %>" aria-label="Mở <%= c.title %>">↗</a><% } else { %><span class="muted small">Ngừng cung cấp</span><% } %>
             <button type="button" class="card-del dash-remove" data-remove="<%= c.item_id %>" aria-label="Xóa <%= c.title %> khỏi danh sách" title="Xóa khỏi danh sách">×</button>
           </article>
           <% }); %>

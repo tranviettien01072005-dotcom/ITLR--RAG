@@ -86,3 +86,10 @@ export const authLimiter = rateLimit({
   skipSuccessfulRequests: true,
   message: { error: "Quá nhiều lần thử. Vui lòng đợi ít phút rồi thử lại." },
 });
+
+export const forgotPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  ...limiterOpts,
+  message: { error: "Quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau." },
+});

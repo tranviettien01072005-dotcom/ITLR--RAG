@@ -67,7 +67,7 @@ def main():
         s = query_relevance_max(
             q, eng.items, eng.model, si["embeddings"],
             char_vectorizer=si["char_vectorizer"], char_matrix=si["char_matrix"],
-            query_prefix=si.get("query_prefix", ""), ann=si.get("ann"),
+            query_prefix=si.get("query_prefix", ""),
         )
         scores.append(float(s))
     df["score"] = scores

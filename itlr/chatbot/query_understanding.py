@@ -69,6 +69,26 @@ COMMON_TYPOS = {
     "lotrinh": "lo trinh", "baomat": "bao mat", "mangmaytinh": "mang may tinh",
 }
 
+_SEARCH_BOILERPLATE = re.compile(
+    r"\b(?:lộ trình học|lộ trình|từ cơ bản (?:đến|tới) nâng cao|cơ bản (?:đến|tới) nâng cao|"
+    r"dành cho người mới bắt đầu|cho người mới bắt đầu|dành cho người mới|cho người mới|"
+    r"khóa học|tài liệu|hướng dẫn|cơ bản|nâng cao)\b",
+    re.IGNORECASE,
+)
+
+
+def strip_search_boilerplate(query: str) -> str:
+    """Bỏ cụm ý định chung để retrieval bám vào chủ đề thật.
+
+    Ví dụ "Lộ trình học An ninh mạng từ cơ bản đến nâng cao" → "An ninh mạng".
+    Trả lại query gốc nếu sau khi bỏ không còn nội dung.
+    """
+    text = " ".join(str(query).split())
+    cleaned = _SEARCH_BOILERPLATE.sub(" ", text)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" .,-;:")
+    return cleaned or text
+
+
 _SEED_VOCAB = {
     "python", "java", "javascript", "typescript", "kotlin", "swift", "golang", "rust",
     "react", "angular", "vue", "svelte", "nextjs", "node", "express", "django", "flask",

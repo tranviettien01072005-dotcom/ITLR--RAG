@@ -1,0 +1,73 @@
+{
+  "scope": "isolated candidate source tree; no serving artifacts/database changed",
+  "candidate": "/tmp/itlr-bootstrap-20261207-vfegusx8",
+  "candidate_files": 1207,
+  "snapshot_symlink": false,
+  "snapshot_rows_imported": 283,
+  "fixes": [
+    {
+      "severity": "P2",
+      "file": "scripts/import_curated_snapshot.py",
+      "cause": "Offline source import omitted configured platform/type/level/category metadata; unlike collection, used author as platform and default labels.",
+      "evidence": "metadata-red.log: 3 failing parameter cases; final regression includes Python, MDN, OWASP and GitHub and validates stable IDs."
+    },
+    {
+      "severity": "P1",
+      "file": "itlr/indexv2.py",
+      "cause": "Engine activation probe searched fixed kubernetes query regardless of corpus. Valid GitHub/GitLab CI candidate was rejected.",
+      "evidence": "offline-build.log and probe-red.log fail; offline-build-fixed.log succeeds. Query now uses candidate title and requires matching stable item ID, keeps min_pct=10."
+    }
+  ],
+  "tests": {
+    "focused": 129,
+    "seconds": 8.4,
+    "ruff": "PASS",
+    "node_check": [
+      "web/src/public/app.js",
+      "web/src/public/chat-stream.js",
+      "web/src/public/journey.js"
+    ],
+    "diff_check": "PASS"
+  },
+  "docker": {
+    "image": "itlr-api:bootstrap-20261207",
+    "id": "sha256:5d33ffbb131bd3f4e6a3694c1b7f7d96c6d4daf95c35483299d7a9e15fdf71d6",
+    "bytes": 2601337695,
+    "build": "PASS",
+    "pip_check": "PASS",
+    "empty_artifacts_http": {
+      "live": 200,
+      "ready": 503,
+      "health": 503,
+      "metrics_loopback": 200
+    }
+  },
+  "offline_build": {
+    "command": "docker run --rm --network none --cpus 2 --user 1000:1000 --entrypoint python -v CANDIDATE:/app -v EXISTING_HF_CACHE:/cache:ro -e HF_HOME=/cache -e HF_HUB_OFFLINE=1 -e TRANSFORMERS_OFFLINE=1 -e ITLR_LLM_LOCAL_ONLY=0 -e USE_OLLAMA=0 -e DISABLE_RERANKER=1 -e OMP_NUM_THREADS=2 -e MKL_NUM_THREADS=2 -e OPENBLAS_NUM_THREADS=2 itlr-api:bootstrap-20261207 scripts/build_all_v2.py --real-only --no-activate --max-items 8",
+    "items": 8,
+    "chunks": 85,
+    "dimension": 768,
+    "ann": "faiss",
+    "model": "intfloat/multilingual-e5-base",
+    "seconds": 78.6,
+    "self_retrieval_hits": 8,
+    "self_retrieval_samples": 8,
+    "probe": "PASS",
+    "activated": false
+  },
+  "intelligence": {
+    "python_files": 96,
+    "ast_import_edges": 202,
+    "full_call_graph": null,
+    "understand_anything": "Installed source at /home/trantien/.understand-anything/repo/understand-anything-plugin; packages/core/dist/index.js absent; no full plugin graph generated.",
+    "graphify": "No installed skill found under supplied skill roots."
+  },
+  "limits": [
+    "Not a new committed checkout: candidate contains current tracked + untracked nonignored files, excluding runtime and git metadata.",
+    "Model cache supplied read-only; dependency install uses Docker cache. Offline build itself has network disabled.",
+    "Only eight real resources embedded in this bootstrap check; full 283-source import verified, full 283-resource embedding rebuild not run.",
+    "PostgreSQL release sync, full-stack browser and production target gates belong to parent work and not verified here.",
+    "Initial smoke harness expected metrics 403 on loopback incorrectly; source contract explicitly allows unauthenticated loopback without admin token. Corrected smoke checks 200; no code was changed for this.",
+    "Shared docs/CHANGELOG/PROJECT_MEMORY require parent update."
+  ]
+}

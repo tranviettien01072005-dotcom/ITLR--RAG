@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "events": [
+    "chat SSE, source detail navigation and persisted history",
+    "journey start and rejected incomplete submission",
+    "coach and persisted assessment/messages"
+  ],
+  "pageErrors": [],
+  "http5xx": []
+}

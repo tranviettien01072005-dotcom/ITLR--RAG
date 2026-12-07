@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { once } from "node:events";
 import { z } from "zod";
 import { recommender } from "../services/recommender";
 import { renderChatMd, finalChatSchema, type FinalChat } from "../services/chat-stream";
@@ -48,8 +49,17 @@ export async function handleChatStream(req: Request, res: Response) {
   res.flushHeaders();
   const started = performance.now();
   let sourceMs: number | null = null, firstTokenMs: number | null = null;
-  const write = (data: unknown) => { if (!res.destroyed) res.write(`data: ${JSON.stringify(data)}\n\n`); };
-  const heartbeat = setInterval(() => { if (!res.destroyed) res.write(": ping\n\n"); }, 15000);
+  async function write(data: unknown) {
+    controller.signal.throwIfAborted();
+    if (res.write(`data: ${JSON.stringify(data)}\n\n`) === false) {
+      const deadline = setTimeout(disconnect, 15000);
+      try { await once(res, "drain", { signal: controller.signal }); }
+      finally { clearTimeout(deadline); }
+    }
+  }
+  const heartbeat = setInterval(() => {
+    if (!res.destroyed && !res.writableNeedDrain) res.write(": ping\n\n");
+  }, 15000);
   let outcome: "done" | "error" | "aborted" = "aborted";
   try {
     let final: FinalChat | undefined;
@@ -61,18 +71,18 @@ export async function handleChatStream(req: Request, res: Response) {
       if (event.type === "final") {
         final = event;
       } else if (event.type !== "done") {
-        write(event);
+        await write(event);
       }
     }
     if (controller.signal.aborted) return;
     if (!final) throw new Error("Missing final response");
     const id = await saveChat(req.user!.id, conversation_id, message, final.response, { sources: final.sources, generation_mode: final.generation_mode, citation_validation: final.citation_validation });
-    write({ ...final, response_html: renderChatMd(final.response, final.sources), conversation_id: id,
+    await write({ ...final, response_html: renderChatMd(final.response, final.sources), conversation_id: id,
       timings: { sources_ms: sourceMs, first_token_ms: firstTokenMs, total_ms: performance.now() - started } });
-    write({ type: "done" });
+    await write({ type: "done" });
     outcome = "done";
   } catch {
-    if (!controller.signal.aborted) write({ type: "error", error: "Không hoàn tất được câu trả lời hoặc lưu lịch sử. Hãy thử lại." });
+    if (!controller.signal.aborted) res.write('data: {"type":"error","error":"Không hoàn tất được câu trả lời hoặc lưu lịch sử. Hãy thử lại."}\n\n');
     if (!controller.signal.aborted) outcome = "error";
   } finally {
     observeChatStream(outcome);

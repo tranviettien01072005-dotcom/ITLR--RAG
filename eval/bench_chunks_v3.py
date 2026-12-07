@@ -1,4 +1,4 @@
-"""Offline real-snapshot retrieval experiment; hand-authored item qrels, no generation."""
+"""Local Qdrant real-snapshot retrieval experiment; hand-authored item qrels, no generation."""
 import json
 import os
 import sys
@@ -18,7 +18,7 @@ os.environ['HF_HUB_OFFLINE'] = '1'
 os.environ['TRANSFORMERS_OFFLINE'] = '1'
 import numpy as np
 from itlr.collect.chunk import chunk_text
-from itlr.core.chunks import ChunkIndex
+from itlr.retrieval.qdrant_index import QdrantChunkIndex
 from itlr.core.embeddings import load_model, resolve_preset, encode_passages, encode_query
 from itlr.eval.metrics import ndcg_at_k
 
@@ -42,7 +42,11 @@ def main():
     preset=resolve_preset('intfloat/multilingual-e5-base')
     model=load_model(preset['model_name'])
     vectors=encode_passages(model,[r['chunk_text'] for r in rows],preset,batch_size=8)
-    index=ChunkIndex(rows,vectors)
+    index = QdrantChunkIndex(
+        rows, vectors, release_id='benchmark-chunks-v3',
+        url=os.environ.get('ITLR_QDRANT_URL', 'http://127.0.0.1:6333'),
+        api_key=os.environ.get('ITLR_QDRANT_API_KEY') or None, provision=True,
+    )
     ids=[iid for iid,_ in CASES]
     means=np.stack([vectors[[i for i,r in enumerate(rows) if r['item_id']==iid]].mean(axis=0) for iid in ids])
     means/=np.linalg.norm(means,axis=1,keepdims=True)
@@ -57,7 +61,7 @@ def main():
             if name=='item_mean_dense':
                 ranked=[ids[i] for i in np.argsort(-(means@q))]
             else:
-                hits=index.search(query,q,top_k=len(rows),candidate_k=len(rows))
+                hits=index.search(query,q,top_k=len(ids),unique_items=True)
                 ranked=list(dict.fromkeys(h['item_id'] for h in hits))
             elapsed=(time.perf_counter()-start)*1000+encode_ms
             rank=ranked.index(iid)+1 if iid in ranked else None

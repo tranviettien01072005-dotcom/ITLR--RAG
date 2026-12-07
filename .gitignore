@@ -29,6 +29,9 @@ var/data/last_build.json
 .DS_Store
 *.swp
 
+# Agent worktrees là workspace tạm, không phải source của repository
+.claude/worktrees/
+
 # reports/ GIỮ trong repo: là kết quả eval lặp lại được (từ eval/run_all.py),
 # ai checkout cần thấy số thật đi kèm code.
 
@@ -39,6 +42,9 @@ var/ollama/
 var/hf/
 
 var/data/web_items.csv
+var/data/web_items.csv.flock
+var/data/web_items.csv.lock
+var/data/.web_items.csv.releases/
 
 # Local process coordination (never remove while jobs are running)
 var/data/.pipeline.lock
@@ -51,3 +57,6 @@ htmlcov/
 
 # Local MinIO storage for the optional lake bridge
 /var/data/lake/
+
+# Local runtime credentials (server only)
+/var/run/

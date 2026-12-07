@@ -1,0 +1,5 @@
+1e7d5f186f22d7050ea37fea5f745fb602839ec09477b1f45c830fb37235b939  itlr-qdrant-task-cal82.json
+802eb7801df6d51e6526aa2b33a62f29d4d0930f7122f0839582dd9ac2b00e72  itlr-qdrant-task-cal86.json
+09c9669de748377aa1ea0140132c9a544399897a0670cecd0e9388bf8535344a  itlr-qdrant-task-faiss84.json
+10f59ae9ec6e76ee958f3e4f1f8b9f1429e8ebb0d36e2a5b638fcf1a3c119363  itlr-qdrant-task-hybrid84.json
+26ed242a0b35732b6cd1aea5414ecc439b1b2bb834e9b0d83856ab3d8298bac3  itlr-qdrant-task-rerank84.json

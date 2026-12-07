@@ -14,7 +14,10 @@ vi.mock("../middleware/auth", () => ({
 const revoke = vi.hoisted(() => vi.fn());
 vi.mock("../services/realtime", () => ({ revokeUser: revoke }));
 vi.mock("../services/mailer", () => ({ isMailConfigured: () => false, mailConfigured: () => false, sendResetLink: async () => false }));
-vi.mock("../middleware/security", () => ({ authLimiter: (_req: unknown, _res: unknown, next: () => void) => next() }));
+vi.mock("../middleware/security", () => ({
+  authLimiter: (_req: unknown, _res: unknown, next: () => void) => next(),
+  forgotPasswordLimiter: (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
 
 import { clearAuthCookie } from "../middleware/auth";
 import { revokeUser } from "../services/realtime";

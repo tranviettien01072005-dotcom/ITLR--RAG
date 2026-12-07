@@ -33,3 +33,23 @@ def test_export_to_new_destination_keeps_provenance(tmp_path, monkeypatch):
     assert exporter.export(source, dest) == 1
     with dest.open() as handle:
         assert list(csv.DictReader(handle))[0]['origin'] == 'crawl:docs'
+
+
+@pytest.mark.parametrize("fresh_ids, community_ids", [
+    (["01", "1"], []),
+    (["01"], ["1"]),
+    (["1"], ["02", "2"]),
+])
+def test_export_rejects_postgres_equivalent_ids(tmp_path, fresh_ids, community_ids):
+    source = tmp_path / "source.csv"
+    source.write_text("item_id,origin\n" + "".join(f"{id_},crawl:docs\n" for id_ in fresh_ids))
+    dest = tmp_path / "web_items.csv"
+    original = "item_id,title\n" + "".join(f"{id_},Community upload\n" for id_ in community_ids)
+    dest.write_text(original)
+    snapshot = tmp_path / "snapshot.jsonl"
+
+    with pytest.raises(ValueError, match="catalog IDs"):
+        exporter.export(source, dest, snapshot, refresh=True)
+
+    assert dest.read_text() == original
+    assert not snapshot.exists()

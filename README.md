@@ -11,7 +11,7 @@ kiểm chứng gần nhất ở [PROJECT_MEMORY](docs/PROJECT_MEMORY.md); các b
 
 ## Khả năng hiện có
 
-- Tìm kiếm lai theo chunk: E5, FAISS, BM25, RRF và reranker tùy cấu hình.
+- Tìm kiếm lai theo chunk với E5, Qdrant, BM25 và RRF. Reranker tùy cấu hình. [Nạp collection và rollback release](deploy/qdrant/README.md)
 - Chat có bằng chứng: model chọn chunk, engine bind excerpt nguyên văn và kiểm citation;
   thiếu bằng chứng trả lời có nhãn từ chối/fallback.
 - Tài khoản, hội thoại SSE, tài nguyên/đính kèm, tiến độ học, cộng đồng và trang quản trị.
@@ -28,7 +28,7 @@ flowchart LR
     Browser --> Web[Express :3000]
     Web --> DB[(PostgreSQL)]
     Web --> API[FastAPI :8000]
-    API --> Retrieval[E5 + FAISS + BM25 + RRF]
+    API --> Retrieval[E5 + Qdrant + BM25 + RRF]
     API --> Chat[Chatbot + citation]
     Chat --> LLM[LLM client]
     API --> Agent[Agent: static analysis + rubric]
@@ -43,47 +43,19 @@ local filesystem và một worker/replica mỗi service là phạm vi vận hàn
 
 ## Bắt đầu nhanh (local)
 
-Cần Python ≥3.11, Node.js 22 và PostgreSQL. Checkout mới chưa có database, model cache
-hay artifacts. Với máy mới, làm đủ [nạp dữ liệu và build index](deploy/DEPLOY.md) trước
-khi mong đợi search/chat hoạt động.
+| Môi trường | Thứ tự khởi động |
+|---|---|
+| Native · Python ≥3.11, Node.js 22, PostgreSQL, Qdrant | Cài dependencies, cấu hình môi trường và migrate DB. Nạp nguồn, build/probe index, đồng bộ release vào PostgreSQL rồi chạy FastAPI và Web. [Runbook native](deploy/DEPLOY.md) |
+| Docker Compose · Web, API, PostgreSQL 16, Qdrant, Ollama | Build image, migrate PostgreSQL và chạy release job. Khởi động các service sau khi đã có index và model cache. [Runbook Docker local](deploy/DEPLOY.md#docker-compose-local) |
 
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-(cd web && npm ci && cp .env.example .env)
-```
+Mở Web tại `http://localhost:3000`. API `/ready` xác nhận engine đã nạp. Web `/ready`
+đối chiếu catalog PostgreSQL với release đang phục vụ và chờ publication hoàn tất.
+Web đọc `web/.env` khi chạy từ `web/`. Python và release coordinator đọc biến môi trường
+của tiến trình. Cấu hình database và model theo các hướng dẫn tương ứng.
+[Web env](web/.env.example) · [Model local](deploy/LOCAL_MODELS.md)
 
-Điền `web/.env` theo [web/.env.example](web/.env.example): database riêng, `JWT_SECRET`,
-`ADMIN_PASSCODE`, `APP_ORIGIN`, `RECOMMENDER_URL`. Python đọc env của process; không tự
-source `.env`. Sau khi đã chuẩn bị catalog, chạy từ `web/` trên database đã chọn:
-
-```bash
-npm run migrate
-npm run seed
-npm run dev
-```
-
-API ở terminal riêng, chế độ không generation:
-
-```bash
-env -u DEEPSEEK_API_KEY -u OPENAI_API_KEY \
-  ITLR_LLM_LOCAL_ONLY=0 USE_OLLAMA=0 DISABLE_RERANKER=1 \
-  HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
-  .venv/bin/python -m uvicorn itlr.api.server:app \
-  --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers
-```
-
-Mở `http://localhost:3000`. API `/ready` kiểm artifacts đã nạp; Web `/ready` kiểm database.
-Migrate/seed ghi dữ liệu. Cấu hình generation local: [LOCAL_MODELS](deploy/LOCAL_MODELS.md).
-`ITLR_LLM_LOCAL_ONLY=1` hoặc `USE_OLLAMA=1` buộc client chính dùng Ollama; provider không tự
-failover sang cloud khác khi lỗi. Không đặt cloud key nếu chưa chủ động cho phép chi phí.
-
-## Docker Compose (full stack)
-
-[Runbook Docker local](deploy/DEPLOY.md#docker-compose-local) dùng
-[compose.local.yml](compose.local.yml) với Web, API, PostgreSQL và Ollama.
-[Runbook single-host HTTPS](deploy/PRODUCTION.md) dùng image phát hành đã build;
-restart container không tự migrate/seed. [Monitoring](deploy/MONITORING.md) là profile tùy chọn.
+Runbook HTTPS một host mô tả các bước vận hành với image đã build. Monitoring là
+profile tùy chọn. [HTTPS](deploy/PRODUCTION.md) · [Monitoring](deploy/MONITORING.md)
 
 ## Kiểm chứng và đóng góp
 
@@ -107,7 +79,7 @@ legacy là synthetic. Snapshot trong Git không chứng minh API đã reload cor
 
 Citation đúng ID/nguyên văn chưa chứng minh entailment; nhãn tự động không thay người chấm.
 Pickle chỉ được nạp từ builder tin cậy. Khóa local/limiter RAM không cung cấp HA hoặc
-multi-host. POC định tuyến [Laya](docs/DECISION_POC.md) giữ `ITLR_DECISION_MODE=off`;
+multi-host. POC định tuyến [Typesafe Jev](docs/JEV_DECISION.md) giữ `ITLR_DECISION_MODE=off`;
 POC không đạt gate assist và không thay embedding/generation.
 
 Giấy phép nguồn/third-party áp dụng riêng; không suy ra toàn repository có giấy phép MIT.

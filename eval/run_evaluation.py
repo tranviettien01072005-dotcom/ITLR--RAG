@@ -9,9 +9,9 @@ Mỗi cấu hình tương ứng một mức của phễu multi-stage: TF-IDF onl
 Hybrid lexical -> Embeddings -> +L1 -> +Cross-Encoder -> +RAG-Fusion+MMR (Full).
 
 Cách chạy:
-    python scripts/eval/run_evaluation.py                 # đầy đủ
-    python scripts/eval/run_evaluation.py --quick         # nhanh (bỏ rerank, ít truy vấn)
-    python scripts/eval/run_evaluation.py --no-rerank     # bỏ tầng cross-encoder
+    python eval/run_evaluation.py                 # đầy đủ
+    python eval/run_evaluation.py --quick         # nhanh (bỏ rerank, ít truy vấn)
+    python eval/run_evaluation.py --no-rerank     # bỏ tầng cross-encoder
 """
 
 from __future__ import annotations
@@ -73,7 +73,7 @@ def load_qrels(path: str):
 
 
 def build_context() -> P.RankContext:
-    """Nạp artifacts qua load_engine (model/ann/reranker) + retrieval_model -> RankContext."""
+    """Nạp artifacts qua load_engine (model/reranker) + retrieval_model -> RankContext."""
     from itlr.engine import load_engine
     engine = load_engine()
     model_path = config.artifact("retrieval_model.pkl")
@@ -88,7 +88,6 @@ def build_context() -> P.RankContext:
         char_vectorizer=si["char_vectorizer"],
         char_matrix=si["char_matrix"],
         query_prefix=si.get("query_prefix", ""),
-        ann=si.get("ann"),
         reranker=si.get("reranker"),
     )
 
@@ -113,14 +112,6 @@ def effective_configs(no_rerank: bool, reranker_available: bool) -> tuple[dict, 
     return selected, rerank_effective
 
 
-def _sha256(path: str) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
 def _git_sha() -> str:
     try:
         out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(config.ROOT),
@@ -135,11 +126,13 @@ def write_provenance(suffix: str, *, judgments_path: str, n_queries: int,
                      rerank_effective: bool, configs: list[str],
                      max_queries: int, noisy: bool) -> str:
     """Ghi reports/provenance<suffix>.json — bằng chứng cấu hình đã chạy, không phải nhãn người."""
+    with open(config.data_file(judgments_path), "rb") as qrels:
+        qrels_sha256 = hashlib.file_digest(qrels, "sha256").hexdigest()
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "git_sha": _git_sha(),
         "qrels_path": judgments_path,
-        "qrels_sha256": _sha256(config.data_file(judgments_path)),
+        "qrels_sha256": qrels_sha256,
         "n_queries": n_queries,
         "max_queries": max_queries,
         "noisy_queries": bool(noisy),
@@ -214,7 +207,6 @@ def main():
     n_items = len(ctx.item_list)
     reranker_available = ctx.reranker is not None
     print(f"  xong sau {time.time()-t0:.1f}s | {n_items} items"
-          f" | ANN={'có' if ctx.ann is not None else 'không'}"
           f" | reranker={'có' if reranker_available else 'không'}")
 
     configs, rerank_effective = effective_configs(args.no_rerank, reranker_available)

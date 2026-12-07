@@ -1,7 +1,8 @@
 <%- include('partials/header') %>
 
-<div class="chat-shell">
-  <aside class="chat-side">
+<div class="chat-shell assistant-workspace">
+  <aside class="chat-side" aria-label="Lịch sử trò chuyện">
+    <h2 class="assistant-history-title">Hội thoại</h2>
     <a href="/chat" class="newchat-btn">＋ Cuộc trò chuyện mới</a>
     <div class="conv-list">
       <% conversations.forEach(function(cv){ %>
@@ -14,40 +15,38 @@
     </div>
   </aside>
 
-  <section class="chat-main">
+  <section class="chat-main" aria-labelledby="assistant-title">
+    <header class="assistant-heading">
+      <span class="assistant-mark" aria-hidden="true">{ }</span>
+      <div><h1 id="assistant-title">Trợ lý CNTT</h1><p class="assistant-subtitle">Cùng bạn hiểu rõ, từng câu hỏi một.</p></div>
+    </header>
     <div id="chatlog" class="chatlog" data-conv="<%= activeId || '' %>">
       <% if (messages.length) { %>
         <% messages.forEach(function(m){ %>
           <div class="msg <%= m.role %>">
             <div class="avatar"><%= m.role==='user' ? '🧑' : '🤖' %></div>
             <div class="bubble"><% if (m.role==='assistant') { %>
+              <div class="chat-answer"><%- m.html %></div>
               <% if (m.sources && m.sources.length) { %>
-                <div class="chat-sources"><h4>Nguồn đã truy xuất (<%= m.sources.length %>)</h4>
+                <details class="chat-sources"><summary>Tài liệu tham khảo (<%= m.sources.length %>)</summary>
                 <% m.sources.forEach(function(source){ %>
                   <article class="card">
-                    <a href="/courses/<%= source.item_id %>">[item_id:<%= source.item_id %>] <%= source.title %></a>
+                    <a href="/courses/<%= source.item_id %>"><%= source.title %></a>
                     <p><%= source.excerpt || '' %></p>
                     <p class="muted small"><%= source.evidence_kind === 'source_text' ? 'Nội dung nguồn' : source.evidence_kind === 'synthetic' ? 'Dữ liệu mô phỏng' : 'Nguồn chưa xác minh' %> · <%= source.provenance || 'unknown' %></p>
                     <% if (source.safe_url) { %><a href="<%= source.safe_url %>" target="_blank" rel="noopener noreferrer">Mở nguồn gốc ↗</a><% } %>
                     <button type="button" class="btn-ghost chat-source-save" data-course="<%= source.item_id %>">Lưu tài nguyên</button>
                   </article>
                 <% }); %>
-                </div>
+                </details>
               <% } %>
-              <%- m.html %><% } else { %><%= m.content %><% } %></div>
+              <% } else { %><%= m.content %><% } %></div>
           </div>
         <% }); %>
       <% } else { %>
         <div class="chat-welcome">
-          <div class="cw-avatar" aria-hidden="true">{ }</div>
-          <h2>Trợ lý CNTT</h2>
-          <p>Trợ lý học tập CNTT thông minh — giúp bạn tìm đúng tài nguyên và đi đúng lộ trình.</p>
-          <div class="cw-feats">
-            <div class="cw-feat"><span class="cw-ic">🔍</span><div><b>Tìm kiếm</b><small>khóa học &amp; tài liệu phù hợp</small></div></div>
-            <div class="cw-feat"><span class="cw-ic">💡</span><div><b>Gợi ý</b><small>nội dung học cá nhân hóa</small></div></div>
-            <div class="cw-feat"><span class="cw-ic">🗺️</span><div><b>Lộ trình</b><small>từ cơ bản đến nâng cao</small></div></div>
-            <div class="cw-feat"><span class="cw-ic">❓</span><div><b>Giải đáp</b><small>mọi câu hỏi lĩnh vực CNTT</small></div></div>
-          </div>
+          <h2>Bạn muốn học gì hôm nay?</h2>
+          <p>Bạn có thể hỏi từ những điều cơ bản, mô tả lỗi đang gặp hoặc tìm cách thực hành. Chưa biết bắt đầu ở đâu cũng không sao.</p>
           <% if (prompts && prompts.length) { %>
             <div class="prompts">
               <% prompts.forEach(function(p){ %><button type="button" class="prompt-chip"><%= p %></button><% }); %>
@@ -58,11 +57,11 @@
     </div>
 
     <form id="chatform" class="chatbar">
-      <input id="chatinput" aria-label="Câu hỏi cho trợ lý" maxlength="2000" type="text" placeholder="Hỏi về lộ trình, khóa học, khái niệm CNTT..." autocomplete="off">
+      <input id="chatinput" aria-label="Câu hỏi cho trợ lý" aria-describedby="assistant-input-help" maxlength="2000" type="text" placeholder="Bạn đang muốn hiểu hoặc làm được điều gì?" autocomplete="off">
       <button class="btn-primary" type="submit">Gửi</button>
       <button id="chatstop" class="btn-ghost" type="button" hidden>Dừng</button>
     </form>
-    <p class="muted center small">Trợ lý chỉ trả lời chủ đề CNTT. Có thể mắc lỗi — hãy kiểm tra thông tin quan trọng.</p>
+    <p id="assistant-input-help" class="assistant-input-help">Nêu mục tiêu hoặc lỗi bạn gặp; đừng gửi mật khẩu hay khóa API. <a href="/learning">Xem lộ trình học</a></p>
   </section>
 </div>
 

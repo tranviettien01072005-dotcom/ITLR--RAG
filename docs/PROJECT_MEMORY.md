@@ -1,10 +1,470 @@
 # ITLR–RAG — Bộ nhớ kỹ thuật hiện hành
 
-Cập nhật: 2026-12-05. Thứ tự ưu tiên: yêu cầu phiên hiện tại → AGENTS/CONSTRAINTS →
+## Discovery hai bước và Jev shadow · 07/12/2026
+
+- RC6: Qdrant cô lập, 108/108 ranking qua HTTP khớp kết quả engine. Release Recall@5
+  0,8571 → 0,9048; confirmation 0,6875. So sánh câu gốc/chuẩn hóa, biên chunk,
+  tiêu đề và tập câu tuần tự độc lập ở [kết quả RAG](../reports/engineering-20261207/rag/RESULTS.md).
+- `eval.compare_chat_decisions --routing-split C|D|H` đi qua chat thật với baseline off.
+  Jev shadow trả về 10/13, 18/29 và 28/31 lượt chạm điểm định tuyến ở ba split.
+  Policy thí nghiệm khóa từ C (`comparison` 0,85, `debug` 1,0) chỉ cho ba biến thể
+  cùng family vượt policy và đủ slot trên H. Không có lần kích hoạt. Config phục vụ
+  mặc định off. Chi tiết [Jev](JEV_DECISION.md).
+- Working tree dùng `main@ff894a7e`; artifacts/bench/log của lượt thử nằm tại
+  `/var/tmp/itlr-query-14hD9g/`. G07, đánh giá bởi người và acceptance trên staging đích còn mở.
+
+## Remediation từ working tree ngày 07/12/2026
+
+Baseline là `main@ff894a7eb91e4385079b15ddafe7d20525f238cc` cùng 187 tệp
+tracked khác HEAD và 46 mục untracked theo short status. SHA-256 của binary diff
+trước khi sửa là `7a00886af542eab796bae83fc2902e810f0561b9b67f79b7c038838ce7f33bf4`.
+Các số bên dưới thuộc bộ thử cô lập. Bản sao trước sửa, JSON từng truy vấn, receipt,
+inventory và log được giữ trên máy thử ở `/var/tmp/itlr-ready.zW5fZX/`.
+
+- Diagnostic dùng stage của producer `assessDiagnostic`; browser gate kiểm sáu câu,
+  final/done, reload, logout và loại catalog. Hai build chỉ khác CSS cho version URL
+  khác nhau; restart giữ version và `ASSET_VERSION` vẫn có hiệu lực.
+- Counter plan/evaluate/coach tách khỏi generation/citation. Coach chỉ mang chunk ID
+  lấy từ đoạn nguồn thực. Ba race qua HTTP/PostgreSQL cho một 200 và một 409 mỗi
+  operation; replay đồng nhất, DB có đúng ba run, một submission, một cặp message.
+- Encoder E5/builder/probe dùng cùng commit và cache. Bỏ lọc toàn catalog khi
+  không chọn loại tài nguyên. ABBA trên 108 truy vấn/release 3.566 chunk giữ thứ
+  tự kết quả, p95 A/B/B/A 239,6 / 281,1 / 223,4 / 298,9 ms. Chưa chứng minh
+  giảm p95. Thêm mô tả ngắn vào vector catalog trên chunk index cố định giúp
+  dev Recall@5 từ 0,8333 lên 0,9167. Confirmation giữ 0,6875.
+- Trên release cũ, DeepSeek qua ASGI SSE trả `llm_extractive`, ID đúng và
+  binding verbatim ở một câu dev (2.174 ms). Jev shadow timeout ở 350 ms và trả
+  kết quả trong 385 ms ở budget chẩn đoán 2.000 ms. Jev giữ off; human
+  faithfulness/citation support đều `null`.
+- PostgreSQL → Parquet và Dagster Bronze dùng projection cho cả bốn bảng;
+  kiểm schema drift bằng cột canary. Restore 47 đối tượng PG, 283 courses,
+  10 messages và 6 enrollments. Drill rollback 283 → 8 → 283 kiểm cả marker DB
+  và manifest. Từ archive đã kiểm SHA, nạp 8 tài liệu vào Qdrant rỗng, probe đạt.
+- Qdrant pause/resume làm ready/search trả 503 rồi 200. Load 72/72 HTTP 200;
+  soak 180,8 s trên release cũ, 90 search và 18 SSE, p95 430,3/436,7 ms.
+  Memory cgroup đầu/đỉnh/cuối 1.069/1.079/1.065 MiB. Tắt generation khi đo.
+- Ghim SHA GitHub Actions, base API/Web và wheel Torch CPU. `npm audit` và
+  `pip-audit` không tìm advisory trong phạm vi đã quét, gồm phép kiểm phiên bản
+  upstream Torch riêng. Bandit 1.9.4 trên RC3 ghi 0 high, 26 medium, 48 low.
+  APT cài bản vá từ snapshot đã kiểm chữ ký và hash. OSV trên source package
+  Debian qua hai image giảm 99 → 81 và 113 → 105 advisory tương ứng. Tracker còn
+  79 open/2 undetermined ở API, 104 open/1 undetermined ở Web. Đây là số match
+  theo package/version. Phạm vi ảnh hưởng của từng advisory còn cần đánh giá.
+- `npm test` hai lượt 330 PASS/44 file, lint/typecheck/build đạt. DataLake 31 PASS
+  (hai cảnh báo deprecation của Dagster). Chromium trên catalog thật hai lượt
+  và deploy journey hai lượt đạt. Với image đã vá, thêm lượt qua Caddy/PG16
+  bookworm từ dump/Qdrant, HTTPS xác minh CA và hostname bằng client riêng;
+  cookie đăng nhập Secure/HttpOnly/SameSite=Lax. Chromium cho phép CA tự ký
+  trong context thử. Chi tiết gate ở [acceptance](../reports/engineering-20261207/ACCEPTANCE.md).
+
+- Full candidate `20261207-085709-e97991e7ac82` có 283 tài liệu, 3.944 chunk.
+  API ban đầu trả toàn tài liệu scikit-learn cho `python`. Glossary thêm Machine
+  Learning vào query. Sau sửa, `python` và `py` cùng trả bốn tài liệu Python Docs;
+  Chromium qua nguyên assertion trên stack HTTPS. Full suite RC6 đạt 1.048 PASS
+  trong 267,39 s. 108 ranking trên sáu tập giữ nguyên sau khi sửa bí danh.
+- Build lexical trước sửa khác SHA tại riêng từ điển IDF của BM25 do duyệt
+  `set(tokens)`. Sau sửa, hai lần chạy module `itlr.pipelines.build_model` trên cùng
+  catalog 283 dòng với `PYTHONHASHSEED=1` và `2` tạo bốn pickle trùng từng byte.
+  SHA-256 của `retrieval_model.pkl` là `e7fd94d715617469b17339613f87f65e9434418d6abaa8f6a102178a101da379`.
+- Trên full candidate, DeepSeek qua ASGI SSE trả `llm_extractive`, đúng expected
+  item và binding verbatim trong 3.157 ms cho một câu dev công khai. Sau khi
+  khởi tạo trust store trước inference, Jev shadow trả `definition` trong 264 ms
+  ở deadline 350 ms. Hai smoke chỉ kiểm đường tích hợp. Kết quả so sánh giữa
+  các index ở [báo cáo RAG](../reports/engineering-20261207/rag/RESULTS.md).
+- Rollback RC6 trên bộ thử đưa con trỏ và marker PostgreSQL về release
+  `20261206-193108-ca3e77c5c511`, còn 283 tài liệu. Web trả 503 trong lúc API
+  giữ index cũ. Sau restart, Chromium qua các bước đăng nhập, tìm kiếm, chat và
+  đọc lại tiến độ. Client TLS xác minh CA, hostname và cookie. Đối chiếu lại
+  `CURRENT.json`, SHA-256 manifest, marker DB và HTTPS `/ready` đạt.
+- Với generation tắt, soak 602 s ở concurrency 2 ghi 290 search và 58 SSE,
+  p95 lần lượt 559,9 và 589,4 ms. Chưa có số đo tải trên staging đích. Đối chiếu
+  executable trong hai image với snapshot Debian Tracker cho thấy 6/81 match API
+  và 7/105 match Web chỉ đích danh tiện ích vắng mặt trong image. Inventory theo
+  advisory ở `osv/*-rc6-components.json` trong bộ thử. 75 và 98 match còn lại
+  cần xét tính áp dụng.
+- API production từng có quyền ghi `itlr/engine.py` và thư mục chứa nó dù chạy
+  dưới UID 10001. Check cấu hình Compose đã resolve trả `false` trước sửa và
+  `true` sau sửa. API từ Compose với root chỉ đọc nạp được model, ghi được file
+  tạm và qua Chromium trên release legacy. CI giữ phép kiểm quyền root filesystem
+  và volume `/app/var`.
+- ABBA riêng bước retrieval với Qdrant thật trên index 3.944 chunk và 108 vector
+  E5 tính sẵn giữ nguyên thứ tự item/chunk. p95 trước/sau/sau/trước là
+  86,35 / 70,57 / 69,06 / 96,34 ms. Lượt đối chứng vector catalog cộng centroid
+  chỉ chạy ở dev, giữ nguyên cả recall, MRR và số câu âm trả rỗng.
+- Hai container chạy `python -m scripts.build_all_v2 --real-only --no-activate`
+  với `--result-file` riêng đều thoát 0 và trả receipt. RC6 tạo release
+  `20261207-094946-20488e52a267` trong 2.974,4 s, manifest
+  `031b1a3c18a0fa2a9aecc55164e1067df2f8e9a470acaf77d2fc2c9a1c210958`.
+  Đã đối chiếu mọi SHA-256 trong manifest. Chín trong mười pickle trùng RC3,
+  gồm toàn bộ vector và chunk metadata. Pickle BM25 trùng cả hai bản build
+  lexical sau sửa. Trong lượt đo, quota builder RC6 tăng từ 2 lên 3 CPU sau khi
+  RC3 kết thúc. Thời gian build chỉ mô tả lượt chạy này.
+- Trên đúng receipt RC6, FastAPI trả cùng danh sách ID ở 108/108 truy vấn.
+  HTTPS Chromium, client TLS và SSE đạt với API có root filesystem chỉ đọc.
+  Sau publish và sau rollback về legacy, fingerprint của 11 enrollment, 11 hội
+  thoại và 22 message đã tồn tại trước phép thử giữ nguyên. Bản nén của release
+  RC6 có SHA-256 `4be018a72cf08e4a80803f8671980c59eec8ab76b65006e044ad03ea91d9153d`.
+  Giải nén, kiểm từng SHA trong manifest và chạy `scripts.provision_qdrant` trên
+  instance phục hồi đã thêm một collection gồm 3.944 point, `ENGINE_PROBE_OK 8`.
+
+## Qdrant là vector backend duy nhất · 2026-12-07
+
+- Gỡ FAISS/hnswlib khỏi đường serving, hai embedding builder và dependency.
+  Build V2 kiểm collection Qdrant trước khi activate. Compose local/production có
+  Qdrant nội bộ. [Runbook nạp collection](../deploy/qdrant/README.md).
+- Qdrant 1.20.3 trên loopback, bản sao 283 tài liệu: `scripts.provision_qdrant`
+  thành công. Chặn import hai thư viện cũ rồi kiểm `/ready`, `/api/search` (3 kết quả)
+  và `/api/chat` (extractive). Không gọi provider trả phí.
+- Build và probe 8 tài liệu thật, 12 đoạn bằng E5 offline. Thư mục mới không có
+  `ann_*`. Engine mở lại collection theo cùng manifest ở chế độ chỉ đọc.
+  Compose local/production và release overlay qua `config --quiet`.
+- Full `python -m pytest -o addopts= -q` với khóa provider unset: 1.017 PASS (98,25 s).
+  Web typecheck/lint/build và 308 Vitest PASS. Ruff và `git diff --check` PASS.
+- Chưa đổi runtime, con trỏ release hoặc xóa artifacts đang phục vụ. Release cũ
+  có thể nạp lại vào Qdrant từ `chunk_meta.pkl` và `chunk_embeddings.pkl` sau kiểm integrity.
+
+## Qdrant hybrid · 2026-12-07
+
+- Nạp và mở collection Qdrant 1.20.3 theo SHA manifest/catalog trong engine, probe trước
+  activate và trả 503 khi backend mất khả dụng. Kiểm FastAPI `/ready`, search, lỗi
+  Qdrant mô phỏng và phục hồi với collection thật trên loopback. Bản sao 283 nguồn
+  dùng artifacts cũ để đối chiếu. Builder mới chạy offline với multilingual E5 và
+  probe thành công trên 8 tài liệu thật, 12 chunk. Chưa xác nhận rebuild toàn bộ corpus
+  với cách chia đoạn mới. Runtime, database và pointer đang phục vụ giữ nguyên.
+- `python -m eval.compare_retrieval --arm hybrid --out …` trên cùng bản sao 283 nguồn,
+  chạy riêng từng backend, mỗi arm một thread BLAS. Qdrant và FAISS trả cùng thứ tự
+  item ở cả 108 query có nhãn do kỹ sư soạn. Confirmation Qdrant Recall@5
+  `0,6875`, từ chối đúng `5/6` câu negative, p95 `124,8 ms`; FAISS p95
+  `109,6 ms`. Đây là phép đo tuần tự, không phải kết quả tải đồng thời.
+- `--min-pct 82/86 --sets engineering`: 82 cho holdout recall 1,0 nhưng chỉ từ chối
+  `2/6` negative. 86 giữ `5/6` negative ở holdout nhưng recall còn `0,4167`.
+  Giữ 84 cho discovery. Web áp chính sách nội bộ, API vẫn nhận `min_pct`.
+- `--arm rerank --sets confirmation`: CrossEncoder BGE ở CPU, pool mặc định tối đa
+  32, recall vẫn `0,6875`, MRR giảm từ `0,6875` xuống `0,6250`, p95 tăng từ
+  `124,8 ms` lên `7.743,3 ms` và mean CPU từ `97,9` lên `1.545,3 ms`.
+  Giữ rerank tắt mặc định cho Qdrant. Số đo CPU/RSS là của tiến trình Python.
+- Kết quả từng query và hash input lưu tại
+  [qdrant-hybrid-2026-12-07](../reports/final-e2e-evidence/qdrant-hybrid-2026-12-07/).
+  Human entailment và human citation support vẫn `null`.
+- Smoke có ủy quyền với khóa chỉ qua stdin/bộ nhớ. DeepSeek trả phản hồi 1.082 ms
+  với nguồn Docker truy hồi từ Qdrant nhưng không bind được citation. Với một fixture
+  có bằng chứng hiển nhiên, DeepSeek bind quote đúng và citation valid trong 1.465 ms.
+  Jev `jev-1.14.0` trả schema hợp lệ, nhãn `comparison`, 309 ms trong chế độ shadow.
+  Các phép đo đơn lẻ không thay calibration hoặc cấu hình provider đang phục vụ.
+- Web chạy `npm run typecheck`, `npm run lint`, `npm run build` và `npx vitest run`;
+  308 test PASS. Ruff và `git diff --check` PASS.
+- Full Python `python -m pytest -o addopts= -q` với khóa provider unset, model offline,
+  rerank tắt và một thread BLAS: 1.029 PASS (91,59 s). Compose local + release profile
+  Qdrant qua `docker compose config --quiet`.
+
+## Giao diện học · 2026-12-07
+
+- Áp dụng frontend-design/frontend-ui-engineering: palette xanh lá trầm, sidebar sáng, body 16px, vùng bấm radio lớn, focus rõ, đường chặng học, dashboard có lối vào ba cách học. Cập nhật copy trợ lý/dự án/lộ trình; không đổi API, DB hay model.
+- `web`: typecheck/lint/build PASS; Vitest 306 PASS (7,49s). Chrome trên stack cô lập với 283 nguồn, hai lượt PASS: dashboard/learning/chat/journey tại 1440/390/320px không tràn ngang, menu mobile, radio bàn phím, diagnostic → liên kết dự án → tạo/nộp/reload, giữ kế hoạch cũ. 0 page exception/HTTP 5xx. Đã xem ảnh dashboard desktop, learning desktop và chat mobile. Independent scoped review không có blocker.
+- Evidence: `reports/engineering-20261207/study-ui/verification.json`, screenshots và SHA256. Không phải full WCAG audit; generation tắt trong test, không đo lại model. Không thay Python nên không chạy lại pytest trong lượt UI. Giữ các blocker/gate rộng hơn ở checkpoint trước.
+
+## Liên kết lộ trình → dự án · 2026-12-07
+
+- Roadmap đã có `projectUrl` nhưng view bỏ qua; Journey không đọc project query. Bổ sung nút mở dự án, allowlist hai slug và chọn sẵn mẫu. GET không thay kế hoạch; POST vẫn giữ validation/quyền và lịch sử.
+- Regression mới: 7 FAIL trước sửa → PASS; focused 44 PASS. Full Web `npx vitest run`: 306 PASS; typecheck/lint/build PASS. Chrome trên PostgreSQL/FastAPI/Web cô lập với 283 nguồn chạy hai lượt PASS: diagnostic v2 → link deploy → reload → tạo kế hoạch → nộp bài; giữ kế hoạch cũ, 0 page exception/HTTP 5xx. Generation tắt; không chứng minh real-model.
+- Full Python (provider keys unset): `968 passed in 87.43s (0:01:27)`. Independent review liên kết không có blocker.
+- Evidence: `reports/engineering-20261207/project-links/`. Web localhost:3000 đã restart với môi trường cũ; backend DeepSeek không restart. Không migrate database đang phục vụ.
+- Phạm vi nâng cấp assistant/placement rộng hơn vẫn chưa hoàn tất; đặc biệt stage diagnostic 0–2 và roadmap 1–3 cần regression tích hợp và đồng bộ ở lượt tiếp theo. Không coi suite xanh là xác nhận đúng việc ưu tiên kỹ năng yếu. Laya giữ off: held-out lịch sử assist không kích hoạt quyết định nào, chưa đủ cơ sở bật phục vụ.
+
+Cập nhật: 2026-12-06. Thứ tự ưu tiên: yêu cầu phiên hiện tại → AGENTS/CONSTRAINTS →
 code và bằng chứng chạy mới → nhật ký lịch sử. Kế hoạch cũ không cấp quyền commit,
 publish, migration hoặc gọi provider trả phí.
 
+### Agent + DeepSeek · 2026-12-07 (ủy quyền provider trực tiếp từ người dùng)
+
+- Coach escape dữ liệu trong prompt và giới hạn trên chuỗi sau escape, tổng system/user ≤12.000 ký tự; giữ ranh giới các vùng và ưu tiên câu hỏi. RED: 5 ca chèn thẻ; review độc lập tìm thêm ca mở rộng `&` vượt ngân sách, RED trước sửa và PASS sau sửa.
+- Client DeepSeek chat/stream gửi `thinking=disabled` mặc định, opt-in `DEEPSEEK_THINKING=enabled`, từ chối cấu hình sai. RED 5 ca trước sửa. Đọc tài liệu chính thức và gọi `/models` thật xác nhận `deepseek-flash`. A/B một prompt: mặc định 1,495s/340 completion tokens, disabled 1,051s/262; không coi là benchmark thống kê hoặc nguyên nhân đã chứng minh của LLMError đầu tiên.
+- Fresh full Python **931 PASS (87,65s)**; Web **248 PASS / 40 files**, typecheck/lint/build PASS; focused **158 PASS**. [Logs, scripts và kết quả](../reports/engineering-20261207/deepseek-agents/verification.json). Unit tests unset cả hai provider keys.
+- API thật trên localhost:8000: plan/review tĩnh/Coach/refusal/chat SSE trả 200; Coach có phản hồi DeepSeek thật 0,915s và có fallback do citation sai. Chat final `llm_extractive`; không đánh đồng với prose generation hoặc entailment. Browser Chrome chỉ kiểm trang đăng nhập localhost:3000, HTTP 200/0 exception, chưa authenticated E2E trong lượt này.
+- API/Web đang chạy local. Key chỉ ở bộ nhớ tiến trình backend, không lưu vào source/env/log/report; restart cần cấp lại. Web thiếu hàng `catalog_sync_release`: xác minh checksum 283 resources khớp engine, không pending publication, lock transaction rồi insert identity hiện hành; không sửa catalog/users/schema. Hai readiness trả 200 sau đó.
+- Chưa đạt toàn bộ G01–G15; CF model vẫn thiếu, citation fallback vẫn có, human faithfulness chưa đo.
+
+### Dự án deploy thay vì ép FastAPI · 2026-12-07
+
+- Tái hiện API: mục tiêu “Tôi muốn thực hành deploy ứng dụng” vẫn trả `expense-api`/POST expenses. Nguyên nhân là template, Web payload/schema/SQL, quiz và CHECK PostgreSQL đều khóa dự án FastAPI.
+- Thêm `deploy-app` (5 mốc/6 nhiệm vụ), chọn auto hoặc tường minh; query retrieval theo dự án; quiz DevOps, nộp text/config/runbook, ghi project/track đúng. `/journey?new=1` tạo kế hoạch thay thế, giữ kế hoạch cũ. Chỉ hỗ trợ hai template, chưa hỗ trợ dự án tùy ý.
+- Rubric deploy review tài liệu tĩnh, `execution=not_run`/`runtime_verified=false`; không chạy Docker, xác minh log hoặc bảo đảm YAML hợp lệ. Independent review phát hiện USER bị ghi đè; bốn ca RED rồi sửa kiểm USER stage cuối.
+- Browser thật PostgreSQL/FastAPI/Express/Chrome **2 lượt PASS**: tạo FastAPI rồi chuyển deploy, quiz DevOps, không có nhiệm vụ FastAPI, nộp nhiệm vụ đầu đạt review tĩnh/mở nhiệm vụ kế, reload giữ tiến độ; DB giữ hai kế hoạch superseded và hai deploy active/track devops. 0 browser exception/5xx. Lượt đầu phát hiện CHECK database chỉ cho expense-api (502), đã sửa; một lỗi harness đọc response body sau navigation được giữ riêng.
+- **963 Python tests PASS (85,19s)**, **252 Web tests PASS**, typecheck/lint/build/Ruff/diff PASS. [Bằng chứng](../reports/engineering-20261207/deploy-journey/verification.json).
+- Runtime localhost:8000/3000 đã restart, DeepSeek giữ trong bộ nhớ backend. Nâng duy nhất CHECK `learning_plans_project_slug_check` của DB local; checksum toàn bộ 3 kế hoạch trước/sau không đổi. API thật trả deploy-app/6 nhiệm vụ; Web ready 200. Không tự thay mục tiêu hay kế hoạch đang học của người dùng.
+
 ## Chu kỳ mới nhất
+
+### Refresh metadata invalidation và BM25 · 2026-12-07
+
+- Sau sửa, full Python chạy hai lượt liên tiếp: **919 PASS / 85,78s**, **919 PASS / 90,95s** với provider keys unset, generation/reranker tắt và một thread BLAS. [Logs và SHA256](../reports/engineering-20261207/category-regression/SHA256SUMS.txt). Independent review B01–B04 không có finding chặn, **65 test PASS**; chỉ review các sửa đổi này, không thay full-diff review.
+- [Chrome chat/Journey](../reports/engineering-20261207/chat-journey-browser/verification.json) chạy hai lượt thật: SSE, click nguồn, lịch sử sau reload; tạo Journey, needs_revision, coach và persistence. Generation tắt; chưa chứng minh successful assessment/cancellation hoặc real-model E2E.
+
+- Tái hiện refresh bỏ rebuild khi đổi `Source.category` trong `extras_json` mà crawl báo unchanged. Fingerprint nay gồm category; chỉ đổi `max_items_per_run` vẫn idempotent. Regression qua `refresh.main()` trên SQLite/artifacts tạm FAIL trước sửa, PASS sau. `tests/test_refresh_invalidation.py`: **39 PASS**, 1,93s; assertion bổ sung crawl-limit được chạy lại **1 PASS**. Logs `/tmp/itlr-category-red.log`, `/tmp/itlr-category-green.log`.
+- BM25 query bỏ function words tiếng Việt có dấu, giữ document vocabulary/length và legacy pickle. Parent chạy độc lập BM25/chunks/retrieval: **24 PASS**, 2,72s. A/B dev/holdout/challenge không đổi recall hoặc negative-empty; không coi là giải quyết G07. Bằng chứng [rag-stopwords](../reports/engineering-20261207/rag-stopwords/comparison.json).
+- Rerun full Python trước hai thay đổi trên: **916 PASS**, 84,06s; [bằng chứng lưu kèm SHA256](../reports/engineering-20261207/recheck-20261206T230151Z/provenance.json). Đây không phải chứng nhận tree sau sửa. Dense/hybrid all-set đã chạy đồng thời: timing chỉ quan sát, không dùng làm benchmark SLO so sánh cô lập.
+- Chrome stack thật cô lập chạy register/search/details hai lần; [scope và gaps](../reports/engineering-20261207/browser-current/verification.json). Chat/Journey/social/upload/admin/reset chưa được chứng minh bởi các lượt này. [Security/resilience](../reports/engineering-20261207/security-resilience/verification.json): restore/restart PostgreSQL fixture PASS, không chứng minh HTTP toàn stack sau recovery; torch CPU audit chưa bao phủ, Bandit cần triage.
+
+### Bootstrap offline corrections · 2026-12-07
+
+- Import snapshot giữ metadata nguồn từ cấu hình; engine probe kiểm title và đúng ID thuộc candidate thay truy vấn cố định Kubernetes. Parent review diff và chạy lại `env -u DEEPSEEK_API_KEY -u OPENAI_API_KEY USE_OLLAMA=0 DISABLE_RERANKER=1 .venv/bin/python -m pytest tests/test_index_probe.py tests/test_export_curated_snapshot.py -o addopts='' -q`: **24 PASS (3,10s)**. CHANGELOG và runbook DEPLOY đã cập nhật; `git diff --check` PASS.
+- Bằng chứng của nhánh bootstrap: [verification.json](../reports/engineering-20261207/bootstrap/verification.json), kèm logs/SHA256. Import 283 nguồn, Docker build/pip check PASS; build network-disabled 8 tài liệu/85 chunk, self-retrieval 8/8. Chưa build embedding toàn bộ 283 tài liệu hoặc xác minh PostgreSQL/browser; không coi G01 toàn stack đã đạt.
+
+### Hybrid confirmation diagnostic · 2026-12-07
+
+- Reranker confirmation mới: `eval.compare_retrieval --arm rerank --sets confirmation --out /tmp/itlr-rerank-confirmation-fresh.json` với cùng env offline bên dưới exit 0. Recall@5 `0,6875`, MRR `0,625`, negative-empty `5/6`, p95 `7.445,6 ms`, peak RSS `2.465,4 MiB`. Không tăng recall so với hybrid, không đủ bằng chứng để bật phục vụ.
+
+- Chạy lại `env -u DEEPSEEK_API_KEY -u OPENAI_API_KEY HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 USE_OLLAMA=0 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python -m eval.compare_retrieval --arm hybrid --sets confirmation --diagnose --out /tmp/itlr-hybrid-confirmation-diagnostic.json` trên artifact real-only 283 item; lệnh exit 0. Input hashes trong JSON được giữ để đối chiếu tập frozen.
+- Confirmation Recall@5 hybrid = 0,6875; lexical lần chạy mới = 0,8750 (`/tmp/itlr-rag-lexical-recheck-20261207.json`). Hybrid từ chối đúng 5/6 câu negative; lexical 0/6. Năm câu VI `5031`, `5062`, `5073`, `5084`, `5109` đều có `ceiling_recall=0` khi áp ngưỡng cosine 0,84 trước ranking; 4/5 query không bị chuẩn hóa đổi nội dung. Đây là mất ứng viên trước RRF/reranker, chưa có bản sửa được kiểm chứng; **G07 chưa đạt**. Không hạ ngưỡng hoặc đổi frozen judgments để hợp thức hóa PASS.
+- Kiểm BM25 chunk trực tiếp trên cùng artifact: điểm chunk tốt nhất của năm tài liệu đúng lần lượt `9,75 / 11,12 / 13,23 / 26,53 / 6,41`; top chunk thường thuộc tài liệu CI/CD khác (`5266–5273`) với điểm cao hơn. Câu negative cũng có BM25 cao đến `45,7`. Vì vậy mở cổng chỉ dựa điểm BM25 tuyệt đối sẽ tăng false positive; cần thiết kế và đánh giá cổng độc lập trên held-out trước khi sửa serving.
+- Fresh full-arm rerun (cùng input/corpus SHA nêu trên, artifact `20261206-193108-ca3e77c5c511`, model cache offline, keys unset): `python -m eval.compare_retrieval --arm dense --out /tmp/itlr-dense-all-fresh.json` và `--arm hybrid --out /tmp/itlr-hybrid-all-fresh.json` đều exit 0. Recall@5 theo release/dev/holdout/confirmation: dense `0,9286/0,8333/0,7500/0,6875`; hybrid `0,9286/0,8333/1,0000/0,6875`. Negative-empty lần lượt dense `1/0,8333/0,8333/1`, hybrid `1/0,8333/0,8333/0,8333`. Peak process RSS khoảng 1.556 MiB mỗi arm, p95 truy vấn hybrid khoảng 155–197 ms theo split trong lần chạy này. Chưa chạy reranker full-arm mới; các phép đo trước đó vẫn chỉ là lịch sử.
+
+### Sửa HTTP 500 của coach · 2026-12-07
+
+- Log FastAPI xác nhận `run_coach` gọi `.get()` trực tiếp trên tuple do retrieval
+  trả về. Đọc nhóm tài liệu từ tuple trước khi gọi coach.
+- Hai ca API với fixture engine (có nguồn và không có nguồn) tái hiện HTTP 500
+  trước sửa, rồi PASS sau sửa. `env -u DEEPSEEK_API_KEY -u OPENAI_API_KEY ITLR_AGENT_LLM=0 .venv/bin/python -m pytest tests/test_agent.py -o addopts='' -q`
+  đạt 57 PASS. `git diff --check` PASS. Chưa restart API đang phục vụ.
+
+### Chẩn đoán 404 và bài áp dụng ISBN · 2026-12-06
+
+- Kế hoạch có lý do và nhịp từng mốc; review có tiêu chí ưu tiên; coach phân nhánh
+  chẩn đoán theo lựa chọn. Bài ISBN chấm theo luật trong Web và lưu riêng ở task messages.
+- PASS: `env -u DEEPSEEK_API_KEY -u OPENAI_API_KEY .venv/bin/python -m pytest tests/test_agent.py tests/test_chatbot_quality_vi.py -o addopts='' -q` (68),
+  `cd web && npm run typecheck && npx vitest run src/routes/journey.routes.test.ts src/services/journey.test.ts src/views/views.test.ts` (36),
+  `node --check web/src/public/journey.js`, `git diff --check`.
+- `.venv/bin/python -m eval.eval_decision_routing --summarize-saved reports/laya-decision-poc-2026-12-06/holdout_final.json`
+  đọc 27 câu rule bỏ sót, 0 assist accepted. Chưa đo Laya mới hoặc thử điều phối
+  sư phạm. Chưa chạy full suite hay E2E trình duyệt/PostgreSQL cho bài ISBN.
+
+### Bài luyện 404 trong Journey · 2026-12-06
+
+- Reviewer gợi ý bài luyện theo tiêu chí 404. Coach cung cấp hai nhánh tự chọn
+  và bài áp dụng ISBN. Chưa chấm bài áp dụng, chưa đo Laya cho quyết định sư phạm.
+- PASS: `env -u DEEPSEEK_API_KEY -u OPENAI_API_KEY .venv/bin/python -m pytest tests/test_agent.py -o addopts='' -q` (53),
+  `cd web && npm test -- --run src/routes/journey.routes.test.ts src/views/views.test.ts` (28),
+  `node --check web/src/public/journey.js` và `git diff --check`.
+- Chưa chạy full suite hoặc E2E trình duyệt.
+
+### Mở rộng corpus CI/CD & ML · 2026-12-06
+
+- Thêm 22 trang official vào `configs/curated.resources.json`: GitHub Actions
+  (CC-BY-4.0), GitLab CI/CD (CC-BY-SA-4.0), scikit-learn và PyTorch tutorials
+  (BSD-3-Clause). Crawl **294/294 trang, 0 lỗi**; catalog real-only **283 tài liệu**.
+- Phân loại theo source: OWASP/FastAPI security → An ninh mạng; CI/CD → DevOps;
+  scikit-learn/PyTorch → Trí tuệ nhân tạo. Snapshot hiện tại: Lập trình 108, DevOps 61,
+  AI 47, CSDL 40, An ninh mạng 27.
+- Thêm `platform`/`level` hiển thị (hết lặp “author · author”), license files trong
+  `data/licenses/`, và category override trong `Source.extras_json`.
+- Search: bỏ cụm chung (“lộ trình”, “cơ bản”, “khóa học”...), concept evidence gate chỉ
+  giữ title/topics khớp concept. CI/CD trả GitLab/GitHub docs; ML trả scikit-learn;
+  An ninh mạng trả OWASP; query thiếu dữ liệu trả rỗng kèm ghi chú.
+- Candidate đã được copy vào `var/artifacts/versions/20261206-193108-ca3e77c5c511`
+  và **activate**: `CURRENT.json` trỏ bản real-only 283 (`items=283`,
+  `catalog_mode=real`). PostgreSQL/Web sync 283, `/ready` API/Web đều 200. Bản mixed
+  5.261 cũ vẫn còn trong `history` để rollback. Full gate: **877/877 Python PASS**,
+  **238/238 Web PASS**; search CI/CD/ML/An ninh mạng đã kiểm trực tiếp.
+
+### Phase 2 — catalog P1, deep-module refactor và runtime deps · 2026-12-06
+
+**P1 runtime catalog (local).** Pointer `20261205-161644-302b7c516ddb` trỏ artifact
+5.261 item: 5.000 `legacy:synthetic` (ID 1–5000) + 261 crawl (ID 5001–5273). Engine
+digest `47d719…`; PostgreSQL `courses` có 261 crawl, digest `47648d…`; Web `/ready`
+so digest crawl-subset của PG với digest đầy đủ của engine ⇒ **503** nếu Web chạy, còn
+search FastAPI đang trả 95% item synthetic. Code hiện tại đã chặn tái diễn: build mặc
+định `real_only=True`, `--include-legacy` bắt buộc `--no-activate`,
+`verify_web_catalog._check_index_rows` từ chối candidate synthetic. Chạy
+`build_catalog(real_only=True)` cho đúng 261 item, digest `47648d…` khớp PG/Web.
+**Không rebuild/activate artifact đang phục vụ** trong lượt điều tra P1 ban đầu; cần
+phê duyệt vận hành để build real-only → probe → activate → reload → sync Web. Đây là
+blocker local, không phải verdict production. **Đã remediate sau đó:** candidate 283
+real-only được probe PASS, activate và sync PostgreSQL/Web; xem mục “Mở rộng corpus
+CI/CD & ML”.
+
+**Refactor (5 hàm mục tiêu).** `code_review._python_facts` F66→A5,
+`_function_facts` F51→A1; `decision.parse_decision` E32→A2;
+`presentation.synthesize_answer` E31→A2 (5 builder theo mode);
+`scripts/refresh_pipeline.main` F54→E33 (`_build_candidate`,
+`_resume_pending_release`). Rubric characterization 190 lượt/931 tiêu chí vẫn
+SHA-256 `a9e9ff98…`; 5 mode presentation vẫn khớp SHA-256 đã freeze. Không đổi
+REST/SSE/CLI/schema/pickle contract.
+
+**Quan sát catalog.** Fingerprint engine thêm `synthetic_items` và `catalog_mode`
+(`real|mixed|unknown`) để `/health` phát hiện artifact lẫn synthetic. Test mới chặn
+candidate synthetic, real-only catalog lẫn legacy, và provenance real/mixed/unknown.
+
+**Dependency/Docker.** `requirements-runtime.txt` (runtime + ingest) tách khỏi
+`requirements-eval.txt`. API image cài runtime với `-c requirements-cpu-py312.lock`
+(constraint), không còn `-r lock` kéo toàn bộ eval. Image `2,76 GB → 2,6 GB`
+(−160 MB), package `100 → 87`; `lightgbm/shap/matplotlib/pytest` không còn trong image
+(trước đó import còn lỗi `libgomp.so.1`). `requirements.txt` vẫn full cho dev/CI/eval.
+
+**Kiểm chứng.** 875/875 Python PASS, coverage `itlr/` 77,46% (6.549/8.455);
+238/238 Vitest PASS (53,07% dòng), Web typecheck/lint/build PASS. DataLake 30/30 PASS
+(Python 3.11 + Dagster 1.5.9, 2 warning deprecation). PostgreSQL disposable: migrate
+schema hiện tại + `web/integration/catalog.cjs` PASS (identity, tombstone, retry,
+concurrency, enrollment). Retrieval lexical (261 item, 23 query, 3 repeat): Recall@5
+0,9762, MRR@5 0,7714, nDCG@5 0,8195; peak RSS 442,8 MiB. Docker build PASS; container
+không artifacts `/live` 200, `/health`/`/ready` 503, `/metrics` 403; với volume artifacts
+`/ready` 200 và `/health` trả `items=5261`, `synthetic_items=5000`, `catalog_mode=mixed`.
+Bandit 0 High, pip-audit 0 advisory trên gói audit được (torch CPU không audit được),
+npm audit 0. **NOT VERIFIED:** serving/browser E2E trên PG (bị chặn bởi artifact P1),
+backup/restore, soak dài, human faithfulness và production SLO.
+
+### Dọn dead code và giảm complexity rubric · 2026-12-06
+
+Phạm vi: chỉ source Python đã kiểm chứng zero-reference; không đổi REST/SSE/CLI/schema,
+artifact hay đường retrieval. Baseline và sau sửa đo trên cùng working tree.
+
+- Gỡ `itlr/chatbot/opencode_client.py` (27 dòng, không caller), 119 dòng item-retrieval
+  legacy trong `itlr/core/recommender.py` (`recommend`, `recommend_by_query`,
+  `query_item_score`, `hybrid_score`, `compute_similarity`, `tags_to_corpus`), helper
+  không dùng (`coach.retrieval_queries`, `extract._clean_html_soup`,
+  `plan.all_task_slugs`, `store.reactivated_count`) và hằng `VERSIONS_DIR`,
+  `LAST_RUN_JSON`.
+- Tách `rubric._status_for` (radon F 97) thành evaluator theo `kind`; dispatcher còn A (5).
+  Giữ nguyên message, evidence, thứ tự tiêu chí và semantics. Thêm test chặn drift giữa
+  `_CODE_KINDS` và `_KIND_EVALUATORS`.
+- `.claude/worktrees/` (108 MB, 4 worktree tạm) vào `.gitignore`; không xóa worktree.
+
+**Đo.** Python 33.186 → 33.046 dòng (−140). Radon trung bình 5,56 → 5,52; `itlr/` không
+còn F/E ngoài `code_review` (F 66/F 51), `presentation.synthesize_answer` (E 31) và
+`decision.parse_decision` (E 32) — giữ nguyên vì là đường xử lý đã được kiểm chứng.
+`ruff`, `compileall`, `git diff --check` PASS.
+
+**Kiểm chứng.** 872/872 Python PASS; 238/238 Vitest PASS (53,07% dòng); typecheck/lint
+PASS. Coverage statements `itlr/` 76,65% → 77,26% (8.455 → 8.381 câu lệnh). Rubric
+characterization 190 lượt/931 tiêu chí cho output SHA-256 `a9e9ff98…` khớp baseline.
+Bandit 0 High (27 Medium), pip-audit 0 advisory trên gói audit được (torch CPU
+không audit được), npm audit 0, `uv pip check` 103 gói tương thích. Docker image build
+từ working tree; container `/live` 200, `/ready` 503 khi không mount artifacts (đúng
+hành vi fail-closed). Uvicorn trên host với artifacts hiện có: `/ready` 200,
+`items=5261`, version `20261205-161644-302b7c516ddb`. Lexical diagnostics hiện tại
+(261 item, 23 query, 3 repeat, không rerank): Recall@5 0,976, MRR@5 0,771, nDCG@5 0,820,
+p95 93,4 ms; đây là số của bộ query hiện tại, không phải A/B với baseline 8 query cũ.
+
+**Không chạy lại.** DataLake suite (thiếu Dagster trong venv local), PostgreSQL/Web
+integration và E2E browser (không đổi code Web/PG), human faithfulness và production
+SLO (vẫn `null`/NO-GO). Retrieval A/B không cần vì diff chỉ xóa hàm zero-reference.
+
+**Debt còn lại.** `code_review._python_facts/_function_facts`, `presentation.synthesize_answer`,
+`decision.parse_decision` và `scripts/refresh_pipeline.main` vẫn là hàm dài; chỉ nên tách
+khi có nhu cầu sửa hành vi và test bao phủ tương ứng.
+
+### Refactor sau LOCAL READY · 2026-12-06
+
+Checkpoint trong lúc kiểm chứng. Baseline là working tree sau remediation, gồm 1.186
+file trong `/tmp/itlr-refactor.6d02013x/before`. Đối chiếu từng file bằng
+`before-sha256.json`. Đợt này đã sửa catalog, embedding, rubric, provenance của eval
+và vòng đời request Web. Hướng dẫn native đã cập nhật thứ tự migrate, build và publish.
+
+Suite Python cuối đạt 871 PASS, coverage statements trên `itlr/` 76,65%. Web đạt
+238 PASS, coverage dòng 53,07%. DataLake đạt 30 PASS. Hai test mới tái hiện trường
+hợp rubric bỏ qua handler hỏng sau một handler hợp lệ. Sau sửa, bộ 931 kết quả
+tiêu chí trên 190 lượt đánh giá khớp baseline từng byte.
+
+Build E5 toàn corpus đang chạy ở `/tmp/itlr-refactor.6d02013x/full-rebuild`.
+Đợt Docker/PG cuối lấy đường dẫn từ `/tmp/itlr-refactor.6d02013x/system/final-directory`.
+Chỉ chốt verdict sau khi có kết quả của hai phép kiểm trên.
+
+### Remediation tiếp nối từ `ff894a7` · 2026-12-06
+
+**LOCAL READY**, Linux single-host. Cả 21/21 finding trong phạm vi yêu cầu và một
+lỗi build corpus nhỏ phát hiện lúc kiểm chứng đã VERIFIED local. OPEN, IN PROGRESS
+và BLOCKED đều bằng 0 trong phạm vi này. [Bằng chứng, metrics và danh sách file](../reports/final-e2e-evidence/remediation-2026-12-06/verification.json)
+có [SHA-256](../reports/final-e2e-evidence/remediation-2026-12-06/SHA256SUMS.txt).
+Log gốc ở `/tmp/itlr-remed.fKGnU8` trừ khi ghi đường dẫn khác.
+
+| Finding | Trạng thái | Nguyên nhân, thay đổi và bằng chứng |
+|---|---|---|
+| P1-01 Catalog consistency | VERIFIED | CSV từng xuất từ corpus khác index. Candidate đã probe nay cung cấp catalog cho build, export và PG. So đủ 16 trường của 261 tài nguyên, 0 thiếu hoặc lệch. Chrome mở đúng 8/8 detail với mỗi ngưỡng 0 và 84. Xem `/tmp/itlr-closeout-e2e.NYDG79/browser/gate.log`. |
+| P1-02 Resource identity | VERIFIED | ID từ CSV cũ có thể trỏ sang tài nguyên khác. Kiểm owner và link hai chiều, tách miền ID và giữ tombstone. PG16 kiểm enrollment, blank link, metadata, retry và concurrent append. Sau release đầu tiên, chỉ coordinator được đổi hàng crawl. Bốn batch chứa CSV cũ bị rollback. Xem `floor-green.log`, `stale-crawl-green.log` và `web/integration/catalog.cjs`. |
+| Publication và idempotency | VERIFIED | Các bước ghi rời nhau có thể thực hiện lặp lại. Request key, transaction PG, receipt và replay theo version cho phép hoàn tất sau gián đoạn. Kiểm qua `web/integration/catalog.cjs` và `pinned-release-faults.log`. |
+| Atomic CSV/snapshot | VERIFIED | Ghi hai đích riêng từng để lộ snapshot cũ. Hai alias đọc một generation có pointer nguyên tử. Đã ngắt process tại từng rename khi chuyển file legacy. Xem `tests/test_export_web_catalog.py`. |
+| Immutable release candidate | VERIFIED | Mirror có thể đổi giữa build và export. Catalog nằm cùng index, tạo version độc quyền, kiểm SHA-256 khi retry. Receipt mới sai tên version hoặc thiếu digest hợp lệ bị từ chối trước khi ghi trạng thái pending. Bản cũ chỉ dựng catalog từ index đã kiểm integrity. Xem `release-review-final.log`, `private-version-green.log`. |
+| Refresh khi fingerprint giữ nguyên | VERIFIED | Nhánh bỏ build từng bỏ qua publish/sync/reload còn chờ. Coordinator dùng lại version và receipt đang chờ. Xem `tests/test_refresh_invalidation.py`. |
+| Build policy fingerprint | VERIFIED | Đổi preset, bật CF hoặc đổi kích thước/overlap chunk cần index khác. Các tham số này cùng nội dung nguồn tham gia fingerprint. Xem `final-refresh-green.log`. |
+| Retention và deferred activation | VERIFIED | GC từng có thể xóa candidate chờ sync hoặc ảnh hưởng artifact legacy. Khóa candidate, marker deferred, active pointer và rollback target xác định bản cần giữ. Xem `tests/test_versioning.py`. |
+| Pointer, history và rollback | VERIFIED | Ghi mirror thất bại sau commit từng báo sai kết quả activate. Pointer chứa lịch sử chính, mirror lỗi phát warning và được sửa khi retry. Process exit rồi rollback có test riêng. Xem `release-review-final.log`. |
+| DB → CSV | VERIFIED | Sau commit hoặc khôi phục CSV từ backup, projection có thể cũ. Outbox lưu source và tombstone. Projector chạy lại khi file đổi hoặc restart. Xem `identity-reconcile-green.log`. |
+| Stale lock và multiline CSV | VERIFIED | Việc thu hồi marker cũ có race, còn tách vật lý từng dòng làm vỡ field có newline. Flock dùng cùng inode giữa Node/Python, parser đọc record CSV. Có kiểm tra concurrent writers và SIGKILL. |
+| FAISS full-corpus ranking | VERIFIED | Dense path từng sắp xếp cả corpus. Tính cosine theo tập đủ điều kiện rồi chọn top-k, giữ floor, tie-break và unique item. Xem `resume-chunks-{baseline,current}.log`. |
+| Rubric evidence | VERIFIED | Bằng chứng ở hàm ngoài scope có thể đổi điểm task. Phân tích AST theo handler/test, scope của helper và thân dependency. Xem `independent-final.log`. |
+| Sidecar validation | VERIFIED | Model list, digest hoặc scalar sai kiểu có thể được chấp nhận. Kiểm contract và giới hạn thời gian gồm cả chờ slot. Test dùng sidecar fixture, decision mặc định off. |
+| Readiness | VERIFIED | PG nhận kết nối vẫn có thể thiếu schema hoặc lệch index sau commit. Web kiểm schema, outbox, digest catalog và release của engine. PG16 và FastAPI thực trả 503 khi lệch rồi 200 sau reload. Xem `served-pg.log`. |
+| Password reset | VERIFIED | Các lần phát token đồng thời có thể chồng lên nhau. Khóa hàng user và đóng token cũ trong transaction. Bốn request HTTP đồng thời để lại một token hiệu lực. Xem `web/integration/serving.mjs`. |
+| Video và Parquet | VERIFIED | Buffer toàn video/bảng làm tăng bộ nhớ theo dữ liệu. Video đọc slice có kiểm quyền, Parquet dùng named cursor và file tạm. Range 785.363 byte khớp nguồn, Parquet 2.200 hàng qua 3 row group, 6 lỗi upload giữ pointer cũ. Xem `real-media.log`, `real-parquet.log`. |
+| SSE backpressure | VERIFIED | Web từng tiếp tục đọc upstream khi downstream đầy. Chờ drain có deadline và abort khi close. Xem `coverage-focused.log`. |
+| HF_HOME | VERIFIED | Probe hoặc smoke từng ghi đè cache được cấp. Tôn trọng biến môi trường tại các entrypoint. Xem `hf-smoke-green.log` và log build offline. |
+| Journey evidence | VERIFIED | Giới hạn trang lịch sử làm mất bài đã pass. Truy vấn bù submission theo task và owner, PG integration giữ đúng evidence sau 70 bài mới. |
+| CI và reproducibility | VERIFIED | CI thêm job DataLake, PG integration và lock CPU 3.12. Đã chạy migration → catalog → authenticated HTTP trên cùng DB. Image local khớp 99/99 package. Xem `ci-web-order.log`, `ci-lock-closure.json`. GitHub-hosted chưa chạy. |
+| Phát hiện bổ sung — build corpus nhỏ | VERIFIED | Với 8 tài nguyên có cùng topics, `max_df=0.88` loại hết vocabulary của trường phụ ở cả baseline và mã trước sửa. Builder ghi warning và bỏ trường phụ rỗng, vẫn bắt buộc trường `full`. Build offline đủ 63 chunk, self-retrieval 8/8, engine probe PASS. Trên 261 tài nguyên, vocabulary, IDF và 3 ma trận lexical khớp từng giá trị. Xem `/tmp/itlr-small-corpus.gA8Nny`. |
+
+**Đo lại.** Lexical TF-IDF + BM25 dùng đúng 261 item, 8 query và 160 request. Recall@5
+1,000, MRR@5 0,938 và nDCG@5 0,954 bằng baseline. Microbenchmark chunk dùng seed 7,
+32 chiều, 2 warmup, 25 lần đo, BLAS/OMP một luồng. Trên cùng máy, baseline `ff894a7`
+đo lại p95 4,65/29,52/223,53 ms và working tree 1,65/10,82/33,67 ms cho 1k/10k/50k.
+Số baseline lịch sử là 1,71/25,08/139,45 ms. Đây là số đo local có tải nền.
+
+Trên cùng candidate 261 tài nguyên, E5 offline, tắt reranker, baseline và working tree
+trả cùng top 5 cho từng truy vấn trong 8 qrels của một người gán nhãn. Recall/MRR/nDCG@5
+là 0,750/0,385/0,478 ở ngưỡng 84 và 0,375/0,181/0,227 ở ngưỡng 0. Không gọi generation.
+
+**Full regression.** Python 865/865, Vitest 237/237 và DataLake 30/30 PASS. Hai warning
+deprecation của Dagster/Pydantic ở suite DataLake. Typecheck, lint, build, Ruff, compileall,
+`uv pip check` và npm audit PASS. Vitest line coverage 52,79% (1.163/2.203), so với
+58,10% trước remediation. Integration PG chạy ở tiến trình riêng. Bandit 0 High,
+27 Medium (trước đó 26 Medium). Cảnh báo tăng thêm nằm ở đường đọc pickle từ staging
+hoặc candidate đã kiểm manifest. Pip-audit bỏ qua wheel `torch 2.15.0+cpu`.
+
+**Recovery.** Khi cắt process ngay sau commit của PG16, DB đã chuyển từ 261 sang
+24 tài nguyên nhưng file và pointer vẫn ở bản 261. Retry hoàn tất publication và rút
+đúng 237 tài nguyên. Rollback đưa cả ba store về 261, giữ ID, origin, URL, timestamp
+và tiến độ enrollment 37%. Logical backup phục hồi sang DB thứ hai khớp 25 bảng, một
+view và 19 sequence, gồm hai enrollment, outbox, tombstone và release. Log đầy đủ
+ở `/tmp/itlr-closeout-e2e.NYDG79` và `/tmp/itlr-deep-restore.jJaC5w`.
+
+**Docker.** Ba image build lại từ working tree. API và release khớp 136/136 file
+runtime và 99/99 package trên Python 3.12.16. Web và release khớp 209/209 file
+Web biên dịch sạch. Bootstrap, retry, rollback qua hai corpus thật 261 → 24 → 261
+đều đưa hai endpoint `/ready` về HTTP 200 sau restart. Lỗi trước PG commit giữ
+đúng version cũ. Chi tiết ở `/tmp/itlr-last-docker.icc0dcn3/flowcheck.log`.
+
+**Điểm nghiệm thu local 4/8 → 8/8.** Mỗi gate đạt được một điểm. Cả hai mốc qua
+ba full suite và chất lượng lexical. Bốn gate chỉ đạt sau sửa gồm search → detail,
+CSV/snapshot cùng generation, từ chối catalog rỗng hoặc ID trùng theo PostgreSQL,
+và báo đúng kết quả pointer commit khi ghi history mirror lỗi. Lỗi baseline được ghi
+ở `/tmp/itlr-principal.yZHdjO/{parity-e2e,probes}.log`. Rubric không đo chất lượng
+toàn hệ thống production. Human faithfulness, staging/TLS và production SLO chưa có
+bằng chứng mới.
+
+Đã kiểm cả 15 đường dẫn người dùng sửa trước remediation và snapshot đối chiếu ở
+`/tmp/itlr-principal.yZHdjO/tree`. Một số file được sửa tiếp trong phạm vi yêu cầu.
+Áp `/tmp/itlr-remed.fKGnU8/pre-remediation-user.patch` lên bản sao sạch của
+`ff894a7` tái tạo đủ 15/15 file khớp từng byte với snapshot trước remediation.
+`.claude/` vẫn untracked, không có checksum lịch sử để xác nhận từng byte.
+
+### Checkpoint các vòng trước
+
+- Audit nhất quán catalog và RAG (2026-12-06, **NO-GO production**). Bộ hồi quy mới
+  xác nhận 13 FAIL trước sửa và 13 PASS sau sửa. Export từ chối ID trùng theo PostgreSQL
+  INTEGER, floor SQLite giữ nguyên mapping, provider adapter kiểm terminal và áp deadline
+  từ discovery, loader từ chối manifest sai kiểu/symlink. Refresh native `--sync-web`
+  chỉ activate sau sync và kiểm version API trả về khi reload.
+- Python chính 769/769 PASS (209,81 giây) với provider off. Web typecheck/lint/build và
+  230/230 Vitest PASS (58,10% lines). DataLake unit 30/30 PASS
+  trong dependency env tạm Python 3.11. Ruff, compileall, `uv pip check` và npm audit PASS.
+  Bandit 0 High, 26 Medium cần triage theo trust boundary. Pip-audit không audit được torch CPU.
+- E2E HTTP cô lập gồm Express, PostgreSQL 16 và FastAPI với artifacts sao chép. Đăng ký,
+  search, mở trang item và chat SSE `final → done` PASS. Một lần đo search 426 ms,
+  stream Web 601 ms ở mode `template`, E5 từ cache, BGE tắt, Laya off. Không đo generation
+  neural, browser, TLS, soak hoặc recovery sau crash. Lexical trên 261 item, 8 truy vấn
+  và 160 request đạt Recall@5 1,000, MRR@5 0,938, nDCG@5 0,954, p50/p95 285/388 ms.
+  Log tạm nằm trong `/tmp/itlr-audit-*.log`.
+- Còn mở transactional outbox và idempotency upload, ID allocator liên store, stale-lock
+  TOCTOU đã tái hiện bằng interleaving điều khiển, release Docker và recovery đa store.
+  Deadline socket 150 ms cho lượt cold có lần FAIL trước khi server nhận POST, giữ nguyên gate.
 
 - Cleanup repository (2026-12-06): **756 Python PASS**, **230 Web PASS / 40 file**,
   Web lines **58,10%**. Baseline 755/222. Ruff, compileall, Web typecheck/lint/build

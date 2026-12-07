@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import importlib.util
 import json
 import sys
@@ -163,6 +164,6 @@ def test_tables_and_provenance_are_honest(tmp_path, monkeypatch):
         configs=["TF-IDF only"], max_queries=0, noisy=True)
     data = json.loads(Path(prov).read_text(encoding="utf-8"))
     assert data["rerank_effective"] is False
-    assert data["qrels_sha256"] and len(data["qrels_sha256"]) == 64
+    assert data["qrels_sha256"] == hashlib.sha256(qrels.read_bytes()).hexdigest()
     assert data["n_queries"] == 1
     assert "KHÔNG phải nhãn người" in data["labels"]

@@ -82,7 +82,9 @@
         "library/inspect.html",
         "library/copy.html"
       ],
-      "category": "Lập trình"
+      "category": "Lập trình",
+      "platform": "Python Docs",
+      "level_label": "Cơ bản"
     },
     {
       "source_id": "mdn-official",
@@ -128,7 +130,9 @@
         "Web/HTTP/Guides/CORS",
         "Web/Security"
       ],
-      "category": "Phát triển Web"
+      "category": "Lập trình Web",
+      "platform": "MDN Web Docs",
+      "level_label": "Cơ bản"
     },
     {
       "source_id": "docker-official",
@@ -160,7 +164,9 @@
         "reference/dockerfile/",
         "engine/security/"
       ],
-      "category": "DevOps"
+      "category": "DevOps",
+      "platform": "Docker Docs",
+      "level_label": "Cơ bản"
     },
     {
       "source_id": "postgresql-official",
@@ -212,7 +218,9 @@
         "client-authentication.html",
         "auth-pg-hba-conf.html",
         "sql-createindex.html"
-      ]
+      ],
+      "platform": "PostgreSQL",
+      "level_label": "Trung cấp"
     },
     {
       "source_id": "fastapi-official",
@@ -220,7 +228,7 @@
       "license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE",
       "author": "Sebastián Ramírez and FastAPI contributors",
       "tags": "python,fastapi,api,backend",
-      "category": "Backend",
+      "category": "Lập trình Web",
       "paths": [
         "tutorial/first-steps/",
         "tutorial/path-params/",
@@ -258,7 +266,9 @@
         "advanced/websockets/",
         "deployment/concepts/",
         "deployment/docker/"
-      ]
+      ],
+      "platform": "FastAPI",
+      "level_label": "Trung cấp"
     },
     {
       "source_id": "owasp-cheatsheets",
@@ -266,7 +276,7 @@
       "license": "CC-BY-SA-4.0; https://github.com/OWASP/CheatSheetSeries/blob/master/LICENSE.md",
       "author": "OWASP Cheat Sheet Series contributors",
       "tags": "security,web,authentication,owasp",
-      "category": "An toàn thông tin",
+      "category": "An ninh mạng",
       "paths": [
         "Authentication_Cheat_Sheet.html",
         "Authorization_Cheat_Sheet.html",
@@ -298,7 +308,9 @@
         "JSON_Web_Token_Cheat_Sheet.html",
         "OAuth2_Cheat_Sheet.html",
         "Secure_Cloud_Architecture_Cheat_Sheet.html"
-      ]
+      ],
+      "platform": "OWASP Cheat Sheet Series",
+      "level_label": "Nâng cao"
     },
     {
       "source_id": "kubernetes-official",
@@ -336,7 +348,9 @@
         "tasks/debug/debug-application/debug-pods/",
         "tasks/debug/debug-application/debug-service/",
         "concepts/cluster-administration/logging/"
-      ]
+      ],
+      "platform": "Kubernetes",
+      "level_label": "Trung cấp"
     },
     {
       "source_id": "kubernetes-vietnamese",
@@ -355,7 +369,79 @@
         "tutorials/kubernetes-basics/deploy-app/deploy-intro/",
         "tutorials/kubernetes-basics/explore/explore-intro/",
         "tutorials/kubernetes-basics/expose/expose-intro/"
-      ]
+      ],
+      "platform": "Kubernetes (VI)",
+      "level_label": "Cơ bản"
+    },
+    {
+      "source_id": "github-actions",
+      "base_url": "https://docs.github.com/en/actions/",
+      "license": "CC-BY-4.0; https://github.com/github/docs/blob/main/LICENSE",
+      "author": "GitHub Docs contributors",
+      "tags": "github actions,ci,cd,automation,devops",
+      "level_label": "Cơ bản",
+      "paths": [
+        "get-started/quickstart",
+        "concepts/workflows-and-actions/workflows",
+        "using-workflows/workflow-syntax-for-github-actions",
+        "deployment/using-environments-for-deployment"
+      ],
+      "platform": "GitHub Docs",
+      "category": "DevOps"
+    },
+    {
+      "source_id": "gitlab-ci",
+      "base_url": "https://docs.gitlab.com/ci/",
+      "license": "CC-BY-SA-4.0; https://docs.gitlab.com/development/documentation/styleguide/",
+      "author": "GitLab Docs contributors",
+      "tags": "gitlab,ci,cd,pipeline,devops",
+      "level_label": "Trung cấp",
+      "paths": [
+        "quick_start/",
+        "yaml/",
+        "pipelines/",
+        "runners/",
+        "variables/",
+        "environments/"
+      ],
+      "platform": "GitLab Docs",
+      "category": "DevOps"
+    },
+    {
+      "source_id": "scikit-learn",
+      "base_url": "https://scikit-learn.org/stable/",
+      "license": "BSD-3-Clause; https://scikit-learn.org/stable/about.html#license",
+      "author": "scikit-learn developers",
+      "tags": "machine learning,scikit-learn,python,classification,regression",
+      "level_label": "Trung cấp",
+      "paths": [
+        "getting_started.html",
+        "supervised_learning.html",
+        "modules/linear_model.html",
+        "modules/tree.html",
+        "modules/neural_networks_supervised.html"
+      ],
+      "platform": "scikit-learn",
+      "category": "Trí tuệ nhân tạo"
+    },
+    {
+      "source_id": "pytorch-tutorials",
+      "base_url": "https://pytorch.org/tutorials/",
+      "license": "BSD-3-Clause; https://github.com/pytorch/tutorials/blob/main/LICENSE",
+      "author": "PyTorch contributors",
+      "tags": "deep learning,pytorch,neural network,training",
+      "level_label": "Trung cấp",
+      "paths": [
+        "beginner/basics/intro.html",
+        "beginner/basics/tensorqs_tutorial.html",
+        "beginner/basics/data_tutorial.html",
+        "beginner/basics/transforms_tutorial.html",
+        "beginner/basics/buildmodel_tutorial.html",
+        "beginner/basics/optimization_tutorial.html",
+        "beginner/basics/saveloadrun_tutorial.html"
+      ],
+      "platform": "PyTorch",
+      "category": "Trí tuệ nhân tạo"
     }
   ]
 }

@@ -1,10 +1,6 @@
-"""POC decision seam (Laya/Ollaya) — optional, off by default.
+"""Typesafe Jev decision routing; optional, off by default, deterministic fallback."""
 
-Chỉ định tuyến intent; không thay retrieval/generation/authorization.
-Xem docs/DECISION_POC.md.
-"""
-
-from itlr.decision.contracts import (  # noqa: F401
+from itlr.decision.contracts import (
     DIRECT_LABELS,
     QUESTION,
     QUESTION_LABELS,

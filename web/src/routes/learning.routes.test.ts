@@ -71,5 +71,32 @@ it("reloads account goal and existing progress without exposing quiz scoring key
   expect(data.roadmap[0].resources[0].progress).toBe(100);
   expect(JSON.stringify(data.quiz)).not.toMatch(/correct|answer/);
   expect(mockedQuery.mock.calls[0][1]).toEqual([7]);
-  expect(mockedQuery.mock.calls[1][1]).toEqual([7]);
+  expect(mockedQuery.mock.calls[1][1]?.[0]).toBe(7);
+  expect(mockedQuery.mock.calls[1][1]).toContain("python");
+});
+
+it('accepts versioned six-question assessment and stores the version with answers', async () => {
+  mockedQuery.mockResolvedValue([]);
+  const res = response();
+  await handler('/api/learning/diagnostic')(request({track:'devops', goal:'Triển khai ứng dụng', assessment_version:'v2', weekly_minutes:180, answers:[3,3,3,3,3,3]}) as never,res as never,vi.fn());
+  expect(res.status).not.toHaveBeenCalledWith(400);
+  expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ok:true,total:6,correct_count:0,level:'beginner'}));
+  const { review } = res.json.mock.calls[0][0];
+  expect(review).toHaveLength(6);
+  expect(review.every((item: Record<string, unknown>) => !('correct' in item))).toBe(true);
+  expect(review[0].explanation).toEqual(expect.any(String));
+  expect(mockedQuery.mock.calls[0][0]).toContain('survey');
+  expect(mockedQuery.mock.calls[0][1]).toContain(180);
+  expect(mockedQuery.mock.calls[0][1]?.some(v => typeof v === 'string' && v.includes('assessment_version'))).toBe(true);
+});
+
+it('changing the chosen track never displays the old roadmap as the new one', async () => {
+  mockedQuery.mockResolvedValueOnce([{track:'python',goal:'Read CSV',score:2,level:'intermediate'}]);
+  const res={render:vi.fn(),setHeader:vi.fn()};
+  await handler('/learning')({user:{id:7},query:{track:'devops'}} as never,res as never,vi.fn());
+  const data=res.render.mock.calls[0][1];
+  expect(data.track).toBe('devops');
+  expect(data.profile).toBeNull();
+  expect(data.roadmap).toEqual([]);
+  expect(mockedQuery).toHaveBeenCalledTimes(1);
 });

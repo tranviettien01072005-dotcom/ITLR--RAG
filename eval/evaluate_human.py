@@ -63,7 +63,7 @@ def ranking_on_human(df: pd.DataFrame):
         item_list=engine.items, retrieval_model=retrieval_model,
         embeddings=si["embeddings"], embed_model=engine.model,
         char_vectorizer=si["char_vectorizer"], char_matrix=si["char_matrix"],
-        query_prefix=si.get("query_prefix", ""), ann=si.get("ann"), reranker=si.get("reranker"),
+        query_prefix=si.get("query_prefix", ""), reranker=si.get("reranker"),
     )
     id_for_pos = engine.items["item_id"].astype(int).to_numpy()
 

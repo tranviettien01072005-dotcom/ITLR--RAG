@@ -14,8 +14,9 @@ from __future__ import annotations
 
 import ast
 import re
+from collections import ChainMap
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, NamedTuple
 
 _METHODS = {"get", "post", "put", "delete", "patch"}
 _FRAMEWORKS = {"FastAPI", "Flask", "APIRouter"}
@@ -221,12 +222,10 @@ def _own_nodes(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> list[ast.AST]:
     stack: list[ast.AST] = list(fn.body)
     while stack:
         node = stack.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+            continue
         out.append(node)
-        for child in ast.iter_child_nodes(node):
-            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef,
-                                  ast.Lambda)):
-                continue
-            stack.append(child)
+        stack.extend(ast.iter_child_nodes(node))
     return out
 
 
@@ -317,11 +316,8 @@ def _sql_argument(node: ast.Call) -> str:
     return " ".join(parts).lower()
 
 
-def _function_facts(fn: ast.FunctionDef | ast.AsyncFunctionDef, model_names: set[str],
-                    lines: list[str], module_bindings: dict[str, tuple[str, set[str], bool]],
-                    test_client_names: set[str]) -> dict[str, Any]:
-    nodes = _own_nodes(fn)
-    returns, record_keys, record_unpack = _return_shape(nodes, model_names, module_bindings)
+def _signature_facts(fn: ast.FunctionDef | ast.AsyncFunctionDef, model_names: set[str]
+                     ) -> tuple[list[tuple[str, int]], list[tuple[str, int]]]:
     param_models: list[tuple[str, int]] = []
     depends: list[tuple[str, int]] = []
     defaults = [None] * (len(fn.args.posonlyargs) + len(fn.args.args) - len(fn.args.defaults))
@@ -346,7 +342,10 @@ def _function_facts(fn: ast.FunctionDef | ast.AsyncFunctionDef, model_names: set
                 dep = _dep_name(item)
                 if dep:
                     depends.append((dep, _line_of(item)))
+    return param_models, depends
 
+
+def _body_effects(nodes: list[ast.AST], lines: list[str], test_client_names: set[str]):
     storage_write: list[int] = []
     storage_read: list[int] = []
     errors: list[dict[str, Any]] = []
@@ -356,8 +355,8 @@ def _function_facts(fn: ast.FunctionDef | ast.AsyncFunctionDef, model_names: set
     for node in nodes:
         if isinstance(node, ast.Call):
             name = _call_name(node)
-            if name:
-                calls.add(name)
+            if isinstance(node.func, ast.Name):
+                calls.add(node.func.id)
             if name in {"commit", "add", "add_all", "flush"}:
                 storage_write.append(_line_of(node))
             elif name in {"execute", "executemany"}:
@@ -389,9 +388,33 @@ def _function_facts(fn: ast.FunctionDef | ast.AsyncFunctionDef, model_names: set
                         errors.append({"status": value, "line": _line_of(node)})
         elif isinstance(node, ast.Assert):
             asserts.append(_line_of(node))
+    return storage_write, storage_read, errors, calls, asserts, client_calls
 
-    end = int(getattr(fn, "end_lineno", fn.lineno) or fn.lineno)
-    segment = "\n".join(lines[fn.lineno - 1:end]).lower()
+
+def _reads_credentials(nodes: list[ast.AST]) -> bool:
+    """Only credential access inside this function contributes evidence."""
+    auth_names = [node.id.lower() for node in nodes if isinstance(node, ast.Name)]
+    auth_names.extend(node.attr.lower() for node in nodes if isinstance(node, ast.Attribute))
+    for node in nodes:
+        if isinstance(node, ast.Subscript):
+            key = _constant(node.slice)
+        elif isinstance(node, ast.Call) and _call_name(node) == "get" and node.args:
+            key = _constant(node.args[0])
+        else:
+            continue
+        if isinstance(key, str):
+            auth_names.append(key.lower())
+    return any(signal in name for name in auth_names for signal in _AUTH_CHECK)
+
+
+def _function_facts(fn: ast.FunctionDef | ast.AsyncFunctionDef, model_names: set[str],
+                    lines: list[str], module_bindings: dict[str, tuple[str, set[str], bool]],
+                    test_client_names: set[str]) -> dict[str, Any]:
+    nodes = _own_nodes(fn)
+    returns, record_keys, record_unpack = _return_shape(nodes, model_names, module_bindings)
+    param_models, depends = _signature_facts(fn, model_names)
+    storage_write, storage_read, errors, calls, asserts, client_calls = _body_effects(
+        nodes, lines, test_client_names)
     return {
         "name": fn.name,
         "line": _line_of(fn),
@@ -406,41 +429,86 @@ def _function_facts(fn: ast.FunctionDef | ast.AsyncFunctionDef, model_names: set
         "calls": calls,
         "asserts": asserts,
         "client_calls": client_calls,
-        "auth_check": any(signal in segment for signal in _AUTH_CHECK),
+        "auth_check": _reads_credentials(nodes),
     }
 
 
-def _reachable(name: str, analyses: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+def _link_helpers(tree, functions):
+    """Resolve bare calls in their lexical scope. Methods need a known receiver."""
+    contexts = {}
+    stack = [(tree, ChainMap(), None)]
+    while stack:
+        node, visible, class_names = stack.pop()
+        if node in functions:
+            info = functions[node]
+            # Class members are not visible as bare names inside a method.
+            namespace = visible.maps[0] if class_names is None else class_names
+            namespace[node.name] = info
+            outer = visible if class_names is None else visible.new_child(class_names)
+            visible = visible.new_child()
+            class_names = None
+            contexts[node] = (outer, visible)
+        elif isinstance(node, ast.ClassDef):
+            class_names = {}
+        stack.extend((child, visible, class_names) for child in reversed(list(ast.iter_child_nodes(node))))
+
+    for node, (outer, body) in contexts.items():
+        info = functions[node]
+        info["dependencies"] = [outer[name] for name, _ in info["depends"] if name in outer]
+        info["callees"] = [body[name] for name in info["calls"] if name in body]
+
+
+def _reachable(root: dict[str, Any]) -> list[dict[str, Any]]:
     """Functions the handler can call (helpers + Depends), bounded and cycle-safe."""
-    seen: set[str] = set()
-    stack: list[str] = [name]
+    seen: set[int] = set()
+    stack = [root]
     out: list[dict[str, Any]] = []
     while stack and len(seen) <= 200:
-        current = stack.pop()
-        if current in seen or current not in analyses:
+        info = stack.pop()
+        if info["line"] in seen:
             continue
-        seen.add(current)
-        info = analyses[current]
+        seen.add(info["line"])
         out.append(info)
-        stack.extend(dep for dep, _ in info["depends"] if dep in analyses)
-        stack.extend(call for call in info["calls"] if call in analyses)
+        stack.extend(info["dependencies"])
+        stack.extend(info["callees"])
     return out
 
 
-def _python_facts(content: str, lines: list[str]) -> CodeFacts:
-    facts = CodeFacts(language="python", analysis_mode="static_ast", line_count=len(lines))
-    try:
-        tree = ast.parse(content)
-    except SyntaxError as exc:
-        facts.syntax_error = {"line": int(exc.lineno or 1),
-                              "message": str(exc.msg or "syntax error")[:200]}
-        _text_facts(content, lines, facts)
-        return facts
-    facts.parsed = True
-    prefixes = _collect_prefixes(tree)
-    roots = _collect_app_objects(tree)
+def _assign_stub_lines(tree, functions, markers, lines):
+    """Assign each marker to its innermost function or class before following calls."""
+    unassigned = set(markers)
+    for node in reversed(list(ast.walk(tree))):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            continue
+        start = min([node.lineno, *(d.lineno for d in node.decorator_list)])
+        end = node.end_lineno
+        # The AST ends at the last statement, omitting comments at the end of a body.
+        while end < len(lines):
+            text = lines[end]
+            stripped = text.lstrip()
+            if stripped and (not stripped.startswith("#") or
+                             len(text) - len(stripped) <= node.col_offset):
+                break
+            end += 1
+        owned = unassigned.intersection(range(start, end + 1))
+        unassigned.difference_update(owned)
+        if node in functions:
+            functions[node]["stubs"] = sorted(owned)
 
-    # Model classes are collected first so handler parameters can reference them.
+
+class _DefinitionScan(NamedTuple):
+    functions: dict
+    route_functions: list
+    test_functions: list
+    routes: list
+    test_defs: list
+    test_asserts: list
+    test_funcs: list
+    stub_lines: list
+
+
+def _model_facts(tree: ast.AST) -> list[dict[str, Any]]:
+    models: list[dict[str, Any]] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef):
             bases = {getattr(base, "id", None) or getattr(base, "attr", None) for base in node.bases}
@@ -451,11 +519,12 @@ def _python_facts(content: str, lines: list[str]) -> CodeFacts:
                         fields.append(item.target.id)
                     elif isinstance(item, ast.Assign):
                         fields.extend(t.id for t in item.targets if isinstance(t, ast.Name))
-                facts.models.append({"name": node.name, "fields": fields, "line": _line_of(node)})
-    model_names = {model["name"] for model in facts.models}
+                models.append({"name": node.name, "fields": fields, "line": _line_of(node)})
+    return models
 
-    module_bindings = _bindings(list(tree.body), model_names)
-    test_client_names = {
+
+def _test_client_names(tree: ast.AST) -> set[str]:
+    return {
         target.id
         for node in ast.walk(tree)
         if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call)
@@ -463,38 +532,59 @@ def _python_facts(content: str, lines: list[str]) -> CodeFacts:
         for target in node.targets if isinstance(target, ast.Name)
     }
 
-    analyses: dict[str, dict[str, Any]] = {}
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            info = _function_facts(node, model_names, lines, module_bindings,
-                                   test_client_names)
-            analyses.setdefault(node.name, info)
-            facts.routes.extend(_decorator_route(node, prefixes, roots))
-            if node.name.startswith("test_"):
-                facts.test_defs.append(_line_of(node))
-                facts.test_asserts.extend(info["asserts"])
-                facts.test_funcs.append({
-                    "name": node.name,
-                    "line": _line_of(node),
-                    "asserts": info["asserts"],
-                    "client_calls": info["client_calls"],
-                })
-            body = node.body
-            if len(body) == 1 and isinstance(body[0], (ast.Pass, ast.Expr)):
-                only = body[0]
-                if isinstance(only, ast.Pass) or (
-                    isinstance(only, ast.Expr)
-                    and isinstance(only.value, ast.Constant)
-                    and only.value.value in (Ellipsis, None)
-                ):
-                    facts.stubs.append(_line_of(node))
 
-    for route in facts.routes:
-        own = analyses.get(route["handler"])
-        if own is None:  # pragma: no cover - decorator always on a function
+def _definition_scan(tree: ast.AST, model_names: set[str], lines: list[str],
+                     module_bindings: dict[str, tuple[str, set[str], bool]],
+                     test_client_names: set[str], prefixes: dict, roots: set) -> _DefinitionScan:
+    functions: dict = {}
+    route_functions: list = []
+    test_functions: list = []
+    routes: list = []
+    test_defs: list[int] = []
+    test_asserts: list[int] = []
+    test_funcs: list[dict] = []
+    stub_lines: list[int] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
-        closure = _reachable(route["handler"], analyses)
-        facts.handlers.append({
+        info = _function_facts(node, model_names, lines, module_bindings, test_client_names)
+        functions[node] = info
+        for route in _decorator_route(node, prefixes, roots):
+            routes.append(route)
+            route_functions.append((route, info))
+        if node.name.startswith("test_"):
+            test_defs.append(_line_of(node))
+            test_asserts.extend(info["asserts"])
+            test_funcs.append({
+                "name": node.name,
+                "line": _line_of(node),
+                "asserts": info["asserts"],
+                "client_calls": info["client_calls"],
+            })
+            test_functions.append((test_funcs[-1], info))
+        body = node.body
+        if len(body) == 1 and isinstance(body[0], (ast.Pass, ast.Expr)):
+            only = body[0]
+            if isinstance(only, ast.Pass) or (
+                isinstance(only, ast.Expr)
+                and isinstance(only.value, ast.Constant)
+                and only.value.value in (Ellipsis, None)
+            ):
+                stub_lines.append(_line_of(only))
+    return _DefinitionScan(functions, route_functions, test_functions, routes,
+                           test_defs, test_asserts, test_funcs, stub_lines)
+
+
+def _attach_test_stubs(test_functions: list) -> None:
+    for test, own in test_functions:
+        test["stubs"] = sorted({line for info in _reachable(own) for line in info["stubs"]})
+
+
+def _handler_facts(route_functions: list) -> list[dict[str, Any]]:
+    handlers: list[dict[str, Any]] = []
+    for route, own in route_functions:
+        closure = _reachable(own)
+        handlers.append({
             "name": route["handler"],
             "method": route["method"],
             "path": route["path"],
@@ -505,15 +595,20 @@ def _python_facts(content: str, lines: list[str]) -> CodeFacts:
             "param_models": own["param_models"],
             "depends": own["depends"],
             "has_depends": bool(own["depends"]),
+            "stubs": sorted({line for info in closure for line in info["stubs"]}),
             "storage_write": sorted({line for info in closure for line in info["storage_write"]}),
             "storage_read": sorted({line for info in closure for line in info["storage_read"]}),
             "errors": sorted((error for info in closure for error in info["errors"]),
                              key=lambda error: (error["line"], error["status"])),
-            "auth_check": any(info["auth_check"] for info in closure),
+            "auth_check": any(info["auth_check"] for dep in own["dependencies"]
+                              for info in _reachable(dep)),
         })
+    return handlers
 
+
+def _file_effects(facts: CodeFacts, functions: dict, tree: ast.AST, content: str) -> None:
     # File-wide facts kept for diagnostics and for unscoped text/tests criteria.
-    for info in analyses.values():
+    for info in functions.values():
         facts.storage_write.extend(info["storage_write"])
         facts.storage_read.extend(info["storage_read"])
         facts.exceptions.extend(info["errors"])
@@ -563,7 +658,42 @@ def _python_facts(content: str, lines: list[str]) -> CodeFacts:
     facts.list_returns = sorted(
         {line for handler in facts.handlers for line in handler["returns"].get("list", [])}
     )
+
+
+def _python_facts(content: str, lines: list[str]) -> CodeFacts:
+    facts = CodeFacts(language="python", analysis_mode="static_ast", line_count=len(lines))
+    try:
+        tree = ast.parse(content)
+    except SyntaxError as exc:
+        facts.syntax_error = {"line": int(exc.lineno or 1),
+                              "message": str(exc.msg or "syntax error")[:200]}
+        _text_facts(content, lines, facts)
+        return facts
+    facts.parsed = True
+    prefixes = _collect_prefixes(tree)
+    roots = _collect_app_objects(tree)
+
+    # Model classes are collected first so handler parameters can reference them.
+    models = _model_facts(tree)
+    facts.models.extend(models)
+    model_names = {model["name"] for model in models}
+
+    module_bindings = _bindings(list(tree.body), model_names)
+    test_client_names = _test_client_names(tree)
+    scan = _definition_scan(tree, model_names, lines, module_bindings,
+                            test_client_names, prefixes, roots)
+    facts.routes.extend(scan.routes)
+    facts.test_defs.extend(scan.test_defs)
+    facts.test_asserts.extend(scan.test_asserts)
+    facts.test_funcs.extend(scan.test_funcs)
+    facts.stubs.extend(scan.stub_lines)
+
     _text_facts(content, lines, facts)
+    _assign_stub_lines(tree, scan.functions, facts.stubs, lines)
+    _link_helpers(tree, scan.functions)
+    _attach_test_stubs(scan.test_functions)
+    facts.handlers.extend(_handler_facts(scan.route_functions))
+    _file_effects(facts, scan.functions, tree, content)
     return facts
 
 

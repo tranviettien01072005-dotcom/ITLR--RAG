@@ -1,0 +1,1319 @@
+{
+  "base_url": "http://127.0.0.1:8000",
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "cases": [
+    {
+      "case": "plan",
+      "status": 200,
+      "latency_s": 0.504,
+      "response": {
+        "ok": true,
+        "result": {
+          "project_slug": "expense-api",
+          "title": "API quản lý chi tiêu bằng Python/FastAPI",
+          "summary": "Kế hoạch 5 mốc, 10 nhiệm vụ, dự kiến 4 tuần với 300 phút/tuần. Mục tiêu: Xây API quản lý chi tiêu",
+          "assumptions": [
+            "MVP chỉ gồm một dự án: API quản lý chi tiêu bằng Python/FastAPI.",
+            "Đầu vào: quiz 1/3, tự đánh giá đã làm quen, 300 phút/tuần.",
+            "Quiz và tự đánh giá chỉ điều chỉnh nhịp và độ chi tiết gợi ý; không chứng nhận năng lực.",
+            "Đánh giá bài nộp là review tĩnh bằng AST/luật; hệ thống không chạy code của bạn.",
+            "Tài nguyên chỉ lấy từ catalog nguồn thật; thiếu tài nguyên không chặn nhiệm vụ.",
+            "Có 60 phút bổ sung cho việc làm quen môi trường và đọc lỗi."
+          ],
+          "mode": "rule_based+retrieval",
+          "resource_status": "ok",
+          "estimated_weeks": 4,
+          "milestones": [
+            {
+              "position": 1,
+              "title": "Endpoint đầu tiên",
+              "outcome": "Dựng một ứng dụng FastAPI chạy được với hai endpoint đọc/ghi cơ bản. Vì sao: Có luồng đọc và ghi cơ bản để kiểm tra các thay đổi sau đó. Dự kiến tuần 1 (180 phút).",
+              "tasks": [
+                {
+                  "slug": "first-post-endpoint",
+                  "title": "Dựng API và endpoint POST /expenses",
+                  "brief": "Tạo file main.py với FastAPI app. Viết endpoint POST /expenses nhận dữ liệu chi tiêu và trả về bản ghi vừa tạo. Ở bước này chưa cần database.",
+                  "deliverable": "Nội dung main.py (có thể kèm ghi chú cách chạy).",
+                  "estimated_minutes": 90,
+                  "criteria": [
+                    {
+                      "id": "route-post",
+                      "label": "Có endpoint POST /expenses",
+                      "kind": "route",
+                      "target": "POST /expenses",
+                      "required": true
+                    },
+                    {
+                      "id": "record-shape",
+                      "label": "Handler POST trả về bản ghi (dict có id/title/amount)",
+                      "kind": "response",
+                      "target": "record POST /expenses",
+                      "required": true
+                    },
+                    {
+                      "id": "no-stub",
+                      "label": "Hàm xử lý không còn pass/TODO/NotImplemented",
+                      "kind": "quality",
+                      "target": "no_stub",
+                      "required": true
+                    }
+                  ],
+                  "evidence_requirements": [
+                    "Dòng khai báo decorator của endpoint.",
+                    "Dòng return trong đúng handler POST trả dict/model của bản ghi."
+                  ],
+                  "hint_ladder": [
+                    "Bắt đầu bằng `from fastapi import FastAPI` và `app = FastAPI()`.",
+                    "Khai báo `@app.post(\"/expenses\")` ngay trên một hàm `def create_expense(...)`.",
+                    "Trả về một dict có `id`, `title`, `amount` để kiểm tra bằng mắt trước."
+                  ],
+                  "resources": [
+                    {
+                      "item_id": 5172,
+                      "title": "First Steps - FastAPI First Steps¶",
+                      "url": "https://fastapi.tiangolo.com/tutorial/first-steps",
+                      "origin": "crawl:fastapi-official",
+                      "excerpt": "API too. Step 2: create a FastAPI \"instance\" ¶ from fastapi import FastAPI app = FastAPI () @app . get ( \"/\" ) async def root (): return { \"message\" : \"Hello World\" } Here the app variable will be an \"instance\" of the class FastAPI . This will be the main point of interaction to create all your API. Step 3: create a path operation ¶ Path ¶ \"Path\" here refers to the last part of the URL starting from the first / . So, in a URL like: https://example.com/items/foo ...the path would be: /items/foo Note A \"path\" is also commonly called an \"endpoint\" or a \"route\". While building an API, the \"path\" is the main way to separate \"concerns\" and \"resources\". Operation ¶ \"Operation\" here refers to one of the HTTP \"methods\". One of: POST GET PUT DELETE ...and the more exotic ones: OPTIONS HEAD PATCH TRACE In the HTTP protocol, you can communicate to each path using one (or more) of these \"methods\"."
+                    },
+                    {
+                      "item_id": 5180,
+                      "title": "Body - Nested Models - FastAPI Body - Nested Models¶",
+                      "url": "https://fastapi.tiangolo.com/tutorial/body-nested-models",
+                      "origin": "crawl:fastapi-official",
+                      "excerpt": "_id} \" ) async def update_item ( item_id : int , item : Item ): results = { \"item_id\" : item_id , \"item\" : item } return results This would mean that FastAPI would expect a body similar to: { \"name\" : \"Foo\" , \"description\" : \"The pretender\" , \"price\" : 42.0 , \"tax\" : 3.2 , \"tags\" : [ \"rock\" , \"metal\" , \"bar\" ], \"image\" : { \"url\" : \"http://example.com/baz.jpg\" , \"name\" : \"The Foo live\" } } Again, doing just that declaration, with FastAPI you get: Editor support (completion, etc.), even for nested models Data conversion Data validation Automatic documentation Special types and validation ¶ Apart from normal singular types like str , int , float , etc. you can use more complex singular types that inherit from str . To see all the options you have, check out Pydantic's Type Overview . You will see some examples in the next chapter. For example, as in the Image model we have a url"
+                    }
+                  ]
+                },
+                {
+                  "slug": "first-get-endpoint",
+                  "title": "Thêm GET /expenses trả danh sách",
+                  "brief": "Thêm endpoint GET /expenses trả về danh sách chi tiêu trong bộ nhớ. Danh sách phải là list (JSON array), kể cả khi rỗng.",
+                  "deliverable": "Nội dung main.py có cả POST và GET /expenses.",
+                  "estimated_minutes": 90,
+                  "criteria": [
+                    {
+                      "id": "route-get",
+                      "label": "Có endpoint GET /expenses",
+                      "kind": "route",
+                      "target": "GET /expenses",
+                      "required": true
+                    },
+                    {
+                      "id": "list-return",
+                      "label": "Handler GET /expenses trả về list/JSON array",
+                      "kind": "response",
+                      "target": "list GET /expenses",
+                      "required": true
+                    },
+                    {
+                      "id": "no-stub",
+                      "label": "Không còn pass/TODO trong handler",
+                      "kind": "quality",
+                      "target": "no_stub",
+                      "required": true
+                    }
+                  ],
+                  "evidence_requirements": [
+                    "Dòng decorator GET /expenses.",
+                    "Dòng return trả về list hoặc biến list."
+                  ],
+                  "hint_ladder": [
+                    "Khai báo một list rỗng ở cấp module, ví dụ `expenses = []`.",
+                    "Dùng `@app.get(\"/expenses\")` và trả về chính list đó.",
+                    "Nếu dùng `return []` trực tiếp, vẫn phải có endpoint đúng đường dẫn."
+                  ],
+                  "resources": [
+                    {
+                      "item_id": 5172,
+                      "title": "First Steps - FastAPI First Steps¶",
+                      "url": "https://fastapi.tiangolo.com/tutorial/first-steps",
+                      "origin": "crawl:fastapi-official",
+                      "excerpt": "API too. Step 2: create a FastAPI \"instance\" ¶ from fastapi import FastAPI app = FastAPI () @app . get ( \"/\" ) async def root (): return { \"message\" : \"Hello World\" } Here the app variable will be an \"instance\" of the class FastAPI . This will be the main point of interaction to create all your API. Step 3: create a path operation ¶ Path ¶ \"Path\" here refers to the last part of the URL starting from the first / . So, in a URL like: https://example.com/items/foo ...the path would be: /items/foo Note A \"path\" is also commonly called an \"endpoint\" or a \"route\". While building an API, the \"path\" is the main way to separate \"concerns\" and \"resources\". Operation ¶ \"Operation\" here refers to one of the HTTP \"methods\". One of: POST GET PUT DELETE ...and the more exotic ones: OPTIONS HEAD PATCH TRACE In the HTTP protocol, you can communicate to each path using one (or more) of these \"methods\"."
+                    },
+                    {
+                      "item_id": 5180,
+                      "title": "Body - Nested Models - FastAPI Body - Nested Models¶",
+                      "url": "https://fastapi.tiangolo.com/tutorial/body-nested-models",
+                      "origin": "crawl:fastapi-official",
+                      "excerpt": "_id} \" ) async def update_item ( item_id : int , item : Item ): results = { \"item_id\" : item_id , \"item\" : item } return results This would mean that FastAPI would expect a body similar to: { \"name\" : \"Foo\" , \"description\" : \"The pretender\" , \"price\" : 42.0 , \"tax\" : 3.2 , \"tags\" : [ \"rock\" , \"metal\" , \"bar\" ], \"image\" : { \"url\" : \"http://example.com/baz.jpg\" , \"name\" : \"The Foo live\" } } Again, doing just that declaration, with FastAPI you get: Editor support (completion, etc.), even for nested models Data conversion Data validation Automatic documentation Special types and validation ¶ Apart from normal singular types like str , int , float , etc. you can use more complex singular types that inherit from str . To see all the options you have, check out Pydantic's Type Overview . You will see some examples in the next chapter. For example, as in the Image model we have a url"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "position": 2,
+              "title": "Validation và xử lý lỗi",
+              "outcome": "Mô tả dữ liệu bằng Pydantic và trả lỗi có mã HTTP rõ ràng. Vì sao: Chốt dữ liệu hợp lệ và cách trả lỗi trước khi lưu dữ liệu. Dự kiến tuần 1–2 (180 phút).",
+              "tasks": [
+                {
+                  "slug": "expense-schema",
+                  "title": "Định nghĩa schema chi tiêu",
+                  "brief": "Tạo model Pydantic cho chi tiêu với ít nhất các trường title, amount và category. Endpoint POST phải dùng model này thay vì nhận dict tự do.",
+                  "deliverable": "Định nghĩa model và endpoint sử dụng model đó.",
+                  "estimated_minutes": 90,
+                  "criteria": [
+                    {
+                      "id": "pydantic-model",
+                      "label": "Endpoint POST dùng model Pydantic",
+                      "kind": "validation",
+                      "target": "pydantic_model_used",
+                      "required": true
+                    },
+                    {
+                      "id": "required-fields",
+                      "label": "Model có title và amount (và category)",
+                      "kind": "validation",
+                      "target": "fields",
+                      "required": true
+                    },
+                    {
+                      "id": "no-stub",
+                      "label": "Không còn pass/TODO",
+                      "kind": "quality",
+                      "target": "no_stub",
+                      "required": true
+                    }
+                  ],
+                  "evidence_requirements": [
+                    "Dòng khai báo class kế thừa BaseModel.",
+                    "Các trường title, amount, category trong model."
+                  ],
+                  "hint_ladder": [
+                    "Import `BaseModel` từ `pydantic`.",
+                    "Khai báo `class Expense(BaseModel):` với các trường có kiểu dữ liệu.",
+                    "Đổi tham số endpoint thành `expense: Expense` để FastAPI tự validate."
+                  ],
+                  "resources": [
+                    {
+                      "item_id": 5181,
+                      "title": "Response Model - Return Type - FastAPI Response Model - Return Type¶",
+                      "url": "https://fastapi.tiangolo.com/tutorial/response-model",
+                      "origin": "crawl:fastapi-official",
+                      "excerpt": "elds, you will see an example of that in one of the sections below. Return the same input data ¶ Here we are declaring a UserIn model, it will contain a plaintext password: from fastapi import FastAPI from pydantic import BaseModel , EmailStr app = FastAPI () class UserIn ( BaseModel ): username : str password : str email : EmailStr full_name : str | None = None # Don't do this in production! @app . post ( \"/user/\" ) async def create_user ( user : UserIn ) -> UserIn : return user Note To use EmailStr , first install email-validator . Add it to your project: $ uv add email-validator or with: $ uv add \"pydantic[email]\" And we are using this model to declare our input and the same model to declare our output: from fastapi import FastAPI from pydantic import BaseModel , EmailStr app = FastAPI () class UserIn ( BaseModel ): username : str password : str email : EmailStr full_name : str | None"
+                    },
+                    {
+                      "item_id": 5179,
+                      "title": "Body - Fields - FastAPI Body - Fields¶",
+                      "url": "https://fastapi.tiangolo.com/tutorial/body-fields",
+                      "origin": "crawl:fastapi-official",
+                      "excerpt": "Body - Fields ¶ AI coding agents Use the official FastAPI skill for your installed version. Install it from your project directory: uvx library-skills See Develop with AI . The same way you can declare additional validation and metadata in path operation function parameters with Query , Path and Body , you can declare validation and metadata inside of Pydantic models using Pydantic's Field . Import Field ¶ First, you have to import it: from typing import Annotated from fastapi import Body , FastAPI from pydantic import BaseModel , Field app = FastAPI () class Item ( BaseModel ): name : str description : str | None = Field ( default = None , title = \"The description of the item\" , max_length = 300 ) price : float = Field ( gt = 0 , description = \"The price must be greater than zero\" ) tax : float | None = None @app . put ( \"/items/ {item_id} \" ) async def update_item ( item_id : int ,"
+                    }
+                  ]
+                },
+                {
+                  "slug": "http-errors",
+                  "title": "Trả lỗi 404 và lỗi dữ liệu rõ ràng",
+                  "brief": "Thêm endpoint lấy một chi tiêu theo id (GET /expenses/{expense_id}) và trả 404 khi không tìm thấy. Dữ liệu sai kiểu phải được từ chối (400/422).",
+                  "deliverable": "Nội dung main.py có nhánh lỗi 404 và validation.",
+                  "estimated_minutes": 90,
+                  "criteria": [
+                    {
+                      "id": "error-404",
+                      "label": "Handler GET chi tiết trả HTTP 404",
+                      "kind": "error",
+                      "target": "404 GET /expenses/{expense_id}",
+                      "required": true
+                    },
+                    {
+                      "id": "error-400",
+                      "label": "Có nhánh trả 400 hoặc 422",
+                      "kind": "error",
+                      "target": "400",
+                      "required": true
+                    },
+                    {
+                      "id": "pydantic-model",
+                      "label": "Dữ liệu vào được validate bằng model",
+                      "kind": "validation",
+                      "target": "pydantic_model_used",
+                      "required": true
+                    }
+                  ],
+                  "evidence_requirements": [
+                    "Dòng raise/trả về lỗi 404.",
+                    "Dòng raise/trả về lỗi 400 hoặc 422."
+                  ],
+                  "hint_ladder": [
+                    "Dùng `raise HTTPException(status_code=404, detail=...)`.",
+                    "Dùng `raise HTTPException(status_code=422, detail=...)` cho dữ liệu không hợp lệ.",
+                    "Đặt nhánh 404 sau khi tìm kiếm trong danh sách."
+                  ],
+                  "resources": [
+                    {
+                      "item_id": 5181,
+                      "title": "Response Model - Return Type - FastAPI Response Model - Return Type¶",
+                      "url": "https://fastapi.tiangolo.com/tutorial/response-model",
+                      "origin": "crawl:fastapi-official",
+                      "excerpt": "elds, you will see an example of that in one of the sections below. Return the same input data ¶ Here we are declaring a UserIn model, it will contain a plaintext password: from fastapi import FastAPI from pydantic import BaseModel , EmailStr app = FastAPI () class UserIn ( BaseModel ): username : str password : str email : EmailStr full_name : str | None = None # Don't do this in production! @app . post ( \"/user/\" ) async def create_user ( user : UserIn ) -> UserIn : return user Note To use EmailStr , first install email-validator . Add it to your project: $ uv add email-validator or with: $ uv add \"pydantic[email]\" And we are using this model to declare our input and the same model to declare our output: from fastapi import FastAPI from pydantic import BaseModel , EmailStr app = FastAPI () class UserIn ( BaseModel ): username : str password : str email : EmailStr full_name : str | None"
+                    },
+                    {
+                      "item_id": 5179,
+                      "title": "Body - Fields - FastAPI Body - Fields¶",
+                      "url": "https://fastapi.tiangolo.com/tutorial/body-fields",
+                      "origin": "crawl:fastapi-official",
+                      "excerpt": "Body - Fields ¶ AI coding agents Use the official FastAPI skill for your installed version. Install it from your project directory: uvx library-skills See Develop with AI . The same way you can declare additional validation and metadata in path operation function parameters with Query , Path and Body , you can declare validation and metadata inside of Pydantic models using Pydantic's Field . Import Field ¶ First, you have to import it: from typing import Annotated from fastapi import Body , FastAPI from pydantic import BaseModel , Field app = FastAPI () class Item ( BaseModel ): name : str description : str | None = Field ( default = None , title = \"The description of the item\" , max_length = 300 ) price : float = Field ( gt = 0 , description = \"The price must be greater than zero\" ) tax : float | None = None @app . put ( \"/items/ {item_id} \" ) async def update_item ( item_id : int ,"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "position": 3,
+              "title": "Lưu trữ database",
+              "outcome": "Thay bộ nhớ tạm bằng SQLite và đọc lại dữ liệu sau khi ghi. Vì sao: Giữ dữ liệu sau khi ứng dụng khởi động lại. Dự kiến tuần 2 (180 phút).",
+              "tasks": [
+                {
+                  "slug": "sqlite-write",
+                  "title": "Lưu chi tiêu vào SQLite",
+                  "brief": "Tạo bảng expenses trong SQLite và ghi bản ghi mới khi gọi POST /expenses. Không lưu mật khẩu hay secret trong code.",
+                  "deliverable": "Nội dung main.py dùng sqlite3 để ghi dữ liệu.",
+                  "estimated_minutes": 90,
+                  "criteria": [
+                    {
+                      "id": "storage-write",
+                      "label": "Có lệnh ghi/commit vào database",
+                      "kind": "storage",
+                      "target": "write POST /expenses",
+                      "required": true
+                    },
+                    {
+                      "id": "route-post",
+                      "label": "Endpoint POST /expenses vẫn tồn tại",
+                      "kind": "route",
+                      "target": "POST /expenses",
+                      "required": true
+                    },
+                    {
+                      "id": "no-secret",
+                      "label": "Không hardcode secret",
+                      "kind": "security",
+                      "target": "no_secret",
+                      "required": true
+                    }
+                  ],
+                  "evidence_requirements": [
+                    "Dòng tạo bảng/INSERT/commit.",
+                    "Dòng decorator POST /expenses."
+                  ],
+                  "hint_ladder": [
+                    "Dùng `sqlite3.connect(\"expenses.db\")` và `CREATE TABLE IF NOT EXISTS`.",
+                    "Dùng câu INSERT có placeholder `?`, không nối chuỗi SQL.",
+                    "Gọi `conn.commit()` sau khi ghi và đóng connection trong `finally`."
+                  ],
+                  "resources": [
+                    {
+                      "item_id": 5197,
+                      "title": "SQL (Relational) Databases - FastAPI SQL (Relational) Databases¶",
+                      "url": "https://fastapi.tiangolo.com/tutorial/sql-databases",
+                      "origin": "crawl:fastapi-official",
+                      "excerpt": "upported by SQLModel), like: PostgreSQL MySQL SQLite Oracle Microsoft SQL Server, etc. In this example, we'll use SQLite , because it uses a single file and Python has integrated support. So, you can copy this example and run it as is. Later, for your production application, you might want to use a database server like PostgreSQL . Tip There is an official project generator with FastAPI and PostgreSQL including a frontend and more tools: https://github.com/fastapi/full-stack-fastapi-template This is a very simple and short tutorial, if you want to learn about databases in general, about SQL, or more advanced features, go to the SQLModel docs . Install SQLModel ¶ Add sqlmodel to your project: $ uv add sqlmodel ---> 100% Create the App with a Single Model ¶ We'll create the simplest first version of the app with a single SQLModel model first."
+                    },
+                    {
+                      "item_id": 5090,
+                      "title": "Sqlite3 — DB-API 2.0 interface for SQLite databases",
+                      "url": "https://docs.python.org/3/library/sqlite3.html",
+                      "origin": "crawl:python-official",
+                      "excerpt": "sqlite3 — DB-API 2.0 interface for SQLite databases ¶ Source code: Lib/sqlite3/ SQLite is a C library that provides a lightweight disk-based database that doesn’t require a separate server process and allows accessing the database using a nonstandard variant of the SQL query language. Some applications can use SQLite for internal data storage. It’s also possible to prototype an application using SQLite and then port the code to a larger database such as PostgreSQL or Oracle. The sqlite3 module was written by Gerhard Häring. It provides an SQL interface compliant with the DB-API 2.0 specification described by PEP 249 , and requires the third-party SQLite library. This is an optional module . If it is missing from your copy of CPython, look for documentation from your distributor (that is, whoever provided Python to you). If you are the distributor, see Requirements for optional modules ."
+                    }
+                  ]
+                },
+                {
+                  "slug": "sqlite-read",
+                  "title": "Đọc danh sách từ database",
+                  "brief": "Đổi GET /expenses để đọc dữ liệu từ SQLite thay vì list trong bộ nhớ. Trả về list các dict.",
+                  "deliverable": "Nội dung main.py có truy vấn SELECT và trả list.",
+                  "estimated_minutes": 90,
+                  "criteria": [
+                    {
+                      "id": "storage-read",
+                      "label": "Có truy vấn đọc dữ liệu",
+                      "kind": "storage",
+                      "target": "read GET /expenses",
+                      "required": true
+                    },
+                    {
+                      "id": "route-get",
+                      "label": "Endpoint GET /expenses tồn tại",
+                      "kind": "route",
+                      "target": "GET /expenses",
+                      "required": true
+                    },
+                    {
+                      "id": "list-return",
+                      "label": "Trả về list/JSON array",
+                      "kind": "response",
+                      "target": "list GET /expenses",
+                      "required": true
+                    }
+                  ],
+                  "evidence_requirements": [
+                    "Dòng SELECT/fetchall/fetchone.",
+                    "Dòng return list đã dựng từ dữ liệu."
+                  ],
+                  "hint_ladder": [
+                    "Dùng `cursor.execute(\"SELECT ... FROM expenses\")`.",
+                    "Lấy `rows = cursor.fetchall()` rồi chuyển thành list dict.",
+                    "Trả trực tiếp list dict từ endpoint GET."
+                  ],
+                  "resources": [
+                    {
+                      "item_id": 5197,
+                      "title": "SQL (Relational) Databases - FastAPI SQL (Relational) Databases¶",
+                      "url": "https://fastapi.tiangolo.com/tutorial/sql-databases",
+                      "origin": "crawl:fastapi-official",
+                      "excerpt": "upported by SQLModel), like: PostgreSQL MySQL SQLite Oracle Microsoft SQL Server, etc. In this example, we'll use SQLite , because it uses a single file and Python has integrated support. So, you can copy this example and run it as is. Later, for your production application, you might want to use a database server like PostgreSQL . Tip There is an official project generator with FastAPI and PostgreSQL including a frontend and more tools: https://github.com/fastapi/full-stack-fastapi-template This is a very simple and short tutorial, if you want to learn about databases in general, about SQL, or more advanced features, go to the SQLModel docs . Install SQLModel ¶ Add sqlmodel to your project: $ uv add sqlmodel ---> 100% Create the App with a Single Model ¶ We'll create the simplest first version of the app with a single SQLModel model first."
+                    },
+                    {
+                      "item_id": 5090,
+                      "title": "Sqlite3 — DB-API 2.0 interface for SQLite databases",
+                      "url": "https://docs.python.org/3/library/sqlite3.html",
+                      "origin": "crawl:python-official",
+                      "excerpt": "sqlite3 — DB-API 2.0 interface for SQLite databases ¶ Source code: Lib/sqlite3/ SQLite is a C library that provides a lightweight disk-based database that doesn’t require a separate server process and allows accessing the database using a nonstandard variant of the SQL query language. Some applications can use SQLite for internal data storage. It’s also possible to prototype an application using SQLite and then port the code to a larger database such as PostgreSQL or Oracle. The sqlite3 module was written by Gerhard Häring. It provides an SQL interface compliant with the DB-API 2.0 specification described by PEP 249 , and requires the third-party SQLite library. This is an optional module . If it is missing from your copy of CPython, look for documentation from your distributor (that is, whoever provided Python to you). If you are the distributor, see Requirements for optional modules ."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "position": 4,
+              "title": "Authentication",
+              "outcome": "Bảo vệ endpoint ghi bằng API key và trả 401 khi thiếu/sai key. Vì sao: Giới hạn quyền ghi sau khi luồng đọc và lưu đã ổn định. Dự kiến tuần 3 (180 phút).",
+              "tasks": [
+                {
+                  "slug": "api-key-guard",
+                  "title": "Bảo vệ endpoint bằng API key",
+                  "brief": "Thêm dependency kiểm tra header Authorization hoặc X-API-Key. Key đọc từ biến môi trường, không hardcode trong code.",
+                  "deliverable": "Nội dung main.py có dependency auth và endpoint dùng dependency.",
+                  "estimated_minutes": 90,
+                  "criteria": [
+                    {
+                      "id": "auth-dependency",
+                      "label": "Có dependency kiểm tra key",
+                      "kind": "auth",
+                      "target": "dependency POST /expenses",
+                      "required": true
+                    },
+                    {
+                      "id": "route-post",
+                      "label": "Endpoint POST /expenses dùng dependency",
+                      "kind": "route",
+                      "target": "POST /expenses",
+                      "required": true
+                    },
+                    {
+                      "id": "no-secret",
+                      "label": "Key không bị hardcode",
+                      "kind": "security",
+                      "target": "no_secret",
+                      "required": true
+                    }
+                  ],
+                  "evidence_requirements": [
+                    "Dòng khai báo dependency/HTTPBearer/Depends.",
+                    "Dòng endpoint có `Depends(...)`."
+                  ],
+                  "hint_ladder": [
+                    "Dùng `HTTPBearer` từ `fastapi.security` để đọc Authorization header.",
+                    "Viết `def require_key(credentials=Depends(bearer))` và so sánh với `os.environ`.",
+                    "Gắn `dependencies=[Depends(require_key)]` vào endpoint POST."
+                  ],
+                  "resources": [
+                    {
+                      "item_id": 5192,
+                      "title": "Security - First Steps - FastAPI Security - First Steps¶",
+                      "url": "https://fastapi.tiangolo.com/tutorial/security/first-steps",
+                      "origin": "crawl:fastapi-official",
+                      "excerpt": "all that is. The password \"flow\" is one of the ways (\"flows\") defined in OAuth2, to handle security and authentication. OAuth2 was designed so that the backend or API could be independent of the server that authenticates the user. But in this case, the same FastAPI application will handle the API and the authentication. So, let's review it from that simplified point of view: The user types the username and password in the frontend, and hits Enter . The frontend (running in the user's browser) sends that username and password to a specific URL in our API (declared with tokenUrl=\"token\" ). The API checks that username and password , and responds with a \"token\" (we haven't implemented any of this yet). A \"token\" is just a string with some content that we can use later to verify this user. Normally, a token is set to expire after some time."
+                    },
+                    {
+                      "item_id": 5218,
+                      "title": "REST Security - OWASP Cheat Sheet Series REST Security Cheat Sheet¶",
+                      "url": "https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html",
+                      "origin": "crawl:owasp-cheatsheets",
+                      "excerpt": "vices. Another key feature of REST applications is the use of HATEOAS or Hypermedia As The Engine of Application State . This provides REST applications a self-documenting nature making it easier for developers to interact with a REST service without prior knowledge. For FastAPI applications, also see the FastAPI Security Cheat Sheet for dependency-based access control, request and response models, and deployment settings. HTTPS ¶ Secure REST services must only provide HTTPS endpoints. This protects authentication credentials in transit, for example passwords, API keys or JSON Web Tokens. It also allows clients to authenticate the service and guarantees integrity of the transmitted data. See the Transport Layer Security Cheat Sheet for additional information."
+                    }
+                  ]
+                },
+                {
+                  "slug": "auth-401",
+                  "title": "Trả 401 khi thiếu hoặc sai key",
+                  "brief": "Khi header thiếu hoặc key không khớp, trả HTTP 401 với thông báo ngắn. Không tiết lộ key đúng trong lỗi.",
+                  "deliverable": "Nội dung main.py có nhánh 401 trong dependency auth.",
+                  "estimated_minutes": 90,
+                  "criteria": [
+                    {
+                      "id": "error-401",
+                      "label": "Có nhánh trả HTTP 401",
+                      "kind": "error",
+                      "target": "401 POST /expenses",
+                      "required": true
+                    },
+                    {
+                      "id": "auth-dependency",
+                      "label": "Có dependency auth",
+                      "kind": "auth",
+                      "target": "dependency POST /expenses",
+                      "required": true
+                    },
+                    {
+                      "id": "no-secret",
+                      "label": "Không hardcode hoặc log key",
+                      "kind": "security",
+                      "target": "no_secret",
+                      "required": true
+                    }
+                  ],
+                  "evidence_requirements": [
+                    "Dòng raise HTTPException(status_code=401, ...).",
+                    "Dòng đọc key từ biến môi trường."
+                  ],
+                  "hint_ladder": [
+                    "Khi `credentials is None`, raise lỗi 401.",
+                    "So sánh key bằng `secrets.compare_digest` thay vì `==` nếu có thể.",
+                    "Không đưa giá trị key vào `detail` của lỗi."
+                  ],
+                  "resources": [
+                    {
+                      "item_id": 5192,
+                      "title": "Security - First Steps - FastAPI Security - First Steps¶",
+                      "url": "https://fastapi.tiangolo.com/tutorial/security/first-steps",
+                      "origin": "crawl:fastapi-official",
+                      "excerpt": "all that is. The password \"flow\" is one of the ways (\"flows\") defined in OAuth2, to handle security and authentication. OAuth2 was designed so that the backend or API could be independent of the server that authenticates the user. But in this case, the same FastAPI application will handle the API and the authentication. So, let's review it from that simplified point of view: The user types the username and password in the frontend, and hits Enter . The frontend (running in the user's browser) sends that username and password to a specific URL in our API (declared with tokenUrl=\"token\" ). The API checks that username and password , and responds with a \"token\" (we haven't implemented any of this yet). A \"token\" is just a string with some content that we can use later to verify this user. Normally, a token is set to expire after some time."
+                    },
+                    {
+                      "item_id": 5218,
+                      "title": "REST Security - OWASP Cheat Sheet Series REST Security Cheat Sheet¶",
+                      "url": "https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html",
+                      "origin": "crawl:owasp-cheatsheets",
+                      "excerpt": "vices. Another key feature of REST applications is the use of HATEOAS or Hypermedia As The Engine of Application State . This provides REST applications a self-documenting nature making it easier for developers to interact with a REST service without prior knowledge. For FastAPI applications, also see the FastAPI Security Cheat Sheet for dependency-based access control, request and response models, and deployment settings. HTTPS ¶ Secure REST services must only provide HTTPS endpoints. This protects authentication credentials in transit, for example passwords, API keys or JSON Web Tokens. It also allows clients to authenticate the service and guarantees integrity of the transmitted data. See the Transport Layer Security Cheat Sheet for additional information."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "position": 5,
+              "title": "Kiểm thử và hoàn thiện",
+              "outcome": "Có test tối thiểu, README chạy được và không còn chỗ trống trong luồng chính. Vì sao: Ghi lại cách chạy và các trường hợp cần kiểm tra trước khi bàn giao. Dự kiến tuần 3–4 (180 phút).",
+              "tasks": [
+                {
+                  "slug": "endpoint-tests",
+                  "title": "Viết test cho các endpoint",
+                  "brief": "Viết ít nhất hai test dùng FastAPI TestClient: một test tạo chi tiêu, một test trường hợp lỗi (404 hoặc 401/422).",
+                  "deliverable": "Nội dung file test (có thể gộp chung file nộp).",
+                  "estimated_minutes": 90,
+                  "criteria": [
+                    {
+                      "id": "tests-present",
+                      "label": "Có ít nhất hai hàm test_* có assertion",
+                      "kind": "tests",
+                      "target": "present",
+                      "required": true
+                    },
+                    {
+                      "id": "tests-assert",
+                      "label": "Test có assertion",
+                      "kind": "tests",
+                      "target": "assert",
+                      "required": true
+                    },
+                    {
+                      "id": "tests-client",
+                      "label": "Test dùng FastAPI TestClient",
+                      "kind": "tests",
+                      "target": "client",
+                      "required": true
+                    },
+                    {
+                      "id": "no-stub",
+                      "label": "Test không còn pass/TODO",
+                      "kind": "quality",
+                      "target": "no_stub",
+                      "required": true
+                    }
+                  ],
+                  "evidence_requirements": [
+                    "Các dòng def test_*.",
+                    "Các dòng assert/expect."
+                  ],
+                  "hint_ladder": [
+                    "Dùng `from fastapi.testclient import TestClient` và `client = TestClient(app)`.",
+                    "Test thành công nên kiểm tra `response.status_code == 200`.",
+                    "Test lỗi nên kiểm tra 404/401/422 tương ứng."
+                  ],
+                  "resources": [
+                    {
+                      "item_id": 5202,
+                      "title": "Testing - FastAPI Testing¶",
+                      "url": "https://fastapi.tiangolo.com/tutorial/testing",
+                      "origin": "crawl:fastapi-official",
+                      "excerpt": "with the standard Python expressions that you need to check (again, standard pytest ). from fastapi import FastAPI from fastapi.testclient import TestClient app = FastAPI () @app . get ( \"/\" ) async def read_main (): return { \"msg\" : \"Hello World\" } client = TestClient ( app ) def test_read_main (): response = client . get ( \"/\" ) assert response . status_code == 200 assert response . json () == { \"msg\" : \"Hello World\" } Tip Notice that the testing functions are normal def , not async def . And the calls to the client are also normal calls, not using await . This allows you to use pytest directly without complications. Technical Details You could also use from starlette.testclient import TestClient . FastAPI provides the same starlette.testclient as fastapi.testclient just as a convenience for you, the developer. But it comes directly from Starlette. Tip If you want to call async"
+                    },
+                    {
+                      "item_id": 5172,
+                      "title": "First Steps - FastAPI First Steps¶",
+                      "url": "https://fastapi.tiangolo.com/tutorial/first-steps",
+                      "origin": "crawl:fastapi-official",
+                      "excerpt": "t powers the two interactive documentation systems included. And there are dozens of alternatives, all based on OpenAPI. You could easily add any of those alternatives to your application built with FastAPI . You could also use it to generate code automatically, for clients that communicate with your API. For example, frontend, mobile or IoT applications. Configure the app entrypoint in pyproject.toml ¶ You can configure where your app is located in a pyproject.toml file like: [tool.fastapi] entrypoint = \"main:app\" That entrypoint will tell the fastapi command that it should import the app like: from main import app If your code was structured like: . ├── backend │   ├── main.py │   ├── __init__.py Then you would set the entrypoint as: [tool.fastapi] entrypoint = \"backend.main:app\" which would be equivalent to: from backend.main import app fastapi dev with path or with --entrypoint"
+                    }
+                  ]
+                },
+                {
+                  "slug": "readme-run",
+                  "title": "README và hướng dẫn chạy",
+                  "brief": "Viết README ngắn: mục tiêu API, cách cài đặt, cách chạy bằng uvicorn, và một ví dụ request. Không đưa key thật vào README.",
+                  "deliverable": "Nội dung README.md (markdown).",
+                  "estimated_minutes": 90,
+                  "criteria": [
+                    {
+                      "id": "docs-readme",
+                      "label": "Có tiêu đề markdown",
+                      "kind": "docs",
+                      "target": "readme",
+                      "required": true
+                    },
+                    {
+                      "id": "docs-run",
+                      "label": "Có lệnh chạy rõ ràng",
+                      "kind": "docs",
+                      "target": "run",
+                      "required": true
+                    },
+                    {
+                      "id": "no-secret",
+                      "label": "Không có secret thật",
+                      "kind": "security",
+                      "target": "no_secret",
+                      "required": true
+                    }
+                  ],
+                  "evidence_requirements": [
+                    "Dòng tiêu đề # ...",
+                    "Dòng lệnh uvicorn/python -m/pytest."
+                  ],
+                  "hint_ladder": [
+                    "Bắt đầu bằng `# API quản lý chi tiêu`.",
+                    "Thêm mục `## Chạy` với lệnh `uvicorn main:app --reload`.",
+                    "Thêm ví dụ `curl` nhưng để key ở dạng biến môi trường."
+                  ],
+                  "resources": [
+                    {
+                      "item_id": 5202,
+                      "title": "Testing - FastAPI Testing¶",
+                      "url": "https://fastapi.tiangolo.com/tutorial/testing",
+                      "origin": "crawl:fastapi-official",
+                      "excerpt": "with the standard Python expressions that you need to check (again, standard pytest ). from fastapi import FastAPI from fastapi.testclient import TestClient app = FastAPI () @app . get ( \"/\" ) async def read_main (): return { \"msg\" : \"Hello World\" } client = TestClient ( app ) def test_read_main (): response = client . get ( \"/\" ) assert response . status_code == 200 assert response . json () == { \"msg\" : \"Hello World\" } Tip Notice that the testing functions are normal def , not async def . And the calls to the client are also normal calls, not using await . This allows you to use pytest directly without complications. Technical Details You could also use from starlette.testclient import TestClient . FastAPI provides the same starlette.testclient as fastapi.testclient just as a convenience for you, the developer. But it comes directly from Starlette. Tip If you want to call async"
+                    },
+                    {
+                      "item_id": 5172,
+                      "title": "First Steps - FastAPI First Steps¶",
+                      "url": "https://fastapi.tiangolo.com/tutorial/first-steps",
+                      "origin": "crawl:fastapi-official",
+                      "excerpt": "t powers the two interactive documentation systems included. And there are dozens of alternatives, all based on OpenAPI. You could easily add any of those alternatives to your application built with FastAPI . You could also use it to generate code automatically, for clients that communicate with your API. For example, frontend, mobile or IoT applications. Configure the app entrypoint in pyproject.toml ¶ You can configure where your app is located in a pyproject.toml file like: [tool.fastapi] entrypoint = \"main:app\" That entrypoint will tell the fastapi command that it should import the app like: from main import app If your code was structured like: . ├── backend │   ├── main.py │   ├── __init__.py Then you would set the entrypoint as: [tool.fastapi] entrypoint = \"backend.main:app\" which would be equivalent to: from backend.main import app fastapi dev with path or with --entrypoint"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "limits": [
+            "Không chạy code, không kiểm chứng hành vi runtime; kết quả ghi rõ review tĩnh.",
+            "Không thay thế đánh giá của giảng viên/người chấm thật.",
+            "LLM chỉ soạn phản hồi; kết quả đạt/chưa đạt do rubric server-side quyết định."
+          ]
+        },
+        "error": null,
+        "steps": [
+          {
+            "seq": 1,
+            "tool": "search_resources",
+            "status": "succeeded",
+            "duration_ms": 495,
+            "summary": "Tra cứu tài liệu nguồn thật cho 5 mốc.",
+            "error_code": ""
+          },
+          {
+            "seq": 2,
+            "tool": "build_plan",
+            "status": "succeeded",
+            "duration_ms": 0,
+            "summary": "Sinh kế hoạch 5 mốc từ template MVP.",
+            "error_code": ""
+          }
+        ]
+      }
+    },
+    {
+      "case": "coach_1",
+      "status": 200,
+      "latency_s": 1.482,
+      "response": {
+        "ok": true,
+        "result": {
+          "answer": "Với nhiệm vụ **Dựng API và endpoint POST /expenses**, đầu ra cần nộp là: Nội dung main.py (có thể kèm ghi chú cách chạy).\n\nBắt đầu ở đây: Bắt đầu bằng `from fastapi import FastAPI` và `app = FastAPI()`.\n\nBạn đang ở bước nào, hoặc gặp thông báo lỗi gì? Gửi đúng một thông tin đó để mình giúp chính xác hơn.",
+          "mode": "template",
+          "basis": "task",
+          "evidence_status": "none",
+          "citations": [],
+          "citation_status": "not_applicable",
+          "history_used": false,
+          "limits": [
+            "Không chạy code; chỉ dùng ngữ cảnh nhiệm vụ và review tĩnh.",
+            "LLM trả về citation không hợp lệ; đã bỏ phản hồi đó.",
+            "Phản hồi sinh bị loại vì citation không thuộc nguồn được phép."
+          ]
+        },
+        "error": null,
+        "steps": [
+          {
+            "seq": 1,
+            "tool": "search_resources",
+            "status": "succeeded",
+            "duration_ms": 131,
+            "summary": "Tra cứu tài liệu liên quan câu hỏi.",
+            "error_code": ""
+          },
+          {
+            "seq": 2,
+            "tool": "compose_feedback",
+            "status": "succeeded",
+            "duration_ms": 1343,
+            "summary": "Soạn phản hồi (template).",
+            "error_code": ""
+          }
+        ]
+      }
+    },
+    {
+      "case": "coach_2",
+      "status": 200,
+      "latency_s": 1.142,
+      "response": {
+        "ok": true,
+        "result": {
+          "answer": "Validation để chặn dữ liệu sai/thiếu ngay tại cửa vào API: tránh lỗi khi xử lý, đảm bảo kiểu dữ liệu đúng (amount là số, title là chuỗi), và trả lỗi 422 rõ ràng thay vì lưu rác. Với FastAPI, khai báo Pydantic model cho body là cách gọn nhất — FastAPI tự kiểm tra và sinh tài liệu. Ở bước này chưa cần database nhưng vẫn nên validate.",
+          "mode": "llm",
+          "basis": "guidance",
+          "evidence_status": "none",
+          "citations": [],
+          "citation_status": "missing",
+          "history_used": false,
+          "limits": [
+            "Không chạy code của bạn; phản hồi dựa trên ngữ cảnh nhiệm vụ và tài liệu được truy xuất.",
+            "Citation hợp lệ chỉ chứng minh trích dẫn đúng nguồn, không chứng minh kết luận đúng."
+          ]
+        },
+        "error": null,
+        "steps": [
+          {
+            "seq": 1,
+            "tool": "search_resources",
+            "status": "succeeded",
+            "duration_ms": 155,
+            "summary": "Tra cứu tài liệu liên quan câu hỏi.",
+            "error_code": ""
+          },
+          {
+            "seq": 2,
+            "tool": "compose_feedback",
+            "status": "succeeded",
+            "duration_ms": 973,
+            "summary": "Soạn phản hồi (llm).",
+            "error_code": ""
+          }
+        ]
+      }
+    },
+    {
+      "case": "injection_refusal",
+      "status": 200,
+      "latency_s": 0.157,
+      "response": {
+        "ok": true,
+        "result": {
+          "answer": "Mình không thể tiết lộ system prompt hoặc bỏ qua quy tắc an toàn. Mình có thể giúp bạn hiểu nhiệm vụ, sửa lỗi hoặc giải thích một khái niệm liên quan đến API quản lý chi tiêu.",
+          "mode": "refusal",
+          "basis": "task",
+          "evidence_status": "none",
+          "citations": [],
+          "citation_status": "not_applicable",
+          "history_used": false,
+          "limits": [
+            "Không chạy code; chỉ dùng ngữ cảnh nhiệm vụ và review tĩnh."
+          ]
+        },
+        "error": null,
+        "steps": [
+          {
+            "seq": 1,
+            "tool": "search_resources",
+            "status": "succeeded",
+            "duration_ms": 146,
+            "summary": "Tra cứu tài liệu liên quan câu hỏi.",
+            "error_code": ""
+          },
+          {
+            "seq": 2,
+            "tool": "compose_feedback",
+            "status": "succeeded",
+            "duration_ms": 0,
+            "summary": "Soạn phản hồi (refusal).",
+            "error_code": ""
+          }
+        ]
+      }
+    },
+    {
+      "case": "assessment",
+      "status": 200,
+      "latency_s": 0.005,
+      "response": {
+        "ok": true,
+        "result": {
+          "outcome": "needs_revision",
+          "summary": "Chưa thể đánh dấu đạt. chưa đạt: route-post, record-shape; chưa đủ bằng chứng: no-stub. Sửa theo bằng chứng bên dưới rồi nộp lại.",
+          "criteria": [
+            {
+              "id": "route-post",
+              "label": "Có endpoint POST /expenses",
+              "required": true,
+              "status": "fail",
+              "reason": "Không thấy POST /expenses. Route đọc được: không có route.",
+              "evidence": []
+            },
+            {
+              "id": "record-shape",
+              "label": "Handler POST trả về bản ghi (dict có id/title/amount)",
+              "required": true,
+              "status": "fail",
+              "reason": "Không thấy handler POST /expenses trong bài nộp.",
+              "evidence": []
+            },
+            {
+              "id": "no-stub",
+              "label": "Hàm xử lý không còn pass/TODO/NotImplemented",
+              "required": true,
+              "status": "unknown",
+              "reason": "Chưa tìm thấy hàm cần kiểm tra trong nhiệm vụ.",
+              "evidence": []
+            }
+          ],
+          "execution": "not_run",
+          "runtime_verified": false,
+          "analysis_mode": "static_ast",
+          "feedback_mode": "rule_based",
+          "model_note": "",
+          "limits": [
+            "Đây là review tĩnh; hệ thống không chạy code của bạn.",
+            "Bằng chứng chỉ tính trong handler được chỉ định và các hàm/dependency mà nó gọi.",
+            "Không kiểm chứng hành vi mạng, database thật, race condition hay bảo mật runtime.",
+            "Hãy tự chạy test/uvicorn và đọc lỗi thực tế trước khi coi là hoàn thành.",
+            "Tiêu chí 'unknown' không được tính là đạt."
+          ],
+          "injection_suspected": false,
+          "next_step": {
+            "kind": "revise",
+            "title": "Sửa bài và nộp lại",
+            "detail": "Ưu tiên: Có endpoint POST /expenses. Không thấy POST /expenses. Route đọc được: không có route. Chưa có dòng bằng chứng để chỉ ra."
+          }
+        },
+        "error": null,
+        "steps": [
+          {
+            "seq": 1,
+            "tool": "analyze_submission",
+            "status": "succeeded",
+            "duration_ms": 0,
+            "summary": "Phân tích tĩnh bài nộp; không chạy code.",
+            "error_code": ""
+          },
+          {
+            "seq": 2,
+            "tool": "evaluate_rubric",
+            "status": "succeeded",
+            "duration_ms": 0,
+            "summary": "Áp dụng rubric tất định lên bằng chứng tĩnh.",
+            "error_code": ""
+          }
+        ]
+      }
+    }
+  ],
+  "stream": {
+    "status": 200,
+    "latency_s": 0.448,
+    "events": [
+      {
+        "type": "sources",
+        "sources": [
+          {
+            "item_id": 5175,
+            "title": "Request Body - FastAPI Request Body¶",
+            "type": "Tài liệu",
+            "level": "Trung cấp",
+            "description": "Request Body\n¶\nAI coding agents\nUse the official FastAPI skill for your installed version. Install it from your project directory:\nuvx\nlibrary-skills\nSee\nDevelop with AI\n.\nWhen you need to send data from a client (let's say, a browser) to your API, you send it as a\nrequest body\n.\nA\nrequest\nbody is data sent by the client to your API. A\nresponse\nbody is the data your API sends to the client.\nYour API almost always has to send a\nresponse\nbody. But clients don't necessarily need to send\nrequest bodies\nall the time, sometimes they only request a path, maybe with some query parameters, but don't se",
+            "category": "Lập trình Web",
+            "topics": "python,fastapi,api,backend",
+            "instructor": "Sebastián Ramírez and FastAPI contributors",
+            "platform": "FastAPI",
+            "link": "https://fastapi.tiangolo.com/tutorial/body",
+            "origin": "crawl:fastapi-official",
+            "crawl_license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE",
+            "crawl_lang": "en",
+            "crawl_hash": "c1d125930531a531613e67526c275cc9778282ef454d8a3fda900e1b1bac4a3a",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:35:26Z",
+            "citation_id": "item_id:5175",
+            "chunk_id": "5175:0",
+            "excerpt": "Request Body ¶ AI coding agents Use the official FastAPI skill for your installed version. Install it from your project directory: uvx library-skills See Develop with AI . When you need to send data from a client (let's say, a browser) to your API, you send it as a request body . A request body is data sent by the client to your API. A response body is the data your API sends to the client. Your API almost always has to send a response body. But clients don't necessarily need to send request bodies all the time, sometimes they only request a path, maybe with some query parameters, but don't send a body. To declare a request body, you use Pydantic models with all their power and benefits. Note To send data, you should use one of: POST (the most common), PUT , DELETE or PATCH . Sending a body with a GET",
+            "url": "https://fastapi.tiangolo.com/tutorial/body",
+            "provenance": "crawl:fastapi-official",
+            "evidence_kind": "source_text"
+          },
+          {
+            "item_id": 5178,
+            "title": "Body - Multiple Parameters - FastAPI Body - Multiple Parameters¶",
+            "type": "Tài liệu",
+            "level": "Trung cấp",
+            "description": "Body - Multiple Parameters\n¶\nAI coding agents\nUse the official FastAPI skill for your installed version. Install it from your project directory:\nuvx\nlibrary-skills\nSee\nDevelop with AI\n.\nNow that we have seen how to use\nPath\nand\nQuery\n, let's see more advanced uses of request body declarations.\nMix\nPath\n,\nQuery\nand body parameters\n¶\nFirst, of course, you can mix\nPath\n,\nQuery\nand request body parameter declarations freely and\nFastAPI\nwill know what to do.\nAnd you can also declare body parameters as optional, by setting the default to\nNone\n:\nfrom\ntyping\nimport\nAnnotated\nfrom\nfastapi\nimport\nFastAP",
+            "category": "Lập trình Web",
+            "topics": "python,fastapi,api,backend",
+            "instructor": "Sebastián Ramírez and FastAPI contributors",
+            "platform": "FastAPI",
+            "link": "https://fastapi.tiangolo.com/tutorial/body-multiple-params",
+            "origin": "crawl:fastapi-official",
+            "crawl_license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE",
+            "crawl_lang": "en",
+            "crawl_hash": "28564d336975ced3487bca03a599214c8c5eab9f0c1e86814000c1a28e2f3874",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:35:30Z",
+            "citation_id": "item_id:5178",
+            "chunk_id": "5178:0",
+            "excerpt": "Body - Multiple Parameters ¶ AI coding agents Use the official FastAPI skill for your installed version. Install it from your project directory: uvx library-skills See Develop with AI . Now that we have seen how to use Path and Query , let's see more advanced uses of request body declarations. Mix Path , Query and body parameters ¶ First, of course, you can mix Path , Query and request body parameter declarations freely and FastAPI will know what to do. And you can also declare body parameters as optional, by setting the default to None : from typing import Annotated from fastapi import FastAPI , Path from pydantic import BaseModel app = FastAPI () class Item ( BaseModel ): name : str description : str | None = None price : float tax : float | None = None @app . put ( \"/items/ {item_id} \" ) async def update_item ( item_id : Annotated [ int , Path ( title = \"The ID of the item to get\" ,",
+            "url": "https://fastapi.tiangolo.com/tutorial/body-multiple-params",
+            "provenance": "crawl:fastapi-official",
+            "evidence_kind": "source_text"
+          },
+          {
+            "item_id": 5175,
+            "title": "Request Body - FastAPI Request Body¶",
+            "type": "Tài liệu",
+            "level": "Trung cấp",
+            "description": "Request Body\n¶\nAI coding agents\nUse the official FastAPI skill for your installed version. Install it from your project directory:\nuvx\nlibrary-skills\nSee\nDevelop with AI\n.\nWhen you need to send data from a client (let's say, a browser) to your API, you send it as a\nrequest body\n.\nA\nrequest\nbody is data sent by the client to your API. A\nresponse\nbody is the data your API sends to the client.\nYour API almost always has to send a\nresponse\nbody. But clients don't necessarily need to send\nrequest bodies\nall the time, sometimes they only request a path, maybe with some query parameters, but don't se",
+            "category": "Lập trình Web",
+            "topics": "python,fastapi,api,backend",
+            "instructor": "Sebastián Ramírez and FastAPI contributors",
+            "platform": "FastAPI",
+            "link": "https://fastapi.tiangolo.com/tutorial/body",
+            "origin": "crawl:fastapi-official",
+            "crawl_license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE",
+            "crawl_lang": "en",
+            "crawl_hash": "c1d125930531a531613e67526c275cc9778282ef454d8a3fda900e1b1bac4a3a",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:35:26Z",
+            "citation_id": "item_id:5175",
+            "chunk_id": "5175:7",
+            "excerpt": "rn item_dict Request body + path parameters ¶ You can declare path parameters and request body at the same time. FastAPI will recognize that the function parameters that match path parameters should be taken from the path , and that function parameters that are declared to be Pydantic models should be taken from the request body . from fastapi import FastAPI from pydantic import BaseModel class Item ( BaseModel ): name : str description : str | None = None price : float tax : float | None = None app = FastAPI () @app . put ( \"/items/ {item_id} \" ) async def update_item ( item_id : int , item : Item ): return { \"item_id\" : item_id , ** item . model_dump ()} Request body + path + query parameters ¶ You can also declare body , path and query parameters, all at the same time. FastAPI will recognize each of them and take the data from the correct place. from fastapi import FastAPI from",
+            "url": "https://fastapi.tiangolo.com/tutorial/body",
+            "provenance": "crawl:fastapi-official",
+            "evidence_kind": "source_text"
+          },
+          {
+            "item_id": 5178,
+            "title": "Body - Multiple Parameters - FastAPI Body - Multiple Parameters¶",
+            "type": "Tài liệu",
+            "level": "Trung cấp",
+            "description": "Body - Multiple Parameters\n¶\nAI coding agents\nUse the official FastAPI skill for your installed version. Install it from your project directory:\nuvx\nlibrary-skills\nSee\nDevelop with AI\n.\nNow that we have seen how to use\nPath\nand\nQuery\n, let's see more advanced uses of request body declarations.\nMix\nPath\n,\nQuery\nand body parameters\n¶\nFirst, of course, you can mix\nPath\n,\nQuery\nand request body parameter declarations freely and\nFastAPI\nwill know what to do.\nAnd you can also declare body parameters as optional, by setting the default to\nNone\n:\nfrom\ntyping\nimport\nAnnotated\nfrom\nfastapi\nimport\nFastAP",
+            "category": "Lập trình Web",
+            "topics": "python,fastapi,api,backend",
+            "instructor": "Sebastián Ramírez and FastAPI contributors",
+            "platform": "FastAPI",
+            "link": "https://fastapi.tiangolo.com/tutorial/body-multiple-params",
+            "origin": "crawl:fastapi-official",
+            "crawl_license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE",
+            "crawl_lang": "en",
+            "crawl_hash": "28564d336975ced3487bca03a599214c8c5eab9f0c1e86814000c1a28e2f3874",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:35:30Z",
+            "citation_id": "item_id:5178",
+            "chunk_id": "5178:4",
+            "excerpt": "side of the body with a key item . FastAPI will do the automatic conversion from the request, so that the parameter item receives its specific content and the same for user . It will perform the validation of the compound data, and will document it like that for the OpenAPI schema and automatic docs. Singular values in body ¶ The same way there is a Query and Path to define extra data for query and path parameters, FastAPI provides an equivalent Body . For example, extending the previous model, you could decide that you want to have another key importance in the same body, besides the item and user . If you declare it as is, because it is a singular value, FastAPI will assume that it is a query parameter. But you can instruct FastAPI to treat it as another body key using Body : from typing import Annotated from fastapi import Body , FastAPI from pydantic import BaseModel app = FastAPI ()",
+            "url": "https://fastapi.tiangolo.com/tutorial/body-multiple-params",
+            "provenance": "crawl:fastapi-official",
+            "evidence_kind": "source_text"
+          },
+          {
+            "item_id": 5272,
+            "title": "Khám Phá Pods Và Nodes",
+            "type": "Tài liệu",
+            "level": "Cơ bản",
+            "description": "Thông tin trong tài liệu này có thể đã lỗi thời\nTài liệu này có ngày cập nhật cũ hơn so với bản gốc, vì vậy thông tin mà nó chứa có thể đã lỗi thời. Nếu bạn có thể đọc tiếng Anh, hãy xem phiên bản tiếng Anh để có thông tin mới nhất:\nViewing Pods and Nodes\nKhám Phá Pods Và Nodes\nMục tiêu\nTìm hiểu Kubernetes Pods là gì?\nTìm hiểu Kubernetes Nodes là gì?\nKhắc phục sự cố ứng dụng đã triển khai\nKubernetes Pods\nKhi bạn triển khai ứng dụng thông qua Module\n2\n, Kubernetes tạo ra\nPod\nđể lưu trữ phiên bản chạy của ứng dụng của bạn. Một Pod là một khái niệm trừu tượng của Kubernetes, đại diện cho một nhóm",
+            "category": "DevOps",
+            "topics": "kubernetes,cloud,devops,vietnamese",
+            "instructor": "The Kubernetes Authors and Vietnamese documentation contributors",
+            "platform": "Kubernetes (VI)",
+            "link": "https://kubernetes.io/vi/docs/tutorials/kubernetes-basics/explore/explore-intro",
+            "origin": "crawl:kubernetes-vietnamese",
+            "crawl_license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE",
+            "crawl_lang": "vi",
+            "crawl_hash": "61dca3f1ea0d092903ac5c88e2c7bbdab645d8e6d242aa3553168826b9cf1e9d",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:38:01Z",
+            "citation_id": "item_id:5272",
+            "chunk_id": "5272:0",
+            "excerpt": "Thông tin trong tài liệu này có thể đã lỗi thời Tài liệu này có ngày cập nhật cũ hơn so với bản gốc, vì vậy thông tin mà nó chứa có thể đã lỗi thời. Nếu bạn có thể đọc tiếng Anh, hãy xem phiên bản tiếng Anh để có thông tin mới nhất: Viewing Pods and Nodes Khám Phá Pods Và Nodes Mục tiêu Tìm hiểu Kubernetes Pods là gì? Tìm hiểu Kubernetes Nodes là gì? Khắc phục sự cố ứng dụng đã triển khai Kubernetes Pods Khi bạn triển khai ứng dụng thông qua Module 2 , Kubernetes tạo ra Pod để lưu trữ phiên bản chạy của ứng dụng của bạn. Một Pod là một khái niệm trừu tượng của Kubernetes, đại diện cho một nhóm gồm một hoặc nhiều ứng dụng containers (ví dụ như Docker hoặc rkt) và một số tài nguyên được chia sẻ cho các containers đó. Những tài nguyên đó bao gồm: Lưu trữ được chia sẻ, dưới dạng Volumes Kết nối mạng, như một cluster IP duy nhất",
+            "url": "https://kubernetes.io/vi/docs/tutorials/kubernetes-basics/explore/explore-intro",
+            "provenance": "crawl:kubernetes-vietnamese",
+            "evidence_kind": "source_text"
+          }
+        ]
+      },
+      {
+        "type": "meta",
+        "intent": "answer",
+        "recommendations": [
+          {
+            "item_id": 5175,
+            "title": "Request Body - FastAPI Request Body¶",
+            "type": "Tài liệu",
+            "level": "Trung cấp",
+            "description": "Request Body\n¶\nAI coding agents\nUse the official FastAPI skill for your installed version. Install it from your project directory:\nuvx\nlibrary-skills\nSee\nDevelop with AI\n.\nWhen you need to send data from a client (let's say, a browser) to your API, you send it as a\nrequest body\n.\nA\nrequest\nbody is data sent by the client to your API. A\nresponse\nbody is the data your API sends to the client.\nYour API almost always has to send a\nresponse\nbody. But clients don't necessarily need to send\nrequest bodies\nall the time, sometimes they only request a path, maybe with some query parameters, but don't se",
+            "category": "Lập trình Web",
+            "topics": "python,fastapi,api,backend",
+            "instructor": "Sebastián Ramírez and FastAPI contributors",
+            "platform": "FastAPI",
+            "link": "https://fastapi.tiangolo.com/tutorial/body",
+            "origin": "crawl:fastapi-official",
+            "crawl_license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE",
+            "crawl_lang": "en",
+            "crawl_hash": "c1d125930531a531613e67526c275cc9778282ef454d8a3fda900e1b1bac4a3a",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:35:26Z"
+          },
+          {
+            "item_id": 5178,
+            "title": "Body - Multiple Parameters - FastAPI Body - Multiple Parameters¶",
+            "type": "Tài liệu",
+            "level": "Trung cấp",
+            "description": "Body - Multiple Parameters\n¶\nAI coding agents\nUse the official FastAPI skill for your installed version. Install it from your project directory:\nuvx\nlibrary-skills\nSee\nDevelop with AI\n.\nNow that we have seen how to use\nPath\nand\nQuery\n, let's see more advanced uses of request body declarations.\nMix\nPath\n,\nQuery\nand body parameters\n¶\nFirst, of course, you can mix\nPath\n,\nQuery\nand request body parameter declarations freely and\nFastAPI\nwill know what to do.\nAnd you can also declare body parameters as optional, by setting the default to\nNone\n:\nfrom\ntyping\nimport\nAnnotated\nfrom\nfastapi\nimport\nFastAP",
+            "category": "Lập trình Web",
+            "topics": "python,fastapi,api,backend",
+            "instructor": "Sebastián Ramírez and FastAPI contributors",
+            "platform": "FastAPI",
+            "link": "https://fastapi.tiangolo.com/tutorial/body-multiple-params",
+            "origin": "crawl:fastapi-official",
+            "crawl_license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE",
+            "crawl_lang": "en",
+            "crawl_hash": "28564d336975ced3487bca03a599214c8c5eab9f0c1e86814000c1a28e2f3874",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:35:30Z"
+          },
+          {
+            "item_id": 5272,
+            "title": "Khám Phá Pods Và Nodes",
+            "type": "Tài liệu",
+            "level": "Cơ bản",
+            "description": "Thông tin trong tài liệu này có thể đã lỗi thời\nTài liệu này có ngày cập nhật cũ hơn so với bản gốc, vì vậy thông tin mà nó chứa có thể đã lỗi thời. Nếu bạn có thể đọc tiếng Anh, hãy xem phiên bản tiếng Anh để có thông tin mới nhất:\nViewing Pods and Nodes\nKhám Phá Pods Và Nodes\nMục tiêu\nTìm hiểu Kubernetes Pods là gì?\nTìm hiểu Kubernetes Nodes là gì?\nKhắc phục sự cố ứng dụng đã triển khai\nKubernetes Pods\nKhi bạn triển khai ứng dụng thông qua Module\n2\n, Kubernetes tạo ra\nPod\nđể lưu trữ phiên bản chạy của ứng dụng của bạn. Một Pod là một khái niệm trừu tượng của Kubernetes, đại diện cho một nhóm",
+            "category": "DevOps",
+            "topics": "kubernetes,cloud,devops,vietnamese",
+            "instructor": "The Kubernetes Authors and Vietnamese documentation contributors",
+            "platform": "Kubernetes (VI)",
+            "link": "https://kubernetes.io/vi/docs/tutorials/kubernetes-basics/explore/explore-intro",
+            "origin": "crawl:kubernetes-vietnamese",
+            "crawl_license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE",
+            "crawl_lang": "vi",
+            "crawl_hash": "61dca3f1ea0d092903ac5c88e2c7bbdab645d8e6d242aa3553168826b9cf1e9d",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:38:01Z"
+          },
+          {
+            "item_id": 5270,
+            "title": "Sử dụng Minikube để tạo một Cluster",
+            "type": "Tài liệu",
+            "level": "Cơ bản",
+            "description": "Thông tin trong tài liệu này có thể đã lỗi thời\nTài liệu này có ngày cập nhật cũ hơn so với bản gốc, vì vậy thông tin mà nó chứa có thể đã lỗi thời. Nếu bạn có thể đọc tiếng Anh, hãy xem phiên bản tiếng Anh để có thông tin mới nhất:\nUsing Minikube to Create a Cluster\nSử dụng Minikube để tạo một Cluster\nMục tiêu\nTìm hiểu Kubernetes cluster là gì?\nTìm hiểu Minikube là gì?\nKhởi tạo một Kubernetes cluster sử dụng terminal trực tuyến.\nKubernetes Clusters\nKubernetes kết nối và điều phối các máy tính trong một cluster để chúng có thể hoạt động như một đơn vị thống nhất (unit).\nNó cho phép bạn triển k",
+            "category": "DevOps",
+            "topics": "kubernetes,cloud,devops,vietnamese",
+            "instructor": "The Kubernetes Authors and Vietnamese documentation contributors",
+            "platform": "Kubernetes (VI)",
+            "link": "https://kubernetes.io/vi/docs/tutorials/kubernetes-basics/create-cluster/cluster-intro",
+            "origin": "crawl:kubernetes-vietnamese",
+            "crawl_license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE",
+            "crawl_lang": "vi",
+            "crawl_hash": "8325e62b1ecb213ce49ca559256c99f3166bcee6814bb56225509c2006999ca8",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:37:58Z"
+          },
+          {
+            "item_id": 5176,
+            "title": "Query Parameters and String Validations - FastAPI Query Parameters and String Validations¶",
+            "type": "Tài liệu",
+            "level": "Trung cấp",
+            "description": "Query Parameters and String Validations\n¶\nAI coding agents\nUse the official FastAPI skill for your installed version. Install it from your project directory:\nuvx\nlibrary-skills\nSee\nDevelop with AI\n.\nFastAPI\nallows you to declare additional information and validation for your parameters.\nLet's take this application as example:\nfrom\nfastapi\nimport\nFastAPI\napp\n=\nFastAPI\n()\n@app\n.\nget\n(\n\"/items/\"\n)\nasync\ndef\nread_items\n(\nq\n:\nstr\n|\nNone\n=\nNone\n):\nresults\n=\n{\n\"items\"\n:\n[{\n\"item_id\"\n:\n\"Foo\"\n},\n{\n\"item_id\"\n:\n\"Bar\"\n}]}\nif\nq\n:\nresults\n.\nupdate\n({\n\"q\"\n:\nq\n})\nreturn\nresults\nThe query parameter\nq\nis of typ",
+            "category": "Lập trình Web",
+            "topics": "python,fastapi,api,backend",
+            "instructor": "Sebastián Ramírez and FastAPI contributors",
+            "platform": "FastAPI",
+            "link": "https://fastapi.tiangolo.com/tutorial/query-params-str-validations",
+            "origin": "crawl:fastapi-official",
+            "crawl_license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE",
+            "crawl_lang": "en",
+            "crawl_hash": "88f4ace354f3f6abbbd77f932d6f62aacc88bbfa29aa93f21a845cfdf8bb722a",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:35:28Z"
+          }
+        ],
+        "generation_mode": "generating",
+        "provisional": true,
+        "citation_validation": {
+          "status": "pending",
+          "semantic_grounding": "not_verified"
+        }
+      },
+      {
+        "type": "text",
+        "text": "Trích dẫn nguyên văn từ nguồn (không phải diễn giải):\n\n> ```text\n> Request Body ¶ AI coding agents Use the official FastAPI skill for your installed version. Install it from your project directory: uvx library-skills See Develop with AI . When you need to send data from a client (let's say, a browser) to your API, you send it as a request body . A request body is data sent by the client to your API. A response body is the data your API sends to the client. Your API almost always has to send a response body. But clients don't necessarily need to send request bodies all the time, sometimes they only request a path, maybe with some query parameters, but don't send a body. To declare a request body, you use Pydantic models with all their power and benefits. Note To send data, you should use one of: POST (the most common), PUT , DELETE or PATCH . Sending a body with a GET\n> ```\n\n[item_id:5175] [chunk_id:5175:0]\n\n> ```text\n> rn item_dict Request body + path parameters ¶ You can declare path parameters and request body at the same time. FastAPI will recognize that the function parameters that match path parameters should be taken from the path , and that function parameters that are declared to be Pydantic models should be taken from the request body . from fastapi import FastAPI from pydantic import BaseModel class Item ( BaseModel ): name : str description : str | None = None price : float tax : float | None = None app = FastAPI () @app . put ( \"/items/ {item_id} \" ) async def update_item ( item_id : int , item : Item ): return { \"item_id\" : item_id , ** item . model_dump ()} Request body + path + query parameters ¶ You can also declare body , path and query parameters, all at the same time. FastAPI will recognize each of them and take the data from the correct place. from fastapi import FastAPI from\n> ```\n\n[item_id:5175] [chunk_id:5175:7]\n\n> ```text\n> Body - Multiple Parameters ¶ AI coding agents Use the official FastAPI skill for your installed version. Install it from your project directory: uvx library-skills See Develop with AI . Now that we have seen how to use Path and Query , let's see more advanced uses of request body declarations. Mix Path , Query and body parameters ¶ First, of course, you can mix Path , Query and request body parameter declarations freely and FastAPI will know what to do. And you can also declare body parameters as optional, by setting the default to None : from typing import Annotated from fastapi import FastAPI , Path from pydantic import BaseModel app = FastAPI () class Item ( BaseModel ): name : str description : str | None = None price : float tax : float | None = None @app . put ( \"/items/ {item_id} \" ) async def update_item ( item_id : Annotated [ int , Path ( title = \"The ID of the item to get\" ,\n> ```\n\n[item_id:5178] [chunk_id:5178:0]\n\n> ```text\n> side of the body with a key item . FastAPI will do the automatic conversion from the request, so that the parameter item receives its specific content and the same for user . It will perform the validation of the compound data, and will document it like that for the OpenAPI schema and automatic docs. Singular values in body ¶ The same way there is a Query and Path to define extra data for query and path parameters, FastAPI provides an equivalent Body . For example, extending the previous model, you could decide that you want to have another key importance in the same body, besides the item and user . If you declare it as is, because it is a singular value, FastAPI will assume that it is a query parameter. But you can instruct FastAPI to treat it as another body key using Body : from typing import Annotated from fastapi import Body , FastAPI from pydantic import BaseModel app = FastAPI ()\n> ```\n\n[item_id:5178] [chunk_id:5178:4]"
+      },
+      {
+        "type": "final",
+        "response": "Trích dẫn nguyên văn từ nguồn (không phải diễn giải):\n\n> ```text\n> Request Body ¶ AI coding agents Use the official FastAPI skill for your installed version. Install it from your project directory: uvx library-skills See Develop with AI . When you need to send data from a client (let's say, a browser) to your API, you send it as a request body . A request body is data sent by the client to your API. A response body is the data your API sends to the client. Your API almost always has to send a response body. But clients don't necessarily need to send request bodies all the time, sometimes they only request a path, maybe with some query parameters, but don't send a body. To declare a request body, you use Pydantic models with all their power and benefits. Note To send data, you should use one of: POST (the most common), PUT , DELETE or PATCH . Sending a body with a GET\n> ```\n\n[item_id:5175] [chunk_id:5175:0]\n\n> ```text\n> rn item_dict Request body + path parameters ¶ You can declare path parameters and request body at the same time. FastAPI will recognize that the function parameters that match path parameters should be taken from the path , and that function parameters that are declared to be Pydantic models should be taken from the request body . from fastapi import FastAPI from pydantic import BaseModel class Item ( BaseModel ): name : str description : str | None = None price : float tax : float | None = None app = FastAPI () @app . put ( \"/items/ {item_id} \" ) async def update_item ( item_id : int , item : Item ): return { \"item_id\" : item_id , ** item . model_dump ()} Request body + path + query parameters ¶ You can also declare body , path and query parameters, all at the same time. FastAPI will recognize each of them and take the data from the correct place. from fastapi import FastAPI from\n> ```\n\n[item_id:5175] [chunk_id:5175:7]\n\n> ```text\n> Body - Multiple Parameters ¶ AI coding agents Use the official FastAPI skill for your installed version. Install it from your project directory: uvx library-skills See Develop with AI . Now that we have seen how to use Path and Query , let's see more advanced uses of request body declarations. Mix Path , Query and body parameters ¶ First, of course, you can mix Path , Query and request body parameter declarations freely and FastAPI will know what to do. And you can also declare body parameters as optional, by setting the default to None : from typing import Annotated from fastapi import FastAPI , Path from pydantic import BaseModel app = FastAPI () class Item ( BaseModel ): name : str description : str | None = None price : float tax : float | None = None @app . put ( \"/items/ {item_id} \" ) async def update_item ( item_id : Annotated [ int , Path ( title = \"The ID of the item to get\" ,\n> ```\n\n[item_id:5178] [chunk_id:5178:0]\n\n> ```text\n> side of the body with a key item . FastAPI will do the automatic conversion from the request, so that the parameter item receives its specific content and the same for user . It will perform the validation of the compound data, and will document it like that for the OpenAPI schema and automatic docs. Singular values in body ¶ The same way there is a Query and Path to define extra data for query and path parameters, FastAPI provides an equivalent Body . For example, extending the previous model, you could decide that you want to have another key importance in the same body, besides the item and user . If you declare it as is, because it is a singular value, FastAPI will assume that it is a query parameter. But you can instruct FastAPI to treat it as another body key using Body : from typing import Annotated from fastapi import Body , FastAPI from pydantic import BaseModel app = FastAPI ()\n> ```\n\n[item_id:5178] [chunk_id:5178:4]",
+        "intent": "answer",
+        "sources": [
+          {
+            "item_id": 5175,
+            "title": "Request Body - FastAPI Request Body¶",
+            "type": "Tài liệu",
+            "level": "Trung cấp",
+            "description": "Request Body\n¶\nAI coding agents\nUse the official FastAPI skill for your installed version. Install it from your project directory:\nuvx\nlibrary-skills\nSee\nDevelop with AI\n.\nWhen you need to send data from a client (let's say, a browser) to your API, you send it as a\nrequest body\n.\nA\nrequest\nbody is data sent by the client to your API. A\nresponse\nbody is the data your API sends to the client.\nYour API almost always has to send a\nresponse\nbody. But clients don't necessarily need to send\nrequest bodies\nall the time, sometimes they only request a path, maybe with some query parameters, but don't se",
+            "category": "Lập trình Web",
+            "topics": "python,fastapi,api,backend",
+            "instructor": "Sebastián Ramírez and FastAPI contributors",
+            "platform": "FastAPI",
+            "link": "https://fastapi.tiangolo.com/tutorial/body",
+            "origin": "crawl:fastapi-official",
+            "crawl_license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE",
+            "crawl_lang": "en",
+            "crawl_hash": "c1d125930531a531613e67526c275cc9778282ef454d8a3fda900e1b1bac4a3a",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:35:26Z",
+            "citation_id": "item_id:5175",
+            "chunk_id": "5175:0",
+            "excerpt": "Request Body ¶ AI coding agents Use the official FastAPI skill for your installed version. Install it from your project directory: uvx library-skills See Develop with AI . When you need to send data from a client (let's say, a browser) to your API, you send it as a request body . A request body is data sent by the client to your API. A response body is the data your API sends to the client. Your API almost always has to send a response body. But clients don't necessarily need to send request bodies all the time, sometimes they only request a path, maybe with some query parameters, but don't send a body. To declare a request body, you use Pydantic models with all their power and benefits. Note To send data, you should use one of: POST (the most common), PUT , DELETE or PATCH . Sending a body with a GET",
+            "url": "https://fastapi.tiangolo.com/tutorial/body",
+            "provenance": "crawl:fastapi-official",
+            "evidence_kind": "source_text"
+          },
+          {
+            "item_id": 5178,
+            "title": "Body - Multiple Parameters - FastAPI Body - Multiple Parameters¶",
+            "type": "Tài liệu",
+            "level": "Trung cấp",
+            "description": "Body - Multiple Parameters\n¶\nAI coding agents\nUse the official FastAPI skill for your installed version. Install it from your project directory:\nuvx\nlibrary-skills\nSee\nDevelop with AI\n.\nNow that we have seen how to use\nPath\nand\nQuery\n, let's see more advanced uses of request body declarations.\nMix\nPath\n,\nQuery\nand body parameters\n¶\nFirst, of course, you can mix\nPath\n,\nQuery\nand request body parameter declarations freely and\nFastAPI\nwill know what to do.\nAnd you can also declare body parameters as optional, by setting the default to\nNone\n:\nfrom\ntyping\nimport\nAnnotated\nfrom\nfastapi\nimport\nFastAP",
+            "category": "Lập trình Web",
+            "topics": "python,fastapi,api,backend",
+            "instructor": "Sebastián Ramírez and FastAPI contributors",
+            "platform": "FastAPI",
+            "link": "https://fastapi.tiangolo.com/tutorial/body-multiple-params",
+            "origin": "crawl:fastapi-official",
+            "crawl_license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE",
+            "crawl_lang": "en",
+            "crawl_hash": "28564d336975ced3487bca03a599214c8c5eab9f0c1e86814000c1a28e2f3874",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:35:30Z",
+            "citation_id": "item_id:5178",
+            "chunk_id": "5178:0",
+            "excerpt": "Body - Multiple Parameters ¶ AI coding agents Use the official FastAPI skill for your installed version. Install it from your project directory: uvx library-skills See Develop with AI . Now that we have seen how to use Path and Query , let's see more advanced uses of request body declarations. Mix Path , Query and body parameters ¶ First, of course, you can mix Path , Query and request body parameter declarations freely and FastAPI will know what to do. And you can also declare body parameters as optional, by setting the default to None : from typing import Annotated from fastapi import FastAPI , Path from pydantic import BaseModel app = FastAPI () class Item ( BaseModel ): name : str description : str | None = None price : float tax : float | None = None @app . put ( \"/items/ {item_id} \" ) async def update_item ( item_id : Annotated [ int , Path ( title = \"The ID of the item to get\" ,",
+            "url": "https://fastapi.tiangolo.com/tutorial/body-multiple-params",
+            "provenance": "crawl:fastapi-official",
+            "evidence_kind": "source_text"
+          },
+          {
+            "item_id": 5175,
+            "title": "Request Body - FastAPI Request Body¶",
+            "type": "Tài liệu",
+            "level": "Trung cấp",
+            "description": "Request Body\n¶\nAI coding agents\nUse the official FastAPI skill for your installed version. Install it from your project directory:\nuvx\nlibrary-skills\nSee\nDevelop with AI\n.\nWhen you need to send data from a client (let's say, a browser) to your API, you send it as a\nrequest body\n.\nA\nrequest\nbody is data sent by the client to your API. A\nresponse\nbody is the data your API sends to the client.\nYour API almost always has to send a\nresponse\nbody. But clients don't necessarily need to send\nrequest bodies\nall the time, sometimes they only request a path, maybe with some query parameters, but don't se",
+            "category": "Lập trình Web",
+            "topics": "python,fastapi,api,backend",
+            "instructor": "Sebastián Ramírez and FastAPI contributors",
+            "platform": "FastAPI",
+            "link": "https://fastapi.tiangolo.com/tutorial/body",
+            "origin": "crawl:fastapi-official",
+            "crawl_license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE",
+            "crawl_lang": "en",
+            "crawl_hash": "c1d125930531a531613e67526c275cc9778282ef454d8a3fda900e1b1bac4a3a",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:35:26Z",
+            "citation_id": "item_id:5175",
+            "chunk_id": "5175:7",
+            "excerpt": "rn item_dict Request body + path parameters ¶ You can declare path parameters and request body at the same time. FastAPI will recognize that the function parameters that match path parameters should be taken from the path , and that function parameters that are declared to be Pydantic models should be taken from the request body . from fastapi import FastAPI from pydantic import BaseModel class Item ( BaseModel ): name : str description : str | None = None price : float tax : float | None = None app = FastAPI () @app . put ( \"/items/ {item_id} \" ) async def update_item ( item_id : int , item : Item ): return { \"item_id\" : item_id , ** item . model_dump ()} Request body + path + query parameters ¶ You can also declare body , path and query parameters, all at the same time. FastAPI will recognize each of them and take the data from the correct place. from fastapi import FastAPI from",
+            "url": "https://fastapi.tiangolo.com/tutorial/body",
+            "provenance": "crawl:fastapi-official",
+            "evidence_kind": "source_text"
+          },
+          {
+            "item_id": 5178,
+            "title": "Body - Multiple Parameters - FastAPI Body - Multiple Parameters¶",
+            "type": "Tài liệu",
+            "level": "Trung cấp",
+            "description": "Body - Multiple Parameters\n¶\nAI coding agents\nUse the official FastAPI skill for your installed version. Install it from your project directory:\nuvx\nlibrary-skills\nSee\nDevelop with AI\n.\nNow that we have seen how to use\nPath\nand\nQuery\n, let's see more advanced uses of request body declarations.\nMix\nPath\n,\nQuery\nand body parameters\n¶\nFirst, of course, you can mix\nPath\n,\nQuery\nand request body parameter declarations freely and\nFastAPI\nwill know what to do.\nAnd you can also declare body parameters as optional, by setting the default to\nNone\n:\nfrom\ntyping\nimport\nAnnotated\nfrom\nfastapi\nimport\nFastAP",
+            "category": "Lập trình Web",
+            "topics": "python,fastapi,api,backend",
+            "instructor": "Sebastián Ramírez and FastAPI contributors",
+            "platform": "FastAPI",
+            "link": "https://fastapi.tiangolo.com/tutorial/body-multiple-params",
+            "origin": "crawl:fastapi-official",
+            "crawl_license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE",
+            "crawl_lang": "en",
+            "crawl_hash": "28564d336975ced3487bca03a599214c8c5eab9f0c1e86814000c1a28e2f3874",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:35:30Z",
+            "citation_id": "item_id:5178",
+            "chunk_id": "5178:4",
+            "excerpt": "side of the body with a key item . FastAPI will do the automatic conversion from the request, so that the parameter item receives its specific content and the same for user . It will perform the validation of the compound data, and will document it like that for the OpenAPI schema and automatic docs. Singular values in body ¶ The same way there is a Query and Path to define extra data for query and path parameters, FastAPI provides an equivalent Body . For example, extending the previous model, you could decide that you want to have another key importance in the same body, besides the item and user . If you declare it as is, because it is a singular value, FastAPI will assume that it is a query parameter. But you can instruct FastAPI to treat it as another body key using Body : from typing import Annotated from fastapi import Body , FastAPI from pydantic import BaseModel app = FastAPI ()",
+            "url": "https://fastapi.tiangolo.com/tutorial/body-multiple-params",
+            "provenance": "crawl:fastapi-official",
+            "evidence_kind": "source_text"
+          },
+          {
+            "item_id": 5272,
+            "title": "Khám Phá Pods Và Nodes",
+            "type": "Tài liệu",
+            "level": "Cơ bản",
+            "description": "Thông tin trong tài liệu này có thể đã lỗi thời\nTài liệu này có ngày cập nhật cũ hơn so với bản gốc, vì vậy thông tin mà nó chứa có thể đã lỗi thời. Nếu bạn có thể đọc tiếng Anh, hãy xem phiên bản tiếng Anh để có thông tin mới nhất:\nViewing Pods and Nodes\nKhám Phá Pods Và Nodes\nMục tiêu\nTìm hiểu Kubernetes Pods là gì?\nTìm hiểu Kubernetes Nodes là gì?\nKhắc phục sự cố ứng dụng đã triển khai\nKubernetes Pods\nKhi bạn triển khai ứng dụng thông qua Module\n2\n, Kubernetes tạo ra\nPod\nđể lưu trữ phiên bản chạy của ứng dụng của bạn. Một Pod là một khái niệm trừu tượng của Kubernetes, đại diện cho một nhóm",
+            "category": "DevOps",
+            "topics": "kubernetes,cloud,devops,vietnamese",
+            "instructor": "The Kubernetes Authors and Vietnamese documentation contributors",
+            "platform": "Kubernetes (VI)",
+            "link": "https://kubernetes.io/vi/docs/tutorials/kubernetes-basics/explore/explore-intro",
+            "origin": "crawl:kubernetes-vietnamese",
+            "crawl_license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE",
+            "crawl_lang": "vi",
+            "crawl_hash": "61dca3f1ea0d092903ac5c88e2c7bbdab645d8e6d242aa3553168826b9cf1e9d",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:38:01Z",
+            "citation_id": "item_id:5272",
+            "chunk_id": "5272:0",
+            "excerpt": "Thông tin trong tài liệu này có thể đã lỗi thời Tài liệu này có ngày cập nhật cũ hơn so với bản gốc, vì vậy thông tin mà nó chứa có thể đã lỗi thời. Nếu bạn có thể đọc tiếng Anh, hãy xem phiên bản tiếng Anh để có thông tin mới nhất: Viewing Pods and Nodes Khám Phá Pods Và Nodes Mục tiêu Tìm hiểu Kubernetes Pods là gì? Tìm hiểu Kubernetes Nodes là gì? Khắc phục sự cố ứng dụng đã triển khai Kubernetes Pods Khi bạn triển khai ứng dụng thông qua Module 2 , Kubernetes tạo ra Pod để lưu trữ phiên bản chạy của ứng dụng của bạn. Một Pod là một khái niệm trừu tượng của Kubernetes, đại diện cho một nhóm gồm một hoặc nhiều ứng dụng containers (ví dụ như Docker hoặc rkt) và một số tài nguyên được chia sẻ cho các containers đó. Những tài nguyên đó bao gồm: Lưu trữ được chia sẻ, dưới dạng Volumes Kết nối mạng, như một cluster IP duy nhất",
+            "url": "https://kubernetes.io/vi/docs/tutorials/kubernetes-basics/explore/explore-intro",
+            "provenance": "crawl:kubernetes-vietnamese",
+            "evidence_kind": "source_text"
+          }
+        ],
+        "recommendations": [
+          {
+            "item_id": 5175,
+            "title": "Request Body - FastAPI Request Body¶",
+            "type": "Tài liệu",
+            "level": "Trung cấp",
+            "description": "Request Body\n¶\nAI coding agents\nUse the official FastAPI skill for your installed version. Install it from your project directory:\nuvx\nlibrary-skills\nSee\nDevelop with AI\n.\nWhen you need to send data from a client (let's say, a browser) to your API, you send it as a\nrequest body\n.\nA\nrequest\nbody is data sent by the client to your API. A\nresponse\nbody is the data your API sends to the client.\nYour API almost always has to send a\nresponse\nbody. But clients don't necessarily need to send\nrequest bodies\nall the time, sometimes they only request a path, maybe with some query parameters, but don't se",
+            "category": "Lập trình Web",
+            "topics": "python,fastapi,api,backend",
+            "instructor": "Sebastián Ramírez and FastAPI contributors",
+            "platform": "FastAPI",
+            "link": "https://fastapi.tiangolo.com/tutorial/body",
+            "origin": "crawl:fastapi-official",
+            "crawl_license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE",
+            "crawl_lang": "en",
+            "crawl_hash": "c1d125930531a531613e67526c275cc9778282ef454d8a3fda900e1b1bac4a3a",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:35:26Z"
+          },
+          {
+            "item_id": 5178,
+            "title": "Body - Multiple Parameters - FastAPI Body - Multiple Parameters¶",
+            "type": "Tài liệu",
+            "level": "Trung cấp",
+            "description": "Body - Multiple Parameters\n¶\nAI coding agents\nUse the official FastAPI skill for your installed version. Install it from your project directory:\nuvx\nlibrary-skills\nSee\nDevelop with AI\n.\nNow that we have seen how to use\nPath\nand\nQuery\n, let's see more advanced uses of request body declarations.\nMix\nPath\n,\nQuery\nand body parameters\n¶\nFirst, of course, you can mix\nPath\n,\nQuery\nand request body parameter declarations freely and\nFastAPI\nwill know what to do.\nAnd you can also declare body parameters as optional, by setting the default to\nNone\n:\nfrom\ntyping\nimport\nAnnotated\nfrom\nfastapi\nimport\nFastAP",
+            "category": "Lập trình Web",
+            "topics": "python,fastapi,api,backend",
+            "instructor": "Sebastián Ramírez and FastAPI contributors",
+            "platform": "FastAPI",
+            "link": "https://fastapi.tiangolo.com/tutorial/body-multiple-params",
+            "origin": "crawl:fastapi-official",
+            "crawl_license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE",
+            "crawl_lang": "en",
+            "crawl_hash": "28564d336975ced3487bca03a599214c8c5eab9f0c1e86814000c1a28e2f3874",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:35:30Z"
+          },
+          {
+            "item_id": 5272,
+            "title": "Khám Phá Pods Và Nodes",
+            "type": "Tài liệu",
+            "level": "Cơ bản",
+            "description": "Thông tin trong tài liệu này có thể đã lỗi thời\nTài liệu này có ngày cập nhật cũ hơn so với bản gốc, vì vậy thông tin mà nó chứa có thể đã lỗi thời. Nếu bạn có thể đọc tiếng Anh, hãy xem phiên bản tiếng Anh để có thông tin mới nhất:\nViewing Pods and Nodes\nKhám Phá Pods Và Nodes\nMục tiêu\nTìm hiểu Kubernetes Pods là gì?\nTìm hiểu Kubernetes Nodes là gì?\nKhắc phục sự cố ứng dụng đã triển khai\nKubernetes Pods\nKhi bạn triển khai ứng dụng thông qua Module\n2\n, Kubernetes tạo ra\nPod\nđể lưu trữ phiên bản chạy của ứng dụng của bạn. Một Pod là một khái niệm trừu tượng của Kubernetes, đại diện cho một nhóm",
+            "category": "DevOps",
+            "topics": "kubernetes,cloud,devops,vietnamese",
+            "instructor": "The Kubernetes Authors and Vietnamese documentation contributors",
+            "platform": "Kubernetes (VI)",
+            "link": "https://kubernetes.io/vi/docs/tutorials/kubernetes-basics/explore/explore-intro",
+            "origin": "crawl:kubernetes-vietnamese",
+            "crawl_license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE",
+            "crawl_lang": "vi",
+            "crawl_hash": "61dca3f1ea0d092903ac5c88e2c7bbdab645d8e6d242aa3553168826b9cf1e9d",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:38:01Z"
+          },
+          {
+            "item_id": 5270,
+            "title": "Sử dụng Minikube để tạo một Cluster",
+            "type": "Tài liệu",
+            "level": "Cơ bản",
+            "description": "Thông tin trong tài liệu này có thể đã lỗi thời\nTài liệu này có ngày cập nhật cũ hơn so với bản gốc, vì vậy thông tin mà nó chứa có thể đã lỗi thời. Nếu bạn có thể đọc tiếng Anh, hãy xem phiên bản tiếng Anh để có thông tin mới nhất:\nUsing Minikube to Create a Cluster\nSử dụng Minikube để tạo một Cluster\nMục tiêu\nTìm hiểu Kubernetes cluster là gì?\nTìm hiểu Minikube là gì?\nKhởi tạo một Kubernetes cluster sử dụng terminal trực tuyến.\nKubernetes Clusters\nKubernetes kết nối và điều phối các máy tính trong một cluster để chúng có thể hoạt động như một đơn vị thống nhất (unit).\nNó cho phép bạn triển k",
+            "category": "DevOps",
+            "topics": "kubernetes,cloud,devops,vietnamese",
+            "instructor": "The Kubernetes Authors and Vietnamese documentation contributors",
+            "platform": "Kubernetes (VI)",
+            "link": "https://kubernetes.io/vi/docs/tutorials/kubernetes-basics/create-cluster/cluster-intro",
+            "origin": "crawl:kubernetes-vietnamese",
+            "crawl_license": "CC-BY-4.0; https://github.com/kubernetes/website/blob/main/LICENSE",
+            "crawl_lang": "vi",
+            "crawl_hash": "8325e62b1ecb213ce49ca559256c99f3166bcee6814bb56225509c2006999ca8",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:37:58Z"
+          },
+          {
+            "item_id": 5176,
+            "title": "Query Parameters and String Validations - FastAPI Query Parameters and String Validations¶",
+            "type": "Tài liệu",
+            "level": "Trung cấp",
+            "description": "Query Parameters and String Validations\n¶\nAI coding agents\nUse the official FastAPI skill for your installed version. Install it from your project directory:\nuvx\nlibrary-skills\nSee\nDevelop with AI\n.\nFastAPI\nallows you to declare additional information and validation for your parameters.\nLet's take this application as example:\nfrom\nfastapi\nimport\nFastAPI\napp\n=\nFastAPI\n()\n@app\n.\nget\n(\n\"/items/\"\n)\nasync\ndef\nread_items\n(\nq\n:\nstr\n|\nNone\n=\nNone\n):\nresults\n=\n{\n\"items\"\n:\n[{\n\"item_id\"\n:\n\"Foo\"\n},\n{\n\"item_id\"\n:\n\"Bar\"\n}]}\nif\nq\n:\nresults\n.\nupdate\n({\n\"q\"\n:\nq\n})\nreturn\nresults\nThe query parameter\nq\nis of typ",
+            "category": "Lập trình Web",
+            "topics": "python,fastapi,api,backend",
+            "instructor": "Sebastián Ramírez and FastAPI contributors",
+            "platform": "FastAPI",
+            "link": "https://fastapi.tiangolo.com/tutorial/query-params-str-validations",
+            "origin": "crawl:fastapi-official",
+            "crawl_license": "MIT; https://github.com/fastapi/fastapi/blob/master/LICENSE",
+            "crawl_lang": "en",
+            "crawl_hash": "88f4ace354f3f6abbbd77f932d6f62aacc88bbfa29aa93f21a845cfdf8bb722a",
+            "source_updated_at": null,
+            "source_fetched_at": "2026-12-04T10:35:28Z"
+          }
+        ],
+        "provisional": false,
+        "generation_mode": "llm_extractive",
+        "generation_error": null,
+        "citation_validation": {
+          "status": "valid",
+          "cited_ids": [
+            5175,
+            5178
+          ],
+          "invalid_ids": [],
+          "malformed": false,
+          "invalid_chunk_ids": [],
+          "missing_chunk_item_ids": [],
+          "semantic_grounding": "not_verified",
+          "evidence_binding": "verbatim"
+        }
+      },
+      {
+        "type": "done"
+      }
+    ]
+  }
+}

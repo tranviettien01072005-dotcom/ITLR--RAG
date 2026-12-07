@@ -231,7 +231,7 @@ CREATE TABLE IF NOT EXISTS learning_plans (
   user_id         INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   version         INTEGER NOT NULL CHECK (version > 0),
   status          TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'superseded', 'completed')),
-  project_slug    TEXT NOT NULL CHECK (project_slug = 'expense-api'),
+  project_slug    TEXT NOT NULL CHECK (project_slug IN ('expense-api', 'deploy-app')),
   track           TEXT NOT NULL DEFAULT 'python',
   goal            TEXT NOT NULL CHECK (char_length(goal) BETWEEN 5 AND 240),
   level           TEXT NOT NULL CHECK (level IN ('beginner', 'intermediate')),
@@ -252,6 +252,13 @@ CREATE TABLE IF NOT EXISTS learning_plans (
 CREATE UNIQUE INDEX IF NOT EXISTS idx_learning_plans_one_active
   ON learning_plans (user_id) WHERE status = 'active';
 CREATE INDEX IF NOT EXISTS idx_learning_plans_user ON learning_plans (user_id, created_at DESC);
+
+-- Upgrade the former single-project CHECK without rewriting existing plans.
+DO $$ BEGIN
+  ALTER TABLE learning_plans DROP CONSTRAINT IF EXISTS learning_plans_project_slug_check;
+  ALTER TABLE learning_plans ADD CONSTRAINT learning_plans_project_slug_check
+    CHECK (project_slug IN ('expense-api', 'deploy-app'));
+END $$;
 
 CREATE TABLE IF NOT EXISTS plan_milestones (
   id         SERIAL PRIMARY KEY,
@@ -353,3 +360,65 @@ CREATE TABLE IF NOT EXISTS task_messages (
 );
 CREATE INDEX IF NOT EXISTS idx_task_messages_task ON task_messages (task_id, id);
 CREATE INDEX IF NOT EXISTS idx_task_messages_user ON task_messages (user_id, created_at DESC);
+
+-- Transactional publication intents. A withdrawn source retains its numeric ID.
+-- Web IDs grow down from INT_MAX; crawl's SQLite allocator grows up. Both
+-- publishers verify ownership before importing a previously allocated ID.
+CREATE SEQUENCE IF NOT EXISTS community_catalog_ids AS integer
+  INCREMENT BY -1 MINVALUE 1073741824 MAXVALUE 2147483647 START WITH 2147483647 NO CYCLE;
+CREATE TABLE IF NOT EXISTS catalog_publications (
+  source_key text PRIMARY KEY,
+  item_id integer UNIQUE,
+  payload jsonb,
+  pending boolean NOT NULL DEFAULT true
+);
+CREATE INDEX IF NOT EXISTS idx_catalog_publications_pending ON catalog_publications(source_key) WHERE pending;
+
+CREATE OR REPLACE FUNCTION retire_catalog_source() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE catalog_publications SET pending=true, payload=NULL
+    WHERE source_key=TG_ARGV[0] || OLD.id AND payload IS NOT NULL;
+  RETURN NULL;
+END;
+$$;
+CREATE OR REPLACE TRIGGER retire_attachment_catalog AFTER DELETE ON attachments FOR EACH ROW
+  EXECUTE FUNCTION retire_catalog_source('community:attachment:');
+CREATE OR REPLACE TRIGGER retire_post_catalog AFTER DELETE ON posts FOR EACH ROW
+  EXECUTE FUNCTION retire_catalog_source('community:post:');
+CREATE OR REPLACE TRIGGER retire_removed_post_document AFTER UPDATE OF doc_data ON posts FOR EACH ROW
+  WHEN (OLD.doc_data IS NOT NULL AND NEW.doc_data IS NULL)
+  EXECUTE FUNCTION retire_catalog_source('community:post:');
+
+CREATE TABLE IF NOT EXISTS catalog_submission_requests (
+  scope text NOT NULL,
+  request_key text NOT NULL,
+  digest text NOT NULL,
+  result jsonb,
+  PRIMARY KEY(scope, request_key)
+);
+ALTER TABLE catalog_submission_requests ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now();
+CREATE INDEX IF NOT EXISTS idx_catalog_submission_requests_created_at ON catalog_submission_requests(created_at);
+
+-- The coordinated release records its expected engine in the COPY transaction.
+CREATE TABLE IF NOT EXISTS catalog_sync_release (
+  singleton boolean PRIMARY KEY CHECK (singleton),
+  version text NOT NULL CHECK (version ~ '^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$'),
+  manifest_sha256 text NOT NULL CHECK (manifest_sha256 ~ '^[0-9a-f]{64}$')
+);
+ALTER TABLE courses ADD COLUMN IF NOT EXISTS catalog_active boolean NOT NULL DEFAULT true;
+
+-- Tombstones keep enrollment FKs intact. Public catalog reads hide withdrawn sources.
+CREATE OR REPLACE VIEW courses_available AS SELECT c.* FROM courses c WHERE c.catalog_active AND NOT EXISTS (
+  SELECT 1 FROM catalog_publications p WHERE p.item_id=c.item_id AND p.payload IS NULL
+);
+
+-- Retain numeric operator identities even after account deletion.
+CREATE TABLE IF NOT EXISTS admin_audit_events (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  occurred_at timestamptz NOT NULL DEFAULT now(),
+  actor_user_id integer,
+  auth_mode text NOT NULL CHECK (auth_mode IN ('account', 'local_passcode')),
+  action text NOT NULL,
+  target_id integer NOT NULL,
+  CHECK (auth_mode <> 'account' OR actor_user_id IS NOT NULL)
+);

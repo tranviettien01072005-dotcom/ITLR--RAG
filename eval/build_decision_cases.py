@@ -1,4 +1,4 @@
-"""Sinh bộ case định tuyến tiếng Việt cho POC Laya (deterministic, có provenance).
+"""Sinh bộ case tiếng Việt dùng chung để đánh giá các bộ định tuyến ý định.
 
 Chạy: python eval/build_decision_cases.py
 Ghi:  eval/decision_cases_vi.jsonl + eval/decision_cases_vi.manifest.json

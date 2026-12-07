@@ -1,0 +1,78 @@
+
+> it-learning-platform@1.0.0 test
+> vitest run --coverage
+
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 /home/trantien/ITLR--RAG/web
+      Coverage enabled with v8
+
+Warning: Indexing all PDF objects
+Warning: Indexing all PDF objects
+Warning: Indexing all PDF objects
+Warning: Indexing all PDF objects
+Warning: Indexing all PDF objects
+
+ Test Files  40 passed (40)
+      Tests  252 passed (252)
+   Start at  06:44:50
+   Duration  7.09s (transform 2.19s, setup 0ms, import 14.85s, tests 4.88s, environment 15ms)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   52.45 |    44.49 |   51.15 |    55.9 |                   
+ src               |   68.85 |    47.36 |   42.85 |   68.96 |                   
+  app.ts           |   68.85 |    47.36 |   42.85 |   68.96 | ...91,103,107-113 
+ src/config        |   82.85 |    68.62 |     100 |   81.81 |                   
+  env.ts           |   81.81 |    67.34 |     100 |   80.64 | 17,21,41-45       
+ src/db            |   12.14 |        0 |      10 |   13.04 |                   
+  check.ts         |       0 |        0 |       0 |       0 | 11-110            
+  migrate.ts       |       0 |      100 |       0 |       0 | 6-14              
+  pool.ts          |   81.25 |      100 |      40 |      80 | 16-21             
+  seed-courses.ts  |       0 |      100 |       0 |       0 | 4                 
+  sync-courses.ts  |       0 |        0 |       0 |       0 | 11-105            
+ src/middleware    |    86.4 |    75.17 |     100 |   95.09 |                   
+  auth.ts          |   95.65 |     82.5 |     100 |   97.61 | 112               
+  security.ts      |     100 |    86.95 |     100 |     100 | 26-29,53          
+  uploads.ts       |   74.57 |    68.29 |     100 |   90.24 | 20-22,41-42       
+ src/routes        |   49.43 |    37.42 |   45.07 |    53.6 |                   
+  admin.routes.ts  |   51.67 |    37.87 |   41.66 |   53.59 | ...84-400,403-405 
+  api.routes.ts    |   39.22 |    28.62 |      35 |   46.52 | ...17,427,446-453 
+  auth.routes.ts   |   56.93 |    41.33 |   39.28 |    60.8 | ...14,328,334-357 
+  chat.handlers.ts |   73.07 |    63.63 |   66.66 |   76.27 | 18-32,61          
+  ...ney.routes.ts |   63.39 |    52.01 |   64.44 |   66.76 | ...00,811,820-838 
+  ...ing.routes.ts |   93.75 |     62.5 |     100 |     100 | 13-16,34-38       
+  pages.routes.ts  |   26.16 |    15.21 |   17.64 |      28 | ...61,165-173,182 
+  social.routes.ts |   35.91 |    25.23 |      40 |   39.65 | ...47-454,458-465 
+ src/services      |   55.98 |     50.5 |   58.28 |    58.1 |                   
+  admin-audit.ts   |      40 |    55.55 |      75 |    37.5 | 11-15,31-32       
+  catalog-csv.ts   |   80.48 |    84.21 |      50 |   82.35 | 10-15             
+  catalog-lock.ts  |       0 |        0 |       0 |       0 | 11-57             
+  ...ublication.ts |    2.77 |        0 |       0 |    3.33 | 16-223            
+  chat-history.ts  |   96.15 |    91.66 |     100 |     100 | 4                 
+  chat-stream.ts   |   87.27 |    81.57 |   85.71 |   97.43 | 16                
+  ...et-extract.ts |   83.33 |     87.5 |   71.42 |     100 | 10                
+  dataset.ts       |      75 |    44.44 |   66.66 |      75 | 4                 
+  http-range.ts    |   91.89 |     87.5 |     100 |     100 | 14,21,25,37,48    
+  journey.ts       |   48.03 |    29.54 |   42.85 |   48.83 | ...89-291,377-480 
+  learning.ts      |      94 |    66.66 |   94.44 |      95 | 87-88             
+  ...n-progress.ts |     100 |       70 |     100 |     100 | 46-48             
+  mailer.ts        |   81.81 |       50 |     100 |      80 | 25-38             
+  markdown.ts      |   92.59 |     90.9 |     100 |     100 | 12-13             
+  metrics.ts       |   96.66 |       85 |     100 |     100 | 31-32,65          
+  password.ts      |   45.45 |    71.42 |      50 |      50 | 8,17-29           
+  posts.ts         |       0 |        0 |       0 |       0 | 9-67              
+  realtime.ts      |   85.36 |    72.72 |   81.81 |    87.5 | 37-38,48,64       
+  recommender.ts   |      55 |    42.62 |   47.36 |   56.14 | ...43,156,174-189 
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 52.45% ( 1420/2707 )
+Branches     : 44.49% ( 856/1924 )
+Functions    : 51.15% ( 222/434 )
+Lines        : 55.9% ( 1278/2286 )
+================================================================================

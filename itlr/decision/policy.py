@@ -51,6 +51,10 @@ def with_reason(result: DecisionResult, config: DecisionConfig) -> DecisionResul
     threshold = config.thresholds.get(result.label)
     if threshold is None:
         return with_acceptance(result, accepted=False, reason="no_threshold")
+    # The wire parser tolerates small rounding differences. A runner-up must
+    # never borrow the winning label's probability or margin for routing.
+    if result.probabilities[result.label] < result.p_max:
+        return with_acceptance(result, accepted=False, reason="choice_not_top")
     if result.p_max < float(threshold):
         return with_acceptance(result, accepted=False, reason="below_threshold")
     if result.margin < float(config.min_margin):

@@ -1,5 +1,6 @@
 """Async SDK compatibility uses local fakes; these are not inference evaluations."""
 import asyncio
+import time
 from contextlib import aclosing
 from types import SimpleNamespace
 
@@ -33,6 +34,9 @@ def sdk(monkeypatch):
                     delta=SimpleNamespace(content=text), finish_reason=None)])
             yield SimpleNamespace(choices=[SimpleNamespace(
                 delta=SimpleNamespace(content=None), finish_reason=state["finish"])])
+            if state.get("trailing"):
+                yield SimpleNamespace(choices=[SimpleNamespace(
+                    delta=SimpleNamespace(content="after stop"), finish_reason=None)])
 
     class Client:
         def __init__(self, **_kwargs):
@@ -120,3 +124,37 @@ def test_retry_backoff_cannot_outlive_total_deadline(sdk, monkeypatch):
     with pytest.raises(lc.LLMError, match='deadline'):
         asyncio.run(run())
     assert sdk['calls'] == 1
+
+
+def test_async_stream_rejects_content_after_completion(sdk):
+    sdk["trailing"] = True
+    pieces = []
+
+    async def run():
+        with pytest.raises(lc.LLMError, match="after completion"):
+            async for text in lc.astream([]):
+                pieces.append(text)
+
+    asyncio.run(run())
+    assert pieces == ["answer"]
+    assert sdk["calls"] == 1
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_discovery_is_bounded_by_request_deadline(sdk, monkeypatch, stream):
+    def slow_discovery():
+        time.sleep(0.1)
+        return "openai"
+
+    monkeypatch.setattr(lc, "provider_status", slow_discovery)
+    monkeypatch.setattr(lc, "timeout_for", lambda *_args, **_kwargs: 0.01)
+
+    async def run():
+        with pytest.raises(lc.LLMError, match="total deadline"):
+            if stream:
+                await anext(lc.astream([]))
+            else:
+                await lc.achat([])
+
+    asyncio.run(run())
+    assert sdk["calls"] == 0

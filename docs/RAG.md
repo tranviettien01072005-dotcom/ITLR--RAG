@@ -8,13 +8,19 @@ Quyết định liên quan: [ADR-010](decisions/ADR-010-shared-retrieval-and-ato
 
 ## 1. Thành phần
 
+Khi tìm tài liệu bằng một bí danh glossary độc lập, engine kiểm tên chuẩn có
+trong danh sách topic của khái niệm hay không. Nếu có, truy vấn gửi tới E5/BM25
+dùng tên chuẩn kèm `tutorial`. Ví dụ `Python` và `py` cùng tìm tài liệu về Python.
+Nếu topic chỉ mô tả lĩnh vực, engine giữ phần mở rộng đó để phân biệt tên chung
+như `Token`. Câu hỏi cụ thể tiếp tục đi qua bước chuẩn hóa truy vấn thông thường.
+
 | Tầng | Hiện thực | Vai trò |
 |---|---|---|
 | Embedding | `intfloat/multilingual-e5-base` 768d, preset `query: ` cho query | vector dense, cosine qua inner product đã chuẩn hóa |
-| ANN | FAISS `IndexFlatIP` | tìm dense trên toàn bộ chunk, chính xác (không xấp xỉ) |
+| Vector store | Qdrant với cosine exact | truy hồi dense theo phiên bản |
 | Lexical | Okapi BM25 (`k1=1.4`, `b=0.75`) trên `tokenize()` của recommender | bắt khớp từ khóa/identifier |
 | Fusion | Reciprocal Rank Fusion, hằng số `60` | gộp dense + sparse không cần chuẩn hóa score |
-| Rerank | `CrossEncoder` (`BAAI/bge-reranker-base`), bật mặc định; `DISABLE_RERANKER=1` để tắt | xếp lại top candidate theo cặp (query, chunk) |
+| Rerank | `CrossEncoder` (`BAAI/bge-reranker-base`, commit `2cfc18c9415c912f9d8155881c133215df768a70`), Qdrant mặc định tắt | xếp lại ứng viên theo cặp truy vấn và đoạn |
 | Generation | `llm_client` (Ollama hoặc cloud theo cấu hình) | chọn chunk / sinh text; template không gọi provider |
 | Binding | engine | dựng câu trả lời nguyên văn từ excerpt đã lưu |
 
@@ -23,12 +29,20 @@ Quyết định liên quan: [ADR-010](decisions/ADR-010-shared-retrieval-and-ato
 1. Nguồn: snapshot curated ([dữ liệu/provenance](../data/README.md)) hoặc crawler có
    robots/rate limit và kiểm giấy phép từng domain. Metadata lưu `crawl_license`,
    `crawl_hash`, `source_fetched_at`; `full_text_allowed`/`listing_is_complete` phải là boolean.
-2. Chunking: mỗi item sinh nhiều chunk text; `chunk_id = "<item_id>:<chunk_idx>"` là định
-   danh mà model được phép chọn.
-3. Embeddings + BM25: lưu `chunk_embeddings.pkl`, `chunk_meta.pkl`, FAISS index và
-   `EMBEDDINGS_MANIFEST.json` (model, dimension, prefix).
+2. Chunking theo mục Markdown nếu có, giữ nguyên đoạn nguồn và code trong fence.
+   Thêm tiêu đề/mục vào văn bản cho embedding, BM25 và reranker. Lưu URL và loại bằng
+   chứng cùng chunk. `chunk_id = "<item_id>:<chunk_idx>"` là định danh trích dẫn trong release.
+3. Embeddings + BM25: lưu `chunk_embeddings.pkl`, `chunk_meta.pkl` và
+   `EMBEDDINGS_MANIFEST.json` (model, số chiều, prefix và định danh bộ trọng số).
+   Preset E5-base ghim commit `d128750597153bb5987e10b1c3493a34e5a4502a`.
+   Builder ghi commit đã resolve từ Hub hoặc SHA-256 của thư mục model local.
+   Engine dùng định danh này khi mở release. Với artifact cũ thiếu định danh,
+   engine ghi cảnh báo và dùng tên model đã lưu.
+   TF-IDF luôn cần từ vựng cho trường `full`. Nếu tiêu đề hoặc chủ đề chỉ còn từ bị
+   lọc, builder ghi warning và bỏ riêng trường đó. Tất cả item vẫn phải qua probe.
 4. Probe: kiểm số hàng/cột, NaN, norm, ID trùng, self-retrieval TF-IDF và nạp engine trong
-   subprocess; ghi `MANIFEST.json`.
+   subprocess và ghi `MANIFEST.json`. Build nạp và thử collection sau khi
+   manifest đã chốt, trước khi activate.
 5. Activate: pointer `CURRENT.json` nguyên tử; engine chỉ đổi sau `/admin/reload` thành công.
 
 Build lệnh: [DEPLOY §Build, probe, activate](../deploy/DEPLOY.md#build-probe-activate).
@@ -38,13 +52,22 @@ Build lệnh: [DEPLOY §Build, probe, activate](../deploy/DEPLOY.md#build-probe-
 `POST /api/search` → `RetrievalService.search`:
 
 1. Encode query (thêm `query: ` nếu preset E5) → vector 768d, chuẩn hóa L2.
-2. Dense: FAISS trả điểm inner product (≈ cosine) cho mọi chunk; lọc `score × 100 >= min_pct`
-   (mặc định **84**) **trước** khi cắt candidate.
-3. Sparse: BM25 trên cùng tập được lọc.
-4. RRF: mỗi ranking cộng `1 / (60 + rank)`; gộp theo chunk.
-5. Cắt `candidate_k=32`, lấy `top_k=8`; tùy chọn unique theo item và reranker.
-6. Trả metadata + `excerpt` + `chunk_id` + `score`; `min_pct` là ngưỡng cosine thang 0–100,
-   không phải xác suất.
+2. Qdrant truy vấn cosine exact trên các chunk thuộc item đủ điều kiện. Lọc theo ngưỡng
+   cosine `min_pct` (mặc định **84**) trước khi chọn top-k. Điểm bằng nhau được xử lý theo thứ tự hàng.
+3. BM25 trên cùng tập được lọc, chạy song song với truy vấn Qdrant.
+4. Mỗi nhánh cộng `1 / (60 + rank)` cho cùng đơn vị xếp hạng. Khi tìm tài nguyên,
+   đơn vị là `item_id`, kể cả khi BM25 và E5 chọn hai đoạn khác nhau của cùng tài nguyên.
+   Đoạn đại diện là đoạn có thứ hạng nhánh cao nhất; nếu hòa, dùng thứ tự trong index.
+   Khi lấy bằng chứng chat, đơn vị vẫn là từng chunk.
+5. Tối đa 32 ứng viên vào reranker, trả tối đa 8 kết quả theo mặc định. Nếu
+   cross-encoder gặp lỗi thực thi hoặc timeout, giữ thứ tự RRF đã qua ngưỡng cosine.
+   Điểm không hữu hạn hoặc sai kích thước vẫn gây lỗi kiểm tra contract.
+6. Khi còn thiếu kết quả, search dùng vector danh mục để tìm thêm item đạt cùng ngưỡng.
+   Builder V2 encode tiêu đề, chủ đề, nền tảng, danh mục và tối đa 320 ký tự mô tả.
+   Kết quả hiển thị phần tiêu đề/chủ đề như trước, có `chunk_id=null` và
+   `evidence_kind=catalog_metadata`. Chat chỉ lấy bằng chứng từ chunk nguồn.
+
+Kết quả từng query, trần recall tại cosine 0,84 và đối chứng BGE trên CPU ở [báo cáo 07/12/2026](../reports/engineering-20261207/rag/RESULTS.md).
 
 ## 4. Online: đường chat
 
@@ -62,7 +85,7 @@ sequenceDiagram
     alt off-topic
         E-->>A: template final
     else có truy hồi
-        E->>E: retrieve chunk (FAISS+BM25+RRF)
+        E->>E: retrieve chunk (Qdrant + BM25 + RRF)
         E->>M: prompt chọn chunk (JSON enum)
         M-->>E: danh sách chunk_id hoặc []
         E->>E: bind quote nguyên văn + validate citation
@@ -103,11 +126,12 @@ Provider được chọn lúc bắt đầu request; lỗi provider không tự f
 | Tình huống | Hành vi |
 |---|---|
 | Thiếu artifacts/model | `/health` 503; không phục vụ retrieval giả |
+| Qdrant mất khả dụng | `/ready` và search trả 503, `/live` vẫn 200 |
 | CF thiếu `cf_model.pkl` | personas/for-you 503; search/chat không ảnh hưởng |
 | Provider timeout/lỗi | final `generation_mode=insufficient_evidence` hoặc `error`, SSE `done` vẫn gửi |
 | Citation không hợp lệ | câu trả lời không được accepted; không sửa id để "hợp lệ hóa" |
 | Client disconnect | async transport đóng socket upstream, không sinh final thành công |
-| Reranker lỗi | exception (không nuốt lỗi); tắt bằng `DISABLE_RERANKER=1` nếu chủ động |
+| Reranker lỗi | timeout/lỗi runtime giữ thứ tự RRF. Sai số lượng điểm hoặc điểm không hữu hạn làm phép kiểm contract thất bại |
 
 ## 7. Ngân sách prompt và latency
 
@@ -125,7 +149,7 @@ Provider được chọn lúc bắt đầu request; lỗi provider không tự f
 |---|---|---|
 | `min_pct` (API) | `84` | ngưỡng cosine tối thiểu, 0–100 |
 | `top_k` / `candidate_k` | `8` / `32` | số kết quả trả về / số candidate sau RRF |
-| `DISABLE_RERANKER` | không đặt = bật | đặt `1` để tắt CrossEncoder (cấu hình CPU/local) |
+| `DISABLE_RERANKER` | Qdrant: tắt nếu không đặt | `0` hoặc `false` yêu cầu nạp CrossEncoder |
 | `EMBEDDING_MODEL` | preset e5-base | đổi model phải rebuild artifacts |
 | `ITLR_EVIDENCE_EXCERPT_CHAR_BUDGET` | `None` | giới hạn prompt view; xem ADR-013 |
 | `OLLAMA_TIMEOUT` | theo env; nếu thiếu dùng timeout client | giới hạn generation; giá trị hữu hạn dương, không phải SLO |

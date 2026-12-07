@@ -1,6 +1,6 @@
 """Build TOÀN BỘ artifacts một lệnh — server (uvicorn) chạy được ngay sau đó.
 
-Chuỗi: catalog -> retrieval -> embeddings/ANN -> CF (engine sẽ nạp artifacts lúc
+Chuỗi: catalog -> retrieval -> embeddings -> CF (các script đánh giá nạp artifacts lúc
 server khởi động; không có bước kiểm-nạp riêng ở đây).
 
 Idempotent: bỏ qua đã build (có flag --force để build lại hết).

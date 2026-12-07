@@ -23,6 +23,16 @@ Tài liệu chuẩn cho bảo mật hiện hành. Quyết định liên quan:
   cũ mất hiệu lực ngay, không cần chờ hết hạn. Route riêng cần `requireAuth`; quản trị
   cần `requireAdminAccess`. Kiểm tra quyền sở hữu (hội thoại, file, bài viết) thực hiện
   theo `user_id`, không dựa vào tham số client.
+- Trong production, đăng nhập bằng tài khoản có `users.role='admin'`, sau đó xác nhận
+  passcode tại `/admin/login`. Cookie nâng quyền `adm` có hiệu lực tối đa 24 giờ và gắn
+  với ID cùng `token_version` hiện tại của người vận hành. Quản trị viên đầu tiên cần
+  được cấp vai trò qua quy trình quản lý tài khoản của đơn vị vận hành. Hạ quyền hoặc đặt
+  lại mật khẩu thu hồi quyền ở lần kiểm tiếp theo. Đăng xuất xóa cả hai cookie.
+- Giao diện quản trị và các thao tác kiểm duyệt trên API ghi actor, hành động, ID đối
+  tượng và thời điểm vào `admin_audit_events` trong transaction thay đổi dữ liệu.
+  Operator giữ row lock trên tài khoản trong transaction production. DB lưu ID của
+  operator sau khi xóa tài khoản. Chạy migration trước khi khởi động Web phiên bản mới.
+  Chế độ local cho phép đăng nhập quản trị bằng passcode và ghi `local_passcode`.
 - **CSRF**: cookie `csrf` + header `x-csrf-token` hoặc field `_csrf`; mọi method không an
   toàn bị kiểm, thiếu/sai trả 403.
 - **Thu hồi phiên**: đổi/đặt lại mật khẩu và `POST /account/logout-all` tăng
@@ -78,6 +88,14 @@ Tài liệu chuẩn cho bảo mật hiện hành. Quyết định liên quan:
 - Dependencies/scans phải đo lại trên environment và lockfile hiện tại. Lệnh ở
   [TESTING](TESTING.md), checkpoint ở [PROJECT_MEMORY](PROJECT_MEMORY.md); không suy kết quả
   audit cũ thành không có lỗ hổng mới. CI không có ignore list advisory.
+- Image API/Web ghim digest base. CI ghim SHA các Action. Bước cài Torch kiểm hash
+  wheel CPU trên CPython 3.12 Linux x86-64. Pip-audit cũng đối chiếu phiên bản
+  upstream của Torch vì PyPI không có bản mang suffix `+cpu`.
+- Hai Dockerfile áp dụng bản vá từ snapshot `debian-security` ngày 07/12/2026.
+  APT xác minh chữ ký bằng Debian archive keyring. Build kiểm thêm SHA-256
+  của `InRelease` trước khi cài. Ngoại lệ thời hạn metadata chỉ áp dụng
+  cho snapshot cố định. Khi cập nhật base, kiểm lại suite, ngày snapshot, hash
+  và danh sách advisory trên chính image vừa build. [Debian Security Tracker](https://security-tracker.debian.org/tracker/)
 - Static analysis không thay threat model/runtime testing. Triage pickle/URL lịch sử ở
   [BANDIT_TRIAGE_2026-10-30](../reports/BANDIT_TRIAGE_2026-10-30.md); không dùng `# nosec`
   để che finding mới. Ruff kiểm lỗi Python ở CI, không thay security scan.
@@ -86,6 +104,11 @@ Tài liệu chuẩn cho bảo mật hiện hành. Quyết định liên quan:
   chính sang Streamlit legacy hoặc toàn lakehouse chưa được boot.
 
 ## 7. Ranh giới hạ tầng
+
+Trong Compose production, API dùng UID 10001 và root filesystem chỉ đọc. Mã
+Python cài trong image nằm trên filesystem này. `/tmp` nằm trên tmpfs và
+`/app/var` vẫn là volume ghi được cho dữ liệu vận hành. Quyền truy cập volume
+và nguồn tin cậy của artifact là điều kiện riêng khi triển khai.
 
 - Một host Linux, một worker/replica mỗi service; limiter/presence/lock không phân tán.
   Không dựa vào chúng cho nhiều host.

@@ -1,0 +1,64 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______________ test_refresh_rebuilds_when_source_category_changes ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-trantien/pytest-182/test_refresh_rebuilds_when_sou0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x764ed67d7ce0>
+
+    def test_refresh_rebuilds_when_source_category_changes(tmp_path, monkeypatch):
+        import sys
+        from contextlib import closing
+        from itlr import config
+        from itlr.collect.store import CollectStore
+        from itlr.collect.sources import Source
+        from scripts import refresh_pipeline as refresh
+    
+        out = tmp_path / 'var/data/collect'
+        out.mkdir(parents=True)
+        with closing(CollectStore(out / 'crawl.db')) as store:
+            source = Source('source', 'web', 'Source', 'Platform', 'https://example.org',
+                            True, 'MIT', category='DevOps')
+            store.upsert_source(source.as_dict())
+            store.upsert_doc(_index_doc())
+            monkeypatch.setattr(config, 'COLLECT_DB', out / 'crawl.db')
+            monkeypatch.setattr(refresh, 'ROOT', tmp_path)
+            monkeypatch.setattr(sys, 'argv', ['refresh_pipeline.py'])
+            monkeypatch.delenv('ITLR_API_URL', raising=False)
+            (out / 'last_run.json').write_text(json.dumps({'totals': {'new': 0, 'updated': 0}}))
+            calls = []
+            monkeypatch.setattr(refresh, '_run', lambda cmd, timeout: _successful_build(cmd, calls))
+            assert refresh.main() == 0
+            calls.clear()
+            source.category = 'An ninh mạng'
+            store.upsert_source(source.as_dict())
+            assert refresh.main() == 0
+>           assert any('scripts/build_all_v2.py' in cmd for cmd in calls)
+E           assert False
+E            +  where False = any(<generator object test_refresh_rebuilds_when_source_category_changes.<locals>.<genexpr> at 0x764eba0c9cb0>)
+
+tests/test_refresh_invalidation.py:164: AssertionError
+----------------------------- Captured stdout call -----------------------------
+[i] Index inputs changed since the last successful refresh — build.
+Exported 1 real resources to /tmp/pytest-of-trantien/pytest-182/test_refresh_rebuilds_when_sou0/var/data/web_items.csv (1 rows total)
+[!] Không reload API: thiếu ITLR_API_URL/ITLR_ADMIN_TOKEN; reload còn chờ.
+{
+  "ts": "2026-12-07T06:03:23",
+  "crawl_rc": 0,
+  "build_rc": 0,
+  "activated_version": "20261207-060324-110267bdd811",
+  "fresh_docs": 0,
+  "indexed_fingerprint": "a07d6e08a49d97d193c82fdc7417b31c58332fef1e75efb2fc53f937a3e9d182",
+  "indexed_version": "20261207-060324-110267bdd811",
+  "synced_version": null,
+  "synced_manifest_sha256": null,
+  "reload_pending": true,
+  "reload_target_version": "20261207-060324-110267bdd811",
+  "verify_rc": 0,
+  "export_rc": 0,
+  "reload_rc": "skipped:set ITLR_API_URL and ITLR_ADMIN_TOKEN"
+}
+[i] Không có docs mới/cập nhật — bỏ build (dùng --force-build để ép).
+[!] Không reload API: thiếu ITLR_API_URL/ITLR_ADMIN_TOKEN; reload còn chờ.
+=========================== short test summary info ============================
+FAILED tests/test_refresh_invalidation.py::test_refresh_rebuilds_when_source_category_changes
+1 failed, 38 deselected in 0.59s

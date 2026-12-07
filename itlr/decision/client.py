@@ -1,4 +1,4 @@
-"""HTTP client tối thiểu cho Ollaya `/api/decide`.
+"""HTTP client cho Typesafe Jev `/v1/systemone`.
 
 Một decision mỗi request, một inference đồng thời (queue chờ rất ngắn), không retry
 inline. Mọi lỗi hạ tầng trả `None` để caller rơi về baseline; lỗi không bao giờ chứa
@@ -35,18 +35,13 @@ class DecisionClient:
     def __init__(self, config: DecisionConfig, *, http: httpx.Client | None = None,
                  clock=time.monotonic) -> None:
         self._injected_http = http
+        self._tls = httpx.create_ssl_context(trust_env=False) if http is None else True
         self.config = config
         self._clock = clock
         self._circuit = CircuitBreaker(config.circuit_fails, config.circuit_cooldown_s,
                                        clock=clock)
         self._cache = TTLCache(config.cache_size, config.cache_ttl_s, clock=clock)
         self._sem = threading.BoundedSemaphore(1)
-        self._http = http or httpx.Client(
-            base_url=config.base_url.rstrip("/"),
-            timeout=httpx.Timeout(0.1, read=config.timeout_s, write=config.timeout_s, pool=0.1),
-            trust_env=False,
-            headers=({"Authorization": f"Bearer {config.api_key}"} if config.api_key else {}),
-        )
 
     @property
     def circuit_state(self) -> str:
@@ -56,26 +51,22 @@ class DecisionClient:
         return {"Authorization": f"Bearer {self.config.api_key}"} if self.config.api_key else {}
 
     def health(self) -> bool:
-        """Kiểm tra model/digest đang phục vụ; không mở circuit khi lỗi."""
+        """Check authentication/catalog only; each inference verifies the exact model.
+
+        The hosted catalog may list only aliases, not every callable version.
+        This probe is not checkpoint integrity attestation.
+        """
         try:
-            response = self._http.get("/api/tags", headers=self._headers(), timeout=1.0)
+            with asyncio.Runner() as runner:
+                response = runner.run(self._request("GET", "/v1/models", time.monotonic() + 1.0))
             response.raise_for_status()
-            models = response.json().get("models") or []
-        except Exception as exc:  # noqa: BLE001 - startup probe không được làm chết app
-            logger.warning("decision health: không đọc được /api/tags (%s)", type(exc).__name__)
+            models = response.json().get("models")
+            return (isinstance(models, list) and bool(models)
+                    and all(isinstance(m, dict) and isinstance(m.get("name"), str)
+                            and bool(m["name"]) for m in models))
+        except Exception as exc:  # noqa: BLE001 - optional backend
+            logger.warning("decision catalog unavailable: %s", type(exc).__name__)
             return False
-        base = self.config.model.split("@", 1)[0]
-        match = next((m for m in models if m.get("name") == base or m.get("model") == base), None)
-        if match is None:
-            logger.warning("decision health: model %s chưa có trên sidecar", base)
-            return False
-        digest = str(match.get("digest") or "")
-        if self.config.model_digest and digest != self.config.model_digest:
-            logger.error("decision health: digest lệch pin (expected %s…, got %s…)",
-                         self.config.model_digest[:12], digest[:12])
-            return False
-        logger.info("decision health: %s digest=%s… backend=onnx", base, digest[:12])
-        return True
 
     def _cache_key(self, state: str) -> str:
         digest = hashlib.sha256()
@@ -86,22 +77,32 @@ class DecisionClient:
         return digest.hexdigest()
 
     async def _post(self, state: str, deadline: float):
+        payload = {"model": self.config.model, "state": state, "questions": QUESTION}
+        return await self._request("POST", "/v1/systemone", deadline, payload)
+
+    async def _request(self, method: str, path: str, deadline: float, payload=None):
         remaining = max(0.001, deadline - time.monotonic())
-        payload = {"model": self.config.model.split('@', 1)[0] + '@sha256:' + self.config.model_digest.removeprefix('sha256:'),
-                   "state": state, "questions": QUESTION, "extras": ["laya"]}
-        headers = {**self._headers(), "X-Ollaya-Timeout-Ms": str(max(1, int(remaining * 1000)))}
+        headers = self._headers()
         async with asyncio.timeout(remaining):
             # MockTransport injection keeps existing deterministic fault tests local.
             transport = self._injected_http._transport if self._injected_http is not None else None
             async with httpx.AsyncClient(base_url=self.config.base_url.rstrip('/'),
-                    transport=transport, trust_env=False, timeout=remaining) as client:
-                response = await client.post('/api/decide', headers=headers, json=payload)
+                    transport=transport, trust_env=False, verify=self._tls, timeout=remaining) as client:
+                async with client.stream(method, path, headers=headers, json=payload) as response:
+                    body = bytearray()
+                    async for chunk in response.aiter_bytes():
+                        body.extend(chunk)
+                        if len(body) > 65536:
+                            raise DecisionContractError("decision response exceeds size limit")
+                    # aiter_bytes already decoded content-encoding; do not decode it twice.
+                    response = httpx.Response(response.status_code,
+                                              content=bytes(body), request=response.request)
                 if time.monotonic() >= deadline:
                     raise TimeoutError('decision deadline exceeded')
                 return response
 
     def decide(self, state: str) -> DecisionResult | None:
-        if not state or not state.strip():
+        if not isinstance(state, str) or not state.strip() or len(state) > 12000:
             return None
         deadline = time.monotonic() + self.config.timeout_s
         if not self._circuit.allow():
@@ -118,7 +119,8 @@ class DecisionClient:
             self._circuit.record_success()
             return DecisionResult(**{**cached.__dict__, "cache_hit": True, "elapsed_ms": 0.0})
 
-        if not self._sem.acquire(timeout=max(0, self.config.queue_wait_ms) / 1000.0):
+        wait = min(self.config.queue_wait_ms / 1000.0, deadline - time.monotonic())
+        if not self._sem.acquire(timeout=max(0., wait)):
             if self._circuit.state == "half_open":
                 self._circuit.record_failure()
             obs.observe_decision_request(self.config.mode, "busy")
@@ -139,7 +141,7 @@ class DecisionClient:
             status = exc.response.status_code
             # 5xx/429 = hạ tầng; 4xx = request/contract (không mở circuit toàn cục).
             self._fail(f"http_{status // 100}xx", started,
-                       count_failure=(status >= 500 or status == 429))
+                       count_failure=(status >= 500 or status in (401, 403, 429)))
             return None
         except httpx.TransportError:
             self._fail("transport", started)
@@ -174,6 +176,7 @@ class DecisionClient:
 
     def close(self) -> None:
         try:
-            self._http.close()
+            if self._injected_http is not None:
+                self._injected_http.close()
         finally:
             self._cache.clear()

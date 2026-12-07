@@ -8,7 +8,7 @@
 # `var/hf` (HF_HOME). Không build artifacts lúc docker build (giữ image nhẹ,
 # và artifacts thuộc về dữ liệu runtime, có phiên bản + được probe/activate).
 
-FROM python:3.12-slim AS base
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -21,16 +21,26 @@ WORKDIR /app
 # Chỉ copy file khai báo deps trước — tận dụng cache layer khi đổi code.
 # CPU-only host: cài torch bản CPU trước để requirements không kéo wheel CUDA (image nhỏ hơn
 # nhiều). Nếu triển khai GPU, bỏ dòng torch CPU và cài torch phù hợp CUDA.
-COPY requirements.txt ./
-RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu "torch==2.15.0+cpu" \
-    && pip install --no-cache-dir -r requirements.txt
+COPY requirements-runtime.txt requirements-cpu-py312.lock requirements-torch-cpu-py312.txt ./
+RUN pip install --no-cache-dir --no-deps --require-hashes -c requirements-cpu-py312.lock -r requirements-torch-cpu-py312.txt \
+    && pip install --no-cache-dir -r requirements-runtime.txt -c requirements-cpu-py312.lock
 
-# Code + cấu hình + eval (eval cần để eval mọi thứ cũng chạy được trong image)
+# Freeze the signed security index along with the base image for reproducible upgrades.
+RUN --mount=type=tmpfs,target=/var/lib/apt/lists <<'SH'
+set -eu
+echo 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg check-valid-until=no] https://snapshot.debian.org/archive/debian-security/20261207T000000Z/ trixie-security main' > /tmp/security.list
+apt_snapshot() { apt-get -o Dir::Etc::sourcelist=/tmp/security.list -o Dir::Etc::sourceparts=- "$@"; }
+apt_snapshot -o APT::Update::Error-Mode=any update
+printf '%s  %s\n' '3fe7c72f90d7c026cdf41da3f1e7f8f54d282d12377a4543743760d51c2a278e' /var/lib/apt/lists/*_InRelease | sha256sum -c -
+DEBIAN_FRONTEND=noninteractive apt_snapshot -y --no-install-recommends upgrade
+rm /tmp/security.list
+SH
+
+# Code + cấu hình + scripts vận hành. Eval/LTR chạy từ checkout với requirements-eval.txt,
+# không nằm trong image serving (giảm size và attack surface).
 COPY itlr ./itlr
-COPY eval ./eval
 COPY configs ./configs
 COPY scripts ./scripts
-COPY pytest.ini ./
 
 # Smoke-import: bắt lỗi deps thiếu ngay lúc build image, không đợi khi chạy
 RUN python -c "import itlr.api.server" \

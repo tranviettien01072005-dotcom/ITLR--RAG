@@ -1,4 +1,4 @@
-"""Contract cho POC Laya decision: request/result, nhãn và validation.
+"""Contract cho Typesafe Jev: request/result, nhãn và validation.
 
 Không import mạng ở module này để `mode=off` không kéo thêm runtime.
 """
@@ -66,8 +66,8 @@ class DecisionConfigError(DecisionError):
 @dataclass(frozen=True)
 class DecisionConfig:
     mode: str = "off"
-    base_url: str = "http://127.0.0.1:11435"
-    model: str = "laya:multilingual"
+    base_url: str = "https://api.typesafe.ai"
+    model: str = "jev-1.14.0"
     model_digest: str = ""
     api_key: str = field(default="", repr=False)
     timeout_ms: int = 350
@@ -105,25 +105,20 @@ class DecisionResult:
     cache_hit: bool = False
     eval_ms: float | None = None
     input_tokens: int | None = None
+    confidence: float | None = None
 
 
 def _finite(value: object) -> bool:
     try:
         return math.isfinite(float(value))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return False
 
 
-def parse_decision(
-    payload: Mapping,
-    *,
-    config: DecisionConfig,
-    elapsed_ms: float,
-) -> DecisionResult:
-    """Validate payload `/api/decide` và trả result chưa qua acceptance policy."""
+def _intent_answer(payload: Mapping) -> Mapping:
     if not isinstance(payload, Mapping):
         raise DecisionContractError("payload không phải object")
-    if payload.get("state_truncated") is True:
+    if "state_truncated" in payload and payload["state_truncated"] is not False:
         raise DecisionContractError("state bị truncate")
     answers = payload.get("answers")
     if not isinstance(answers, Mapping) or not isinstance(answers.get("intent"), Mapping):
@@ -131,14 +126,17 @@ def parse_decision(
     answer = answers["intent"]
     if answer.get("type") != "choice":
         raise DecisionContractError("answers.intent không phải choice")
+    return answer
 
+
+def _probabilities(answer: Mapping) -> dict[str, float]:
     raw_probs = answer.get("probabilities")
     if not isinstance(raw_probs, Mapping) or set(raw_probs) != set(QUESTION_LABELS):
         raise DecisionContractError("probabilities không khớp bộ nhãn đã pin")
     probs: dict[str, float] = {}
     for label in QUESTION_LABELS:
         value = raw_probs[label]
-        if not _finite(value):
+        if type(value) not in (int, float) or not _finite(value):
             raise DecisionContractError(f"probability không hữu hạn: {label}")
         p = float(value)
         if not 0.0 <= p <= 1.0:
@@ -147,7 +145,10 @@ def parse_decision(
     total = sum(probs.values())
     if abs(total - 1.0) > 0.02:
         raise DecisionContractError(f"tổng probability lệch 1: {total:.6f}")
+    return probs
 
+
+def _choice(answer: Mapping, probs: Mapping[str, float]) -> tuple[str, float, float]:
     choice = answer.get("choice")
     if choice not in QUESTION_LABELS:
         raise DecisionContractError("choice ngoài allowlist")
@@ -156,37 +157,56 @@ def parse_decision(
     second_p = ranked[1][1] if len(ranked) > 1 else 0.0
     if choice != top_label and abs(probs[choice] - top_p) > 0.015:
         raise DecisionContractError("choice không phải argmax")
+    return str(choice), top_p, second_p
 
-    model = str(payload.get("model") or "")
-    configured = config.model.split("@", 1)[0]
-    if model and model.split('@', 1)[0] != configured:
-        raise DecisionContractError("model trả về không khớp cấu hình")
-    if '@sha256:' in model and model.split('@sha256:', 1)[1] != config.model_digest.removeprefix('sha256:'):
-        raise DecisionContractError('response model digest does not match pin')
-    if config.model_digest and not model:
-        raise DecisionContractError("thiếu model trong response")
 
-    reported_digest = payload.get('digest') or payload.get('model_digest')
-    if reported_digest is not None and str(reported_digest).removeprefix('sha256:') != config.model_digest.removeprefix('sha256:'):
-        raise DecisionContractError('response digest does not match pin')
+def _model_name(payload: Mapping, config: DecisionConfig) -> str:
+    model = payload.get("model")
+    if model != config.model:
+        raise DecisionContractError("response model does not match pinned version")
+    return model
 
-    usage = payload.get("usage") or {}
-    eval_ns = payload.get("eval_duration")
+
+def _input_tokens(payload: Mapping) -> int:
+    usage = payload.get("usage", {})
+    if not isinstance(usage, Mapping):
+        raise DecisionContractError("usage không phải object")
+    tokens = usage.get("input_tokens")
+    output = usage.get("output_tokens")
+    if type(tokens) is not int or tokens < 0 or type(output) is not int or output < 0:
+        raise DecisionContractError("usage requires non-negative integer token counts")
+    return tokens
+
+
+def parse_decision(
+    payload: Mapping,
+    *,
+    config: DecisionConfig,
+    elapsed_ms: float,
+) -> DecisionResult:
+    """Validate Jev response; hosted API provides no digest/truncation attestation."""
+    answer = _intent_answer(payload)
+    confidence = answer.get("confidence")
+    if type(confidence) not in (int, float) or not _finite(confidence) or not 0 <= confidence <= 1:
+        raise DecisionContractError("confidence must be finite in [0,1]")
+    probs = _probabilities(answer)
+    choice, top_p, second_p = _choice(answer, probs)
+    model = _model_name(payload, config)
     return DecisionResult(
-        label=str(choice),
+        label=choice,
         probabilities=probs,
         p_max=top_p,
         margin=max(0.0, top_p - second_p),
         accepted=False,
         abstain_reason=None,
-        model=model or configured,
-        model_digest=config.model_digest,
+        model=model,
+        model_digest="",
         question_version=config.question_version,
         calibration_version=config.calibration_version,
-        backend="ollaya-onnx",
+        backend="typesafe-api",
+        confidence=float(confidence),
         elapsed_ms=round(float(elapsed_ms), 3),
-        eval_ms=round(float(eval_ns) / 1e6, 3) if isinstance(eval_ns, (int, float)) else None,
-        input_tokens=int(usage.get("input_tokens")) if usage.get("input_tokens") is not None else None,
+        input_tokens=_input_tokens(payload),
     )
 
 

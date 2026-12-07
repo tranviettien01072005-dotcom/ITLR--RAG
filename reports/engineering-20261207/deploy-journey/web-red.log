@@ -1,0 +1,32 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 /home/trantien/ITLR--RAG/web
+
+ ❯ src/routes/journey.routes.test.ts (25 tests | 1 failed) 72ms
+   × routes deployment goals to deployment and grades the DevOps quiz 8ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/routes/journey.routes.test.ts > routes deployment goals to deployment and grades the DevOps quiz
+AssertionError: expected "vi.fn()" to be called with arguments: [ ObjectContaining{…}, Anything, …(1) ]
+
+Number of calls: 0
+
+ ❯ src/routes/journey.routes.test.ts:446:33
+    444|   const res = response();
+    445|   await handler('/api/journey/start')(request({ ...planInput, goal: 'T…
+    446|   expect(recommender.agentPlan).toHaveBeenCalledWith(expect.objectCont…
+       |                                 ^
+    447| });
+    448|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 24 passed (25)
+   Start at  06:40:02
+   Duration  819ms (transform 181ms, setup 0ms, import 451ms, tests 72ms, environment 0ms)
+

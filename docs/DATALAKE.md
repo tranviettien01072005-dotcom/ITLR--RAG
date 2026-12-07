@@ -59,10 +59,15 @@ python scripts/datalake_sync.py import-resources --sync-web
 ```
 
 - Export đọc courses/enrollments/lessons/lesson_progress trong transaction read-only
-  repeatable-read. Bỏ bảng users. Object từng run bất biến, manifest có SHA256/counts.
+  repeatable-read. Snapshot v1 chỉ xuất các cột liệt kê tại `TABLE_COLUMNS` trong
+  `scripts/datalake_sync.py`. Bronze ITLR của Dagster có danh sách riêng theo nhu cầu
+  Silver/Gold, ví dụ bảng courses chỉ xuất `item_id` và `category`. Cột mới trong
+  PostgreSQL phải được duyệt trước khi thêm vào từng projection. Cả hai đường đều bỏ
+  bảng users. Object từng run bất biến, manifest có SHA256/counts.
   `itlr/learning/CURRENT.json` chỉ được cập nhật sau khi cả run đã upload xong. Run lỗi
   có thể để object staging mồ côi, pointer cũ tiếp tục dùng được. Export đồng thời dùng
-  last-completed-writer. Catalog nhỏ được đọc trong RAM, cần streaming khi dữ liệu lớn.
+  last-completed-writer. Cursor PostgreSQL đọc từng lô 1.024 hàng. Parquet được ghi
+  ra file tạm, tính checksum và upload từ file đó.
 - Publish kiểm nguồn, license và content hash theo `configs/curated.resources.json` rồi
   ghi `itlr/resources/approved/<sha256>.jsonl` và pointer. Chỉ chấp nhận nguồn đã duyệt
   trong allowlist này. Khi thêm nguồn, cần xét quyền nội dung và cập nhật manifest.
@@ -70,7 +75,7 @@ python scripts/datalake_sync.py import-resources --sync-web
   không đánh missing khi snapshot thiếu một trang. Web dùng `syncCourses` hiện hữu để
   transaction upsert, giữ enrollment. Xung đột ID/URL phải fail trước khi nhập.
 - Trước khi upsert PostgreSQL, bridge merge và giữ chỗ ID trong catalog CSV của Web (`ITEMS_CSV`, mặc định
-  `var/data/web_items.csv`) để bộ cấp ID cộng đồng cấp tiếp sau ID lake. Nếu một ID cộng
+  `var/data/web_items.csv`). Sequence PostgreSQL cấp ID cộng đồng giảm dần từ 2³¹−1 đến 2³⁰. Nếu một ID cộng
   đồng đã trùng ID lake, lệnh fail để người vận hành xử lý thay vì ghi đè. Credentials
   `ITLR_LAKE_*` không được truyền sang tiến trình Node.
 - SQLite và PostgreSQL không có distributed transaction. Nếu Web sync lỗi sau ingestion,

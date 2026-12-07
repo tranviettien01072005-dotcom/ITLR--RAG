@@ -1,50 +1,6 @@
-# Trình cài nhanh: `pip install -r requirements.txt`
-# Chi tiết metadata/chia nhóm: xem pyproject.toml (bản chuẩn).
-
-# Web API (FastAPI)
-fastapi>=0.110
-uvicorn[standard]>=0.29
-
-# Thu thập dữ liệu (crawler V2): HTTP client + phân tích HTML + RSS/Atom
-httpx>=0.27
-beautifulsoup4>=4.12
-feedparser>=6.0
-
-# Dữ liệu
-pandas>=2.0
-numpy>=1.26
-scipy>=1.11
-scikit-learn>=1.4
-pyarrow>=15
-
-# Truy hồi ngữ nghĩa + reranker (Sentence-Transformers / CrossEncoder)
-sentence-transformers>=3.0
-
-# ANN (thiếu sẽ tự fallback brute-force — khuyến nghị cài)
-faiss-cpu>=1.8
-
-# LLM (DeepSeek qua OpenAI-compatible SDK)
-openai>=1.40
-
-nltk>=3.8
-# Security floor for the model cache's transitive lock dependency.
-filelock>=4.3.0
-
-# Đánh giá / LTR / đồ thị
-lightgbm>=4.0
-matplotlib>=3.8
-shap>=0.46
-
-# Test
+# Trình cài đầy đủ cho dev/CI/eval: runtime + eval extras.
+# API image chỉ dùng requirements-runtime.txt; dev tools cài thêm `pip install -e '.[dev]'`.
+# Metadata/chia nhóm chuẩn vẫn ở pyproject.toml.
+-r requirements-runtime.txt
+-r requirements-eval.txt
 pytest>=8.0
-httpx>=0.27
-# Build tooling is installed in the development environment and included in security audits.
-setuptools>=84.1.0
-
-# Observability: metrics + traces (low-cardinality labels only; no prompt/PII)
-prometheus-client>=0.20
-# <1.46: opentelemetry 1.46 made get_logger(version, logger_provider) keyword-only,
-# but fastapi 0.165 still calls them positionally -> every request raises TypeError.
-opentelemetry-api>=1.25,<1.46
-opentelemetry-sdk>=1.25,<1.46
-opentelemetry-exporter-otlp-proto-http>=1.25,<1.46

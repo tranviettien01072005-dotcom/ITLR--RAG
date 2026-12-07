@@ -1,0 +1,116 @@
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_ test_offline_import_preserves_curated_source_metadata[crawl:python-official-Python Docs-C\u01a1 b\u1ea3n-L\u1eadp tr\xecnh] _
+
+tmp_path = PosixPath('/tmp/pytest-of-trantien/pytest-167/test_offline_import_preserves_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d425ae21cd0>
+origin = 'crawl:python-official', platform = 'Python Docs', level = 'Cơ bản'
+category = 'Lập trình'
+
+    @pytest.mark.parametrize('origin, platform, level, category', [
+        ('crawl:python-official', 'Python Docs', 'Cơ bản', 'Lập trình'),
+        ('crawl:owasp-cheatsheets', 'OWASP Cheat Sheet Series', 'Nâng cao', 'An ninh mạng'),
+        ('crawl:github-actions', 'GitHub Docs', 'Cơ bản', 'DevOps'),
+    ])
+    def test_offline_import_preserves_curated_source_metadata(
+            tmp_path, monkeypatch, origin, platform, level, category):
+        from itlr import config
+        from itlr.collect.normalize import assemble_itlr_items
+    
+        source = next(row for row in map(json.loads,
+            (ROOT / 'data/curated_resources.jsonl').read_text().splitlines())
+            if row['origin'] == origin)
+        snapshot = tmp_path / 'snapshot.jsonl'
+        snapshot.write_text(json.dumps(source), encoding='utf-8')
+        database = tmp_path / 'crawl.db'
+        monkeypatch.setattr(config, 'COLLECT_DB', database)
+        import_snapshot(snapshot, database)
+        item = assemble_itlr_items(legacy_ids=[]).iloc[0]
+    
+>       assert item['platform'] == platform
+E       AssertionError: assert 'Python Software Foundation' == 'Python Docs'
+E         
+E         - Python Docs
+E         + Python Software Foundation
+
+tests/test_export_curated_snapshot.py:121: AssertionError
+----------------------------- Captured stdout call -----------------------------
+Restored 1 real sources with stable IDs
+_ test_offline_import_preserves_curated_source_metadata[crawl:owasp-cheatsheets-OWASP Cheat Sheet Series-N\xe2ng cao-An ninh m\u1ea1ng] _
+
+tmp_path = PosixPath('/tmp/pytest-of-trantien/pytest-167/test_offline_import_preserves_1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d425ae21e00>
+origin = 'crawl:owasp-cheatsheets', platform = 'OWASP Cheat Sheet Series'
+level = 'Nâng cao', category = 'An ninh mạng'
+
+    @pytest.mark.parametrize('origin, platform, level, category', [
+        ('crawl:python-official', 'Python Docs', 'Cơ bản', 'Lập trình'),
+        ('crawl:owasp-cheatsheets', 'OWASP Cheat Sheet Series', 'Nâng cao', 'An ninh mạng'),
+        ('crawl:github-actions', 'GitHub Docs', 'Cơ bản', 'DevOps'),
+    ])
+    def test_offline_import_preserves_curated_source_metadata(
+            tmp_path, monkeypatch, origin, platform, level, category):
+        from itlr import config
+        from itlr.collect.normalize import assemble_itlr_items
+    
+        source = next(row for row in map(json.loads,
+            (ROOT / 'data/curated_resources.jsonl').read_text().splitlines())
+            if row['origin'] == origin)
+        snapshot = tmp_path / 'snapshot.jsonl'
+        snapshot.write_text(json.dumps(source), encoding='utf-8')
+        database = tmp_path / 'crawl.db'
+        monkeypatch.setattr(config, 'COLLECT_DB', database)
+        import_snapshot(snapshot, database)
+        item = assemble_itlr_items(legacy_ids=[]).iloc[0]
+    
+>       assert item['platform'] == platform
+E       AssertionError: assert 'OWASP Cheat ... contributors' == 'OWASP Cheat Sheet Series'
+E         
+E         - OWASP Cheat Sheet Series
+E         + OWASP Cheat Sheet Series contributors
+E         ?                         +++++++++++++
+
+tests/test_export_curated_snapshot.py:121: AssertionError
+----------------------------- Captured stdout call -----------------------------
+Restored 1 real sources with stable IDs
+_ test_offline_import_preserves_curated_source_metadata[crawl:github-actions-GitHub Docs-C\u01a1 b\u1ea3n-DevOps] _
+
+tmp_path = PosixPath('/tmp/pytest-of-trantien/pytest-167/test_offline_import_preserves_2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7d423cc44290>
+origin = 'crawl:github-actions', platform = 'GitHub Docs', level = 'Cơ bản'
+category = 'DevOps'
+
+    @pytest.mark.parametrize('origin, platform, level, category', [
+        ('crawl:python-official', 'Python Docs', 'Cơ bản', 'Lập trình'),
+        ('crawl:owasp-cheatsheets', 'OWASP Cheat Sheet Series', 'Nâng cao', 'An ninh mạng'),
+        ('crawl:github-actions', 'GitHub Docs', 'Cơ bản', 'DevOps'),
+    ])
+    def test_offline_import_preserves_curated_source_metadata(
+            tmp_path, monkeypatch, origin, platform, level, category):
+        from itlr import config
+        from itlr.collect.normalize import assemble_itlr_items
+    
+        source = next(row for row in map(json.loads,
+            (ROOT / 'data/curated_resources.jsonl').read_text().splitlines())
+            if row['origin'] == origin)
+        snapshot = tmp_path / 'snapshot.jsonl'
+        snapshot.write_text(json.dumps(source), encoding='utf-8')
+        database = tmp_path / 'crawl.db'
+        monkeypatch.setattr(config, 'COLLECT_DB', database)
+        import_snapshot(snapshot, database)
+        item = assemble_itlr_items(legacy_ids=[]).iloc[0]
+    
+>       assert item['platform'] == platform
+E       AssertionError: assert 'GitHub Docs contributors' == 'GitHub Docs'
+E         
+E         - GitHub Docs
+E         + GitHub Docs contributors
+
+tests/test_export_curated_snapshot.py:121: AssertionError
+----------------------------- Captured stdout call -----------------------------
+Restored 1 real sources with stable IDs
+=========================== short test summary info ============================
+FAILED tests/test_export_curated_snapshot.py::test_offline_import_preserves_curated_source_metadata[crawl:python-official-Python Docs-C\u01a1 b\u1ea3n-L\u1eadp tr\xecnh]
+FAILED tests/test_export_curated_snapshot.py::test_offline_import_preserves_curated_source_metadata[crawl:owasp-cheatsheets-OWASP Cheat Sheet Series-N\xe2ng cao-An ninh m\u1ea1ng]
+FAILED tests/test_export_curated_snapshot.py::test_offline_import_preserves_curated_source_metadata[crawl:github-actions-GitHub Docs-C\u01a1 b\u1ea3n-DevOps]
+3 failed, 5 deselected in 0.73s

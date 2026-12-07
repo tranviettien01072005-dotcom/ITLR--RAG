@@ -5,10 +5,13 @@ không đạt kiểm thử (không kích hoạt) và rollback cuối phải tr�
 """
 
 import json
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
 from itlr import versioning
+from itlr.locking import file_lock
 
 
 @pytest.fixture()
@@ -138,7 +141,7 @@ def test_multiprocess_activation_history_is_consistent(vroot):
     assert versioning.current_version(vroot) == hist[-1]['version']
 
 
-def test_crash_between_pointer_and_history_preserves_rollback(vroot, monkeypatch):
+def test_mirror_io_failure_returns_committed_version_and_preserves_rollback(vroot, monkeypatch, caplog):
     for name in ['v1','v2']:
         d=versioning.create_version_dir(vroot,name)
         versioning.write_manifest(d, {'probe':'ok'})
@@ -146,7 +149,9 @@ def test_crash_between_pointer_and_history_preserves_rollback(vroot, monkeypatch
     def crash(*args): raise OSError('simulated interruption after pointer commit')
     with monkeypatch.context() as m:
         m.setattr(versioning,'_append_history',crash)
-        with pytest.raises(OSError): versioning.activate(vroot,'v2')
+        assert versioning.activate(vroot, 'v2') == 'v2'
+    assert 'Committed v2; history mirror unavailable' in caplog.text
+    assert versioning.current_version(vroot) == 'v2'
     assert versioning.read_history(vroot)[-1]['version']=='v2'
     assert versioning.rollback(vroot)
     assert versioning.current_version(vroot)=='v1'
@@ -167,3 +172,116 @@ def test_restart_after_process_exit_between_pointer_and_mirror(vroot):
     assert versioning.read_history(vroot)[-1]['version']=='v2'
     assert versioning.rollback(vroot)
     assert versioning.current_version(vroot)=='v1'
+
+
+def test_integrity_rejects_non_object_manifest(vroot):
+    (vroot / versioning.MANIFEST).write_text("[]")
+    with pytest.raises(versioning.VersionError, match="Invalid artifact integrity manifest"):
+        versioning.verify_integrity(vroot, required=True)
+    assert versioning.probe_ok(vroot) is False
+
+
+def test_integrity_rejects_symlink_manifest(vroot, tmp_path):
+    versioning.write_manifest(vroot, {"probe": "ok"})
+    original = vroot / versioning.MANIFEST
+    linked = tmp_path / "external-manifest.json"
+    original.rename(linked)
+    original.symlink_to(linked)
+    with pytest.raises(versioning.VersionError, match="Symlink"):
+        versioning.verify_integrity(vroot, required=True)
+    assert versioning.probe_ok(vroot) is False
+
+
+def test_committed_pointer_survives_history_mirror_failure(tmp_path, monkeypatch):
+    candidate = versioning.create_version_dir(tmp_path, 'candidate')
+    versioning.write_manifest(candidate, {'probe': 'ok'})
+    def failed(*args):
+        raise OSError('fixture: disk full')
+    monkeypatch.setattr(versioning, '_append_history', failed)
+    assert versioning.activate(tmp_path, 'candidate') == versioning.current_version(tmp_path)
+
+
+def test_gc_keeps_probed_candidate_waiting_for_external_sync(vroot):
+    for name in ('a-pending', 'b-orphan', 'z1', 'z2', 'z3'):
+        directory = versioning.create_version_dir(vroot, name)
+        versioning.write_manifest(directory, {'probe': 'ok'})
+        if name == 'a-pending':
+            versioning.defer_candidate(vroot, name)
+        elif name != 'b-orphan':
+            versioning.activate(vroot, name)
+    versioning.garbage_collect(vroot, keep=1)
+    assert set(versioning.list_versions(vroot)) == {'a-pending', 'z2', 'z3'}
+
+    versioning.activate(vroot, 'a-pending')
+    for name in ('new1', 'new2'):
+        directory = versioning.create_version_dir(vroot, name)
+        versioning.write_manifest(directory, {'probe': 'ok'})
+        versioning.activate(vroot, name)
+    versioning.garbage_collect(vroot, keep=0)
+    assert set(versioning.list_versions(vroot)) == {'new1', 'new2'}
+
+
+def test_gc_preserves_flat_manifest_integrity(vroot):
+    versioning.write_manifest(vroot, {'probe': 'ok'})
+    versioning.garbage_collect(vroot, keep=0)
+    versioning.verify_integrity(vroot, required=True)
+
+
+def test_existing_release_cannot_be_reopened_as_staging(vroot):
+    release = versioning.create_version_dir(vroot, 'first')
+    versioning.write_manifest(release, {'probe': 'ok'})
+    versioning.activate(vroot, 'first')
+    with pytest.raises(FileExistsError):
+        versioning.create_version_dir(vroot, 'first')
+    versioning.verify_integrity(release, required=True)
+
+
+def test_activation_retry_repairs_history_mirror_without_duplicate_event(vroot, monkeypatch):
+    for name in ('old', 'new'):
+        directory = versioning.create_version_dir(vroot, name)
+        versioning.write_manifest(directory, {'probe': 'ok'})
+    versioning.activate(vroot, 'old')
+    def fail(*args):
+        raise OSError('mirror write interrupted')
+    with monkeypatch.context() as m:
+        m.setattr(versioning, '_append_history', fail)
+        assert versioning.activate(vroot, 'new') == 'new'
+
+    pointer = (vroot / 'CURRENT.json').read_bytes()
+    assert versioning.activate(vroot, 'new') == 'new'
+    assert (vroot / 'CURRENT.json').read_bytes() == pointer
+    assert json.loads((vroot / versioning.HISTORY_FILE).read_text()) == versioning.read_history(vroot)
+
+
+def test_publication_does_not_block_serving_reader_and_serializes_writers(vroot):
+    for name in ("old", "new", "other"):
+        versioning.write_manifest(versioning.create_version_dir(vroot, name), {"probe": "ok"})
+    versioning.activate(vroot, "old")
+    entered, finish, writer_started = threading.Event(), threading.Event(), threading.Event()
+
+    def publish(directory):
+        assert directory.name == "new"
+        entered.set()
+        assert finish.wait(5)
+
+    def read():
+        with file_lock(vroot / ".activation.lock", shared=True):
+            return versioning.current_version(vroot)
+
+    def other_writer():
+        writer_started.set()
+        return versioning.activate(vroot, "other")
+
+    with ThreadPoolExecutor(3) as executor:
+        publication = executor.submit(versioning.activate, vroot, "new", before_commit=publish)
+        try:
+            assert entered.wait(5)
+            other = executor.submit(other_writer)
+            assert writer_started.wait(5)
+            assert executor.submit(read).result(timeout=2) == "old"
+            assert not other.done()
+        finally:
+            finish.set()
+        assert publication.result(timeout=5) == "new"
+        assert other.result(timeout=5) == "other"
+    assert versioning.history_prev_version(vroot) == "new"

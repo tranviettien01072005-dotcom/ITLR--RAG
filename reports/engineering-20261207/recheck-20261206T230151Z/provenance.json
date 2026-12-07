@@ -1,0 +1,7 @@
+{
+  "scope": "Preserved results of commands executed in this conversation before concurrent follow-up changes; not final-tree certification",
+  "source_tree_hash_at_execution": null,
+  "full_python_command": "env -u DEEPSEEK_API_KEY -u OPENAI_API_KEY ITLR_LLM_LOCAL_ONLY=0 USE_OLLAMA=0 DISABLE_RERANKER=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python -m pytest tests/ -o addopts='' -q -ra",
+  "timing_limit": "Dense and hybrid all-set rechecks ran concurrently; timing is observational, not an isolated comparative SLO benchmark.",
+  "human_faithfulness": null
+}

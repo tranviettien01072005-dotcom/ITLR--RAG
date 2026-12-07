@@ -1,6 +1,7 @@
 """Cross-process invariant: all catalog writers serialize on the same lock file."""
 
 import multiprocessing
+import os
 import time
 from pathlib import Path
 
@@ -33,9 +34,9 @@ def test_lock_blocks_another_process_until_release(tmp_path):
 def test_active_old_lock_is_not_recovered(tmp_path):
     csv = tmp_path / "catalog.csv"
     lock = Path(f"{csv}.lock")
-    lock.write_text(str(__import__("os").getpid()))
+    lock.write_text(str(os.getpid()))
     old = time.time() - 120
-    __import__("os").utime(lock, (old, old))
+    os.utime(lock, (old, old))
     started = time.monotonic()
     try:
         with catalog_lock(csv, timeout=0.15):
@@ -57,7 +58,33 @@ def test_dead_old_lock_is_recovered(tmp_path):
     lock = Path(f"{csv}.lock")
     lock.write_text("99999999")
     old = time.time() - 120
-    import os
     os.utime(lock, (old, old))
     with catalog_lock(csv, timeout=2):
         assert lock.exists()
+
+
+def test_reaper_waits_for_kernel_guard_before_touching_dead_pid(tmp_path):
+    import fcntl
+    import pytest
+
+    csv = tmp_path / "catalog.csv"
+    marker = Path(f"{csv}.lock")
+    marker.write_text("99999999")
+    os.utime(marker, (0, 0))
+    with Path(f"{csv}.flock").open("a") as contender:
+        fcntl.flock(contender, fcntl.LOCK_EX)
+        with pytest.raises(TimeoutError):
+            with catalog_lock(csv, timeout=0.05):
+                pass
+        assert marker.read_text() == "99999999"
+    with catalog_lock(csv, timeout=1):
+        assert marker.read_text() == "+1"
+
+
+def test_guarded_marker_recovers_even_when_pid_still_exists(tmp_path):
+    # A +pid marker is created only while holding the kernel lock. A new
+    # container may also be PID 1 after the previous publisher was SIGKILLed.
+    csv = tmp_path / "catalog.csv"
+    Path(f"{csv}.lock").write_text("+1")
+    with catalog_lock(csv, timeout=0.1):
+        assert Path(f"{csv}.lock").read_text() == "+1"

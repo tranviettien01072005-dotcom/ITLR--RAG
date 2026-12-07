@@ -85,3 +85,23 @@ it("reports interrupted upstream and failed persistence explicitly", async () =>
   expect(failedSave.write).toHaveBeenCalledWith(expect.stringContaining('"type":"error"'));
   expect(failedSave.write.mock.calls.some(call => String(call[0]).includes('"type":"final"'))).toBe(false);
 });
+
+it.each(["drain", "close"])("pauses upstream reads until %s on a slow socket", async event => {
+  const res = response();
+  res.write.mockReturnValueOnce(false).mockReturnValue(true);
+  let resumed = false;
+  mocks.stream.mockImplementation(async function* () {
+    yield { type: "text", text: "waiting" };
+    resumed = true;
+    yield { type: "final", response: "complete", sources: [] };
+    yield { type: "done" };
+  });
+  const pending = handler("/chat/stream")(request({ message: "hello" }) as never, res as never, vi.fn());
+  await new Promise<void>(resolve => setImmediate(resolve));
+  expect(res.write).toHaveBeenCalledOnce();
+  expect(resumed).toBe(false);
+  res.emit(event);
+  await pending;
+  expect(mocks.save).toHaveBeenCalledTimes(event === "drain" ? 1 : 0);
+  expect(res.listenerCount("drain")).toBe(0);
+});

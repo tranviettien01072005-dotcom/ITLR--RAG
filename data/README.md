@@ -4,9 +4,9 @@
 
 ## Snapshot curated
 
-[curated_resources.jsonl](curated_resources.jsonl) có **261 tài nguyên** (253 EN, 8 VI)
-ở lần kiểm inventory file ngày **2026-12-06**; [allowlist curated](../configs/curated.resources.json)
-liệt kê 272 URL từ Python, MDN, Docker, PostgreSQL, FastAPI, OWASP và Kubernetes.
+[curated_resources.jsonl](curated_resources.jsonl) có **283 tài nguyên** (275 EN, 8 VI)
+ở lần kiểm inventory file ngày **2026-12-07**; [allowlist curated](../configs/curated.resources.json)
+liệt kê 294 URL từ các nguồn có attribution bên dưới.
 Đây là số hàng tĩnh trong checkout, không phải lần crawl, import hay API reload mới.
 Mốc 263 trong [báo cáo 2026-12-04](../reports/corpus-expansion-2026-12-04/VERIFICATION.md)
 được giữ theo thời điểm đo. Snapshot thật không phải synthetic hoặc ground truth đã được
@@ -25,6 +25,10 @@ Mỗi hàng giữ URL gốc, tác giả/license, văn bản nguồn, thời đi�
 | FastAPI documentation | Sebastián Ramírez; MIT áp dụng cho nguồn FastAPI; [bản lưu](licenses/FastAPI-MIT.txt) |
 | OWASP Cheat Sheets | OWASP Cheat Sheet Series contributors; CC-BY-SA 4.0; [bản lưu](licenses/OWASP-CC-BY-SA-4.0.txt) |
 | Kubernetes documentation (EN/VI) | Kubernetes documentation contributors; CC-BY 4.0; [bản lưu](licenses/Kubernetes-CC-BY-4.0.txt) |
+| GitHub Actions documentation | GitHub Docs contributors; CC-BY 4.0; [bản lưu](licenses/GitHub-Docs-CC-BY-4.0.txt) |
+| GitLab CI/CD documentation | GitLab Docs contributors; CC-BY-SA 4.0; [license](https://docs.gitlab.com/development/documentation/styleguide/) |
+| scikit-learn documentation | scikit-learn developers; BSD-3-Clause; [bản lưu](licenses/scikit-learn-BSD-3-Clause.txt) |
+| PyTorch tutorials | PyTorch contributors; BSD-3-Clause; [bản lưu](licenses/PyTorch-BSD-3-Clause.txt) |
 
 Bản sao license nằm trong [licenses/](licenses/). URL nguồn gốc được giữ ở từng tài nguyên. Quyền sử dụng của dữ liệu áp dụng theo từng hàng, tách khỏi mã ứng dụng; không suy ra toàn repository mang MIT hoặc một giấy phép duy nhất. Điều kiện crawl mới phải được kiểm tra riêng theo [ADR-006](../docs/decisions/ADR-006-data-sources-licensing.md).
 
@@ -37,12 +41,12 @@ Snapshot dùng cho bootstrap offline có thể tái lập. Các lệnh sau ghi S
 .venv/bin/python scripts/build_all_v2.py --real-only --no-activate
 ```
 
-Builder cần E5 cache, hoặc `--online` khi chủ động cho phép tải model. Sau probe, quyết định activate/reload theo [deployment](../deploy/DEPLOY.md), rồi export catalog bằng `scripts/export_web_catalog.py`. Web `npm run seed` dùng cho bootstrap, `npm run sync` đồng bộ catalog vào database đã cấu hình. Không xóa volume/database để cập nhật.
+Builder cần E5 cache, hoặc `--online` khi chủ động cho phép tải model. Sau probe, quyết định activate/reload theo [deployment](../deploy/DEPLOY.md), và đồng bộ identity bằng release coordinator. Snapshot đóng gói là file thường trong Git; hai alias runtime nằm trong `var/data`. Web `npm run seed` dùng cho bootstrap, `npm run sync` đồng bộ catalog vào database đã cấu hình. Không xóa volume/database để cập nhật.
 
 Thu thập mới phải giới hạn nguồn và số lượng, lưu timestamp/hash/license cùng báo cáo lượt chạy. Rolling feed không phải inventory đầy đủ; vắng khỏi feed không chứng minh tài liệu đã bị xóa.
 
 ## Synthetic và dữ liệu đánh giá
 
-Catalog legacy và các interactions CF/snapshot tương tác mô phỏng là synthetic (generator interactions dùng seed 7). Chúng phục vụ tái lập nghiên cứu và minh họa CF, không đại diện cho hành vi người thật. Dùng `--real-only` cho index chỉ chứa nguồn thật; builder mặc định có thể ghép legacy với dữ liệu crawl.
+Catalog legacy và các interactions CF/snapshot tương tác mô phỏng là synthetic (generator interactions dùng seed 7). Chúng phục vụ tái lập nghiên cứu và minh họa CF, không đại diện cho hành vi người thật. Builder mặc định chỉ dùng nguồn thật. Thử nghiệm có dữ liệu legacy cần `--include-legacy --no-activate`.
 
 Qrels legacy được sinh từ metadata/rule-based; `--simulate-human` tạo nhãn mô phỏng. Qrels item tự soạn trên snapshot cũng không phải nhãn passage độc lập. Xem [ADR-003](../docs/decisions/ADR-003-synthetic-interactions-policy.md), [ADR-004](../docs/decisions/ADR-004-evaluation-design.md) và [validation](../reports/VALIDATION.md) trước khi diễn giải metric.

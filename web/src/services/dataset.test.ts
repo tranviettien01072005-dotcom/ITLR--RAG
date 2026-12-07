@@ -1,74 +1,32 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import path from "node:path";
+import { expect, it } from "vitest";
+import { BASE_COLUMNS, PROVENANCE_COLUMNS, catalogRecords } from "./catalog-csv";
+import { csvField } from "./dataset";
 
-const state = vi.hoisted(() => ({ csv: "" }));
-vi.mock("../config/catalog", () => ({ get ITEMS_CSV() { return state.csv; } }));
-
-const base = "item_id,title,type,level,description,category,topics,instructor,platform,link";
-const provenance = "origin,crawl_license,crawl_lang,crawl_hash,source_updated_at,source_fetched_at";
-let directory: string;
-
-beforeEach(() => {
-  vi.resetModules();
-  directory = mkdtempSync(path.join(tmpdir(), "itlr-catalog-test-"));
-  state.csv = path.join(directory, "catalog.csv");
-});
-afterEach(() => rmSync(directory, { recursive: true, force: true }));
-
-it.each([base, `${base},${provenance}`])("appends rows matching the existing catalog header %s", async header => {
-  writeFileSync(state.csv, `${header}\n`);
-  const { appendCatalogRow } = await import("./dataset");
-  await expect(appendCatalogRow({ title: "Python", description: "Practice" })).resolves.toBe(1);
-  const row = readFileSync(state.csv, "utf8").trimEnd().split("\n")[1];
-  expect(row.split(",")).toHaveLength(header.split(",").length);
+// Allocation, concurrent writers, preservation across both header versions and
+// rollback/retry are exercised by integration/catalog.cjs on real PostgreSQL.
+it.each([BASE_COLUMNS, BASE_COLUMNS + "," + PROVENANCE_COLUMNS])("reads supported catalog header %s", header => {
+  expect(catalogRecords(header + "\n").columns).toEqual(header.split(","));
 });
 
-it("neutralizes spreadsheet formulas from user-supplied fields", async () => {
-  writeFileSync(state.csv, `${base}\n`);
-  const { appendCatalogRow } = await import("./dataset");
-  await appendCatalogRow({ title: "=HYPERLINK(\"http://evil\")", description: "@SUM(1+1)" } as never);
-  const row = readFileSync(state.csv, "utf8").trimEnd().split("\n")[1];
-  expect(row).toContain("'=HYPERLINK");
-  expect(row).toContain("'@SUM");
+it("neutralizes spreadsheet formulas even when the field needs CSV quoting", () => {
+  expect(csvField('=HYPERLINK("http://example.test")')).toBe(`"'=HYPERLINK(""http://example.test"")"`);
+  expect(csvField("@SUM(1+1)")).toBe("'@SUM(1+1)");
 });
 
-it("rejects an unknown header without appending data", async () => {
-  const original = "item_id,title,unknown\n";
-  writeFileSync(state.csv, original);
-  const { appendCatalogRow } = await import("./dataset");
-  await expect(appendCatalogRow({ title: "Python", description: "Practice" })).rejects.toThrow("Unsupported catalog CSV columns");
-  expect(readFileSync(state.csv, "utf8")).toBe(original);
+it("rejects an unknown header before projection", () => {
+  expect(() => catalogRecords("item_id,title,unknown\n")).toThrow("Unsupported catalog CSV columns");
 });
 
-it("serializes concurrent appends so IDs remain unique and ordered", async () => {
-  writeFileSync(state.csv, `${base}\n`);
-  const { appendCatalogRow } = await import("./dataset");
-  const ids = await Promise.all([
-    appendCatalogRow({ title: "One", description: "A" }),
-    appendCatalogRow({ title: "Two", description: "B" }),
-    appendCatalogRow({ title: "Three", description: "C" }),
-  ]);
-  expect(ids.sort((a, b) => a - b)).toEqual([1, 2, 3]);
-  expect(readFileSync(state.csv, "utf8").trimEnd().split("\n")).toHaveLength(4);
+it("finds all occupied IDs even in an unsorted file", () => {
+  const csv = BASE_COLUMNS + "\n10,Old,doc,,,cat,,,,https://e.test/10\n3,Mid,doc,,,cat,,,,https://e.test/3\n7,Last,doc,,,cat,,,,https://e.test/7\n";
+  expect([...catalogRecords(csv).records.keys()]).toEqual([10, 3, 7]);
 });
 
-it("serializes appends across independent module instances", async () => {
-  writeFileSync(state.csv, `${base}\n`);
-  const first = await import("./dataset");
-  vi.resetModules();
-  const second = await import("./dataset");
-  const ids = await Promise.all(Array.from({ length: 10 }, (_, i) =>
-    (i % 2 ? first : second).appendCatalogRow({ title: `Row ${i}`, description: "D" })));
-  expect(new Set(ids).size).toBe(10);
-  expect(readFileSync(state.csv, "utf8").trimEnd().split("\n")).toHaveLength(11);
+it("ignores numeric physical lines inside quoted multiline fields", () => {
+  const csv = BASE_COLUMNS + '\n8,Old,doc,,"year follows\n2026, a ""quoted"" note",cat,,,,\n';
+  expect([...catalogRecords(csv).records.keys()]).toEqual([8]);
 });
 
-it("allocates the next id from the maximum row, not the last line", async () => {
-  writeFileSync(state.csv, `${base}\n10,Old,doc,,,cat,,,,https://e.test/10\n3,Mid,doc,,,cat,,,,https://e.test/3\n7,Last,doc,,,cat,,,,https://e.test/7\n`);
-  const { appendCatalogRow } = await import("./dataset");
-  await expect(appendCatalogRow({ title: "New", description: "D" })).resolves.toBe(11);
-  const lines = readFileSync(state.csv, "utf8").trimEnd().split("\n");
-  expect(lines.at(-1)?.split(",")[0]).toBe("11");
+it.each(["01,A,,,,,,,,\n1,B,,,,,,,,", "2147483648,A,,,,,,,,"])("rejects invalid or duplicate identities", rows => {
+  expect(() => catalogRecords(BASE_COLUMNS + "\n" + rows)).toThrow("Invalid or duplicate catalog record");
 });

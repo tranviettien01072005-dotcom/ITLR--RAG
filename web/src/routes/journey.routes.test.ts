@@ -53,6 +53,28 @@ function response() {
 
 const uuid = () => "11111111-1111-4111-8111-111111111111";
 
+it.each([
+  ["second", "404", true],
+  ["404", "404", false],
+  ["second", "422", false],
+] as const)("records ISBN transfer evidence independently (%s, %s)", async (match, missing, passed) => {
+  db.mockReset().mockResolvedValueOnce([{ id: 5 }]).mockResolvedValueOnce([]);
+  const res = response();
+  await handler("/api/journey/tasks/:id/isbn")(request({ match, missing }, { id: "5" }) as never, res as never, vi.fn());
+  expect(db.mock.calls[0][0]).toContain("t.state = 'passed'");
+  expect(db.mock.calls[0][1]).toEqual([5, 7]);
+  expect(JSON.parse(db.mock.calls[1][1]![3] as string)).toEqual({ kind: "isbn_transfer_v1", match, missing, passed });
+  expect(res.json).toHaveBeenCalledWith({ ok: true, passed });
+});
+
+it("rejects ISBN attempts for locked or unowned tasks before writing", async () => {
+  db.mockReset().mockResolvedValueOnce([]);
+  const res = response();
+  await handler("/api/journey/tasks/:id/isbn")(request({ match: "second", missing: "404" }, { id: "5" }) as never, res as never, vi.fn());
+  expect(db).toHaveBeenCalledTimes(1);
+  expect(res.status).toHaveBeenCalledWith(404);
+});
+
 const taskRow = {
   id: 5, plan_id: 3, milestone_id: 2, position: 1, slug: "first-post-endpoint",
   title: "Dựng API", brief: "Tạo endpoint POST", deliverable: "main.py",
@@ -71,7 +93,8 @@ const passedEvaluation = {
   outcome: "passed" as const,
   summary: "Đạt tất cả tiêu chí bắt buộc.",
   criteria: [{ id: "route-post", label: "Có POST", required: true, status: "pass", reason: "Thấy", evidence: [] }],
-  execution: "not_run" as const, analysis_mode: "static_ast" as const, feedback_mode: "rule_based" as const,
+  execution: "not_run" as const, runtime_verified: false,
+  analysis_mode: "static_ast" as const, feedback_mode: "rule_based" as const,
   model_note: "", limits: ["review tĩnh"], injection_suspected: false,
   next_step: { kind: "next_task" as const, title: "Tiếp", detail: "Tiếp" },
 };
@@ -233,6 +256,9 @@ it("renders the journey page with labelled states and no plan state", async () =
   expect(res.setHeader).toHaveBeenCalledWith("Cache-Control", "private, no-store");
   const data = res.render.mock.calls[0][1];
   expect(data.statusLabel("passed")).toBe("Đã đạt");
+  expect(data.quizVersion).toBe("v2");
+  expect(data.quiz).toHaveLength(6);
+  expect(data.deploymentQuiz).toHaveLength(6);
   expect(JSON.stringify(data.quiz)).not.toMatch(/correct|answer/);
   expect(typeof data.renderChatMd).toBe("function");
   expect(data.plan).toBeNull();
@@ -413,4 +439,88 @@ it("answers the pending submit with 409 when its run is cancelled", async () => 
   expect(res.status).toHaveBeenCalledWith(409);
   expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ error: "run_cancelled" }));
   expect(db.mock.calls.some((call) => String(call[0]).includes("SET status = 'evaluated'"))).toBe(false);
+});
+
+it('routes deployment goals to deployment and grades the DevOps quiz', async () => {
+  db.mockReset().mockResolvedValue([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: 101 }]);
+  vi.mocked(recommender.agentPlan).mockResolvedValue({ ok: false, error: { code: 'test', message: 'test' }, steps: [] } as never);
+  const res = response();
+  await handler('/api/journey/start')(request({ ...planInput, goal: 'Tôi muốn thực hành deploy', track: 'devops', project_slug: 'auto', request_id: uuid() }) as never, res as never, vi.fn());
+  expect(recommender.agentPlan).toHaveBeenCalledWith(expect.objectContaining({ project_slug: 'deploy-app', quiz_score: 3, level: 'intermediate' }), expect.anything(), '127.0.0.1');
+});
+
+it('rejects a Python quiz submitted for a deployment plan before provider or database work', async () => {
+  db.mockReset();
+  vi.mocked(recommender.agentPlan).mockReset();
+  const res = response();
+  await handler('/api/journey/start')(request({ ...planInput, goal: 'Deploy my application', project_slug: 'deploy-app', request_id: uuid() }) as never, res as never, vi.fn());
+  expect(res.status).toHaveBeenCalledWith(400);
+  expect(db).not.toHaveBeenCalled();
+  expect(recommender.agentPlan).not.toHaveBeenCalled();
+});
+
+it('includes explicit project choice in the start digest', () => {
+  expect(startDigest({ ...planInput, project_slug: 'deploy-app' })).not.toBe(startDigest({ ...planInput, project_slug: 'expense-api' }));
+});
+
+it('grades the versioned project quiz while preserving the normalized agent score contract', async () => {
+  db.mockResolvedValue([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: 101 }]);
+  vi.mocked(recommender.agentPlan).mockResolvedValue({ ok: false, error: { code: 'test', message: 'test' }, steps: [] } as never);
+  await handler('/api/journey/start')(request({
+    ...planInput, assessment_version: 'v2', answers: [1, 0, 2, 1, 0, 2], request_id: uuid(),
+  }) as never, response() as never, vi.fn());
+  expect(recommender.agentPlan).toHaveBeenCalledWith(expect.objectContaining({
+    project_slug: 'expense-api', quiz_score: 3, level: 'intermediate',
+  }), expect.anything(), '127.0.0.1');
+});
+
+it.each([
+  { assessment_version: 'v2', answers: [0, 1, 2] },
+  { assessment_version: 'v3', answers: [1, 0, 2, 1, 0, 2] },
+  { answers: [1, 0, 2, 1, 0, 2] },
+])('rejects quiz answers that do not match their declared version: %j', async (input) => {
+  const agentPlan = vi.mocked(recommender.agentPlan);
+  agentPlan.mockReset();
+  const res = response();
+  await handler('/api/journey/start')(request({ ...planInput, ...input, request_id: uuid() }) as never, res as never, vi.fn());
+  expect(res.status).toHaveBeenCalledWith(400);
+  expect(db).not.toHaveBeenCalled();
+  expect(agentPlan).not.toHaveBeenCalled();
+});
+
+it('persists the validated deployment project and DevOps profile, preserving the previous plan', async () => {
+  db.mockReset().mockImplementation(async (sql) => {
+    if (sql.includes('INSERT INTO agent_runs')) return [{ id: 101 }] as never;
+    if (sql.includes('COALESCE(MAX(version)')) return [{ version: 2 }] as never;
+    if (sql.includes('INSERT INTO learning_plans')) return [{ id: 102 }] as never;
+    if (sql.includes('INSERT INTO plan_milestones')) return [{ id: 103 }] as never;
+    return [];
+  });
+  vi.mocked(recommender.agentPlan).mockResolvedValue({ ok: true, steps: [], result: {
+    project_slug: 'deploy-app', title: 'Deploy ứng dụng', summary: 'Thực hành triển khai ứng dụng có sẵn',
+    assumptions: [], mode: 'rule_based', resource_status: 'unavailable', estimated_weeks: 1, limits: [],
+    milestones: [{ position: 1, title: 'Chuẩn bị', outcome: 'Xác định ứng dụng cần triển khai', tasks: [{
+      slug: 'deployment-inventory', title: 'Kiểm kê ứng dụng', brief: 'Mô tả ứng dụng sẵn có cần triển khai', deliverable: 'Runbook triển khai',
+      criteria: [{ id: 'app-name', label: 'Có tên ứng dụng', kind: 'deployment', target: 'inventory', required: true }],
+      evidence_requirements: ['README'], hint_ladder: ['Ghi phiên bản ứng dụng'], resources: [],
+    }] }],
+  } } as never);
+  const res = response();
+  await handler('/api/journey/start')(request({ ...planInput, goal: 'Deploy my application', track: 'devops', project_slug: 'deploy-app', request_id: uuid() }) as never, res as never, vi.fn());
+  expect(res.json).toHaveBeenCalledWith({ ok: true, plan_id: 102 });
+  const planInsert = db.mock.calls.find(([sql]) => sql.includes('INSERT INTO learning_plans'))!;
+  expect(planInsert[1]![11]).toBe('deploy-app');
+  expect(planInsert[1]![12]).toBe('devops');
+  const profileInsert = db.mock.calls.find(([sql]) => sql.includes('INSERT INTO learning_profiles'))!;
+  expect(profileInsert[1]!.slice(8)).toEqual(['devops', 'deploy-app']);
+  expect(db.mock.calls.some(([sql]) => sql.includes("SET status = 'superseded'"))).toBe(true);
+  expect(db.mock.calls.some(([sql]) => /DELETE FROM learning_plans/i.test(sql))).toBe(false);
+});
+
+it.each(['deploy-app', 'expense-api', 'unknown', ['deploy-app']])('validates a project deep link: %s', async (project) => {
+  const res = response();
+  await handler('/journey')({ user: { id: 7 }, query: { new: '1', project } } as never, res as never, vi.fn());
+  const data = res.render.mock.calls[0][1];
+  expect(data.selectedProject).toBe(typeof project === 'string' && ['deploy-app', 'expense-api'].includes(project) ? project : 'auto');
+  expect(data.newPlan).toBe(true);
 });

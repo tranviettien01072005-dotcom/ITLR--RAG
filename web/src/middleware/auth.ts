@@ -42,6 +42,7 @@ export function setAuthCookie(res: Response, token: string): void {
 
 export function clearAuthCookie(res: Response): void {
   res.clearCookie(COOKIE);
+  res.clearCookie("adm");
 }
 
 export async function loadUser(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -89,8 +90,10 @@ export function hasAdminAccess(req: Request): boolean {
   const c = req.cookies?.adm;
   if (c) {
     try {
-      const p = jwt.verify(c, env.jwtSecret) as { adm?: boolean; v?: number };
-      return p.adm === true && p.v === ADM_VER;
+      const p = jwt.verify(c, env.jwtSecret) as { adm?: boolean; v?: number; uid?: number; tv?: number };
+      if (p.adm !== true || p.v !== ADM_VER) return false;
+      if (!env.isProd) return true;
+      return req.user?.role === "admin" && p.uid === req.user.id && Number.isInteger(p.tv) && p.tv === req.user.token_version;
     } catch {}
   }
   return false;

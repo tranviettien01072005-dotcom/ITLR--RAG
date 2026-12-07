@@ -24,7 +24,7 @@ faithfulness `null`; xem [certification](reports/FINAL_E2E_CERTIFICATION.md).
 
 ## 2. Lỗi và fallback phải quan sát được
 
-- Fallback có chủ đích (LLM → template, FAISS → brute-force) phải log WARNING/ERROR và giữ
+- Fallback có chủ đích (LLM → template) phải log WARNING/ERROR và giữ
   đúng nhãn mode. Cấm `except` nuốt lỗi không báo.
 - `llm_client.chat/stream` raise `LLMError` khi hết retry; adapter log trước khi trả
   `None`/template. Giữ regression `test_try_llm_response_none_on_llmerror`.
@@ -50,9 +50,9 @@ faithfulness `null`; xem [certification](reports/FINAL_E2E_CERTIFICATION.md).
 ## 4. Đường dẫn, artifacts và tái lập
 
 - I/O artifacts/data đi qua `itlr.config` (`ARTIFACTS_DIR`, `DATA_DIR`); không hardcode path
-  tương đối. Giữ `tests/test_ann.py`, `tests/test_eval_scripts_paths.py`.
-- Dùng context manager khi pickle load/dump; cấm `pickle.load/dump(open(...))` trong engine,
-  ANN và pipelines (`tests/test_pickle_handles.py`).
+  tương đối. Giữ `tests/test_eval_scripts_paths.py`.
+- Dùng context manager khi pickle load/dump; cấm `pickle.load/dump(open(...))` trong engine
+  và pipelines (`tests/test_pickle_handles.py`).
 - Qrels/eval dùng seed `20240623`; interactions dùng seed `7`. Mọi nguồn ngẫu nhiên phải ghi
   seed.
 - `scripts/build_all.py` idempotent, chỉ rebuild khi `--force`; `scripts/build_all_v2.py` tạo

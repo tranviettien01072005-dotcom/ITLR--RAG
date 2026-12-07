@@ -54,14 +54,38 @@
   /* ── Bắt đầu kế hoạch ─────────────────────────────────────────────────── */
   var startForm = document.getElementById("journey-start-form");
   if (startForm) {
+    var projectInput = startForm.querySelector("#project-slug");
+    var goalInput = startForm.querySelector("#goal");
+    var quizTrack = "";
+    function updateQuiz() {
+      var selected = projectInput.value;
+      var goal = goalInput.value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      var deployment = selected === "deploy-app" || (selected === "auto" && /\bdeploy(?:ment)?\b|trien khai|\bdocker\b|\bdevops\b/.test(goal));
+      var nextTrack = deployment ? "devops" : "python";
+      if (nextTrack === quizTrack) return;
+      quizTrack = nextTrack;
+      startForm.querySelectorAll("[data-quiz-track]").forEach(function (group) {
+        var active = group.dataset.quizTrack === quizTrack;
+        group.hidden = !active;
+        group.querySelectorAll("input").forEach(function (input) {
+          input.disabled = !active;
+          input.required = active;
+          input.checked = false;
+        });
+      });
+    }
+    projectInput.addEventListener("change", updateQuiz);
+    goalInput.addEventListener("input", updateQuiz);
+    updateQuiz();
     startForm.addEventListener("submit", async function (event) {
       event.preventDefault();
-      var answers = [0, 1, 2].map(function (i) {
-        var el = startForm.querySelector('input[name="q' + i + '"]:checked');
+      var questions = startForm.querySelectorAll('[data-quiz-track="' + quizTrack + '"] .journey-question');
+      var answers = Array.from(questions, function (question) {
+        var el = question.querySelector("input:checked");
         return el ? Number(el.value) : null;
       });
       if (answers.some(function (a) { return a === null; })) {
-        message("error", "Hãy trả lời đủ 3 câu kiểm tra đầu vào.");
+        message("error", "Hãy trả lời đủ " + questions.length + " tình huống.");
         return;
       }
       var rating = startForm.querySelector('input[name="self_rating"]:checked');
@@ -75,7 +99,9 @@
           self_rating: rating ? Number(rating.value) : 1,
           experience: startForm.querySelector("#experience").value.trim(),
           answers: answers,
-          track: "python",
+          assessment_version: startForm.dataset.assessmentVersion,
+          track: quizTrack,
+          project_slug: projectInput.value,
           request_id: uuid(),
         });
         window.location.href = "/journey?notice=" + encodeURIComponent("Đã tạo kế hoạch. Nhiệm vụ đầu tiên đã mở.");
@@ -117,9 +143,40 @@
     });
   }
 
+  var isbnForm = document.getElementById("isbn-form");
+  if (isbnForm) {
+    isbnForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      var button = isbnForm.querySelector('button[type="submit"]');
+      var result = document.getElementById("isbn-result");
+      button.disabled = true;
+      try {
+        var taskId = encodeURIComponent(isbnForm.dataset.taskId);
+        var data = await postJson("/api/journey/tasks/" + taskId + "/isbn", {
+          match: isbnForm.elements.namedItem("match").value,
+          missing: isbnForm.elements.namedItem("missing").value,
+        });
+        result.textContent = data.passed ? "Đã đạt bài áp dụng ISBN (trắc nghiệm)." :
+          "Cần thử lại. Hãy xét khi nào vòng lặp đã kiểm tra hết danh sách.";
+        if (data.passed) isbnForm.hidden = true;
+      } catch (err) {
+        result.textContent = err.message || "Không thể kiểm tra đáp án.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
   /* ── Huấn luyện viên ──────────────────────────────────────────────────── */
   var chatForm = document.getElementById("journey-chat-form");
   if (chatForm) {
+    chatForm.querySelectorAll("[data-coach-exercise]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var input = chatForm.querySelector("#chat-message");
+        input.value = button.getAttribute("data-coach-exercise");
+        input.focus();
+      });
+    });
     chatForm.addEventListener("submit", async function (event) {
       event.preventDefault();
       var taskId = chatForm.getAttribute("data-task-id");

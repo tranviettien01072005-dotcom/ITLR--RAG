@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-07",
+  "environment": "PostgreSQL 16 Alpine in a disposable Docker instance, Node 22.22.1, native Chrome on Linux",
+  "web_unit": {
+    "command": "cd web && npm test",
+    "passed": 248,
+    "failed": 0,
+    "line_coverage_pct": 54.43
+  },
+  "checks": [
+    "npm run typecheck",
+    "npm run lint",
+    "npm run build",
+    "node --check integration/admin.mjs",
+    "node --check integration/learning.mjs",
+    "node integration/catalog.cjs",
+    "node integration/serving.mjs"
+  ],
+  "operator": {
+    "policy": "production",
+    "checks": [
+      "member refused elevation",
+      "current operator elevates",
+      "desired role applied once on retry",
+      "audit row contains the authenticated operator ID, action and target",
+      "failed audit insert rolls back role/version",
+      "demoted account loses elevation"
+    ],
+    "expected_http_500": "one injected audit constraint failure"
+  },
+  "dashboard": {
+    "viewport": [
+      390,
+      844
+    ],
+    "history_retained": true,
+    "withdrawn_detail_links": 0,
+    "live_detail_status": 200,
+    "browser_page_errors": 0,
+    "recommendation_provider": "intentionally unreachable for this focused fallback test"
+  },
+  "learning": {
+    "operation": "PostgreSQL query and JavaScript buildRoadmap, web track",
+    "samples": 10,
+    "warmup": 2,
+    "fixture": [
+      "283 current resources",
+      "283 current plus 10000 synthetic rows; every tenth extra row has web topic"
+    ],
+    "before": [
+      {
+        "count": 283,
+        "jsonBytes": 257460,
+        "p50_ms": 13.025198000000046,
+        "p95_ms": 14.99252100000001
+      },
+      {
+        "count": 10283,
+        "jsonBytes": 10463248,
+        "p50_ms": 117.39857399999983,
+        "p95_ms": 132.27270900000008
+      }
+    ],
+    "after": [
+      {
+        "count": 14,
+        "jsonBytes": 4241,
+        "p50_ms": 5.9797249999999735,
+        "p95_ms": 6.135294999999985
+      },
+      {
+        "count": 18,
+        "jsonBytes": 4695,
+        "p50_ms": 70.77286199999992,
+        "p95_ms": 74.71418699999992
+      }
+    ],
+    "bytes_measure": "JSON.stringify(rows) UTF-8 bytes, not PostgreSQL wire bytes",
+    "limit": "At most 4 + 6 + 8 = 18 distinct resources per request; PostgreSQL still scans eligible rows.",
+    "parity": "Exact IDs, stages and order on all three tracks for 283 current resources. IDs, stages, order, status and progress compared at eight fixture sizes for all three tracks."
+  }
+}

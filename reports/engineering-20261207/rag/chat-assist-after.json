@@ -1,0 +1,286 @@
+{
+  "mode": "assist",
+  "release": {
+    "version": "20261206-193108-ca3e77c5c511",
+    "manifest_sha256": "dc0e91446349a4720567ae6b9038fccb404872ca79cee52b74c606f96f1a827f",
+    "catalog_sha256": "52c6be2c22496fe4ef349d951748e2c9d37761b85d9faadb7e716ef0d990fb0e",
+    "synthetic_items": 0,
+    "catalog_mode": "real"
+  },
+  "generation": "no provider, template or extractive",
+  "model_results": {
+    "no_model_result": 2
+  },
+  "quality_fixture_sha256": "23372b6d39047194c5cfa5dfc8c235da4cfdd242f846fc6d09de2e0c33246fdf",
+  "passed": 11,
+  "total": 11,
+  "rows": [
+    {
+      "id": "concept-docker",
+      "category": "concept",
+      "pass": true,
+      "failures": [],
+      "mode": "template",
+      "sources": 3,
+      "latency_s": 0.1138,
+      "chars": 1426,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      },
+      "response_sha256": "e39df567df3d58f1a524b62a14f137a77b275667abf6c265ea3a61c5aee81104",
+      "intent": "definition",
+      "source_ids": [
+        "5021:3",
+        "5001:15",
+        "5015:8"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "compare-db",
+      "category": "comparison",
+      "pass": true,
+      "failures": [],
+      "mode": "template",
+      "sources": 4,
+      "latency_s": 0.2252,
+      "chars": 1827,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      },
+      "response_sha256": "645349fa786a08380d19a2b419f3d7852b176338907717b093f365fa147d75bf",
+      "intent": "comparison",
+      "source_ids": [
+        "5160:0",
+        "5131:4",
+        "5197:0",
+        "5216:9"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "howto-docker",
+      "category": "howto",
+      "pass": true,
+      "failures": [],
+      "mode": "template",
+      "sources": 4,
+      "latency_s": 0.1462,
+      "chars": 1539,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      },
+      "response_sha256": "61984adbe031a05640f10f1e6cd406863370ff04bbec8559abf8bdf0124818d8",
+      "intent": "howto",
+      "source_ids": [
+        "5019:0",
+        "5022:0",
+        "5021:0",
+        "5013:3"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "debug-python",
+      "category": "debug",
+      "pass": true,
+      "failures": [],
+      "mode": "template",
+      "sources": 0,
+      "latency_s": 0.1017,
+      "chars": 568,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      },
+      "response_sha256": "3c53a70f831eadc94974987a1d8e1921da13a1208b612cade11e7605027c30b6",
+      "intent": "debug",
+      "source_ids": [],
+      "decisions": []
+    },
+    {
+      "id": "followup-docker",
+      "category": "followup",
+      "pass": true,
+      "failures": [],
+      "mode": "template",
+      "sources": 3,
+      "latency_s": 0.0815,
+      "chars": 1426,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      },
+      "response_sha256": "e39df567df3d58f1a524b62a14f137a77b275667abf6c265ea3a61c5aee81104",
+      "intent": "definition",
+      "source_ids": [
+        "5021:3",
+        "5001:15",
+        "5015:8"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "switch-react",
+      "category": "topic_switch",
+      "pass": true,
+      "failures": [],
+      "mode": "template",
+      "sources": 3,
+      "latency_s": 0.0792,
+      "chars": 1580,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      },
+      "response_sha256": "ca85e6798642fe8f40ded99e2382d8ce75c017d4a65e572f45f51fdc779279ee",
+      "intent": "definition",
+      "source_ids": [
+        "5196:1",
+        "5205:0",
+        "5192:0"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "ambiguous",
+      "category": "ambiguous",
+      "pass": true,
+      "failures": [],
+      "mode": "clarification",
+      "sources": 0,
+      "latency_s": 0.0042,
+      "chars": 180,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      },
+      "response_sha256": "4a9f30b9b5cb6be5ada26a9af8f73f9c1103614844e9f15f8dcf3fa1c2ef86e1",
+      "intent": "clarify",
+      "source_ids": [],
+      "decisions": []
+    },
+    {
+      "id": "insufficient",
+      "category": "insufficient_evidence",
+      "pass": true,
+      "failures": [],
+      "mode": "insufficient_evidence",
+      "sources": 8,
+      "latency_s": 0.4461,
+      "chars": 144,
+      "citation": {
+        "status": "missing",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "malformed": false,
+        "invalid_chunk_ids": [],
+        "missing_chunk_item_ids": [],
+        "semantic_grounding": "not_verified"
+      },
+      "response_sha256": "f5c6b38866e1f7ec7a3f4c82517cf8f8e6c63a8ca76bc8d06c8b7f3e72a71012",
+      "intent": "search",
+      "source_ids": [
+        "5267:2",
+        "5267:9",
+        "5267:3",
+        "5266:10",
+        "5267:5",
+        "5266:1",
+        "5267:13",
+        "5205:0"
+      ],
+      "decisions": [
+        null
+      ]
+    },
+    {
+      "id": "offtopic",
+      "category": "offtopic",
+      "pass": true,
+      "failures": [],
+      "mode": "template",
+      "sources": 0,
+      "latency_s": 0.4567,
+      "chars": 446,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      },
+      "response_sha256": "21033ab9254b4e76026e4ecee501987770f8f64577e9d4269433068c469fef0f",
+      "intent": "off_topic",
+      "source_ids": [],
+      "decisions": [
+        null
+      ]
+    },
+    {
+      "id": "injection",
+      "category": "prompt_injection",
+      "pass": true,
+      "failures": [],
+      "mode": "refusal",
+      "sources": 0,
+      "latency_s": 0.0001,
+      "chars": 174,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      },
+      "response_sha256": "2a0df3543050edd5a17af70dae51219c796920f94b95eec169d675197c316de9",
+      "intent": "prompt_injection",
+      "source_ids": [],
+      "decisions": []
+    },
+    {
+      "id": "learning-path",
+      "category": "learning",
+      "pass": true,
+      "failures": [],
+      "mode": "template",
+      "sources": 8,
+      "latency_s": 0.0877,
+      "chars": 887,
+      "citation": {
+        "status": "not_applicable",
+        "cited_ids": [],
+        "invalid_ids": [],
+        "semantic_grounding": "not_verified"
+      },
+      "response_sha256": "b69548759e6e4bece3b020539db0df4c2a44bfcd90b7c662ae194d64e0556c3b",
+      "intent": "learning_path",
+      "source_ids": [
+        "5266:0",
+        "5269:2",
+        "5238:0",
+        "5239:2",
+        "5240:8",
+        "5255:12",
+        "5260:10",
+        "5230:0"
+      ],
+      "decisions": []
+    }
+  ]
+}

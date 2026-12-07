@@ -7,7 +7,7 @@ Trách nhiệm:
   - Trim messages theo ngân sách context (giữ system, ưu tiên lượt MỚI NHẤT).
 
 DeepSeek CHỈ đảm nhiệm phần SINH CÂU TRẢ LỜI (generation). Retrieval (E5/BGE + BM25/
-TF-IDF + RRF + ANN + Cross-Encoder + MMR) giữ nguyên như cũ.
+TF-IDF + RRF + Qdrant + Cross-Encoder + MMR) giữ nguyên như cũ.
 """
 
 from __future__ import annotations
@@ -195,12 +195,15 @@ def ollama_chat(messages, *, num_predict: int = 384, temperature: float = 0.5,
             temperature=temperature, output_schema=output_schema))
 
 
-async def _achat_ollama(messages, *, num_predict=384, temperature=.5, output_schema=None):
+async def _achat_ollama(messages, *, num_predict=384, temperature=.5, output_schema=None,
+                        deadline=None):
     import httpx
-    timeout_s = timeout_for('ollama', stream=False)
+    if deadline is None:
+        deadline = time.monotonic() + timeout_for('ollama', stream=False)
     req = _ollama_request(messages, stream=False, num_predict=num_predict,
                           temperature=temperature, output_schema=output_schema)
     try:
+        timeout_s = _remaining(deadline)
         async with asyncio.timeout(timeout_s):
             async with httpx.AsyncClient(timeout=timeout_s, trust_env=False) as client:
                 response = await client.post(req.full_url, content=req.data,
@@ -232,19 +235,21 @@ def _ollama_delta(obj) -> str:
     return piece
 
 
-async def _astream_ollama(messages, *, num_predict=384, temperature=.5, output_schema=None):
+async def _astream_ollama(messages, *, num_predict=384, temperature=.5, output_schema=None,
+                          deadline=None):
     import httpx
-    timeout_s = timeout_for('ollama', stream=True)
-    deadline = time.monotonic() + timeout_s
+    if deadline is None:
+        deadline = time.monotonic() + timeout_for('ollama', stream=True)
     req = _ollama_request(messages, stream=True, num_predict=num_predict,
                           temperature=temperature, output_schema=output_schema)
     try:
-        async with httpx.AsyncClient(timeout=timeout_s, trust_env=False) as client:
+        async with httpx.AsyncClient(timeout=_remaining(deadline), trust_env=False) as client:
             context = client.stream('POST', req.full_url, content=req.data,
                                     headers={'Content-Type': 'application/json'})
             response = await _before_deadline(deadline, context.__aenter__())
             try:
                 response.raise_for_status()
+                saw_done = False
                 async with aclosing(_ollama_lines(response)) as lines:
                     while True:
                         try:
@@ -253,6 +258,8 @@ async def _astream_ollama(messages, *, num_predict=384, temperature=.5, output_s
                             break
                         if not raw.strip():
                             continue
+                        if saw_done:
+                            raise LLMError("Received Ollama stream record after completion")
                         try:
                             obj = json.loads(raw)
                         except ValueError as exc:
@@ -260,9 +267,9 @@ async def _astream_ollama(messages, *, num_predict=384, temperature=.5, output_s
                         piece = _ollama_delta(obj)
                         if piece:
                             yield piece
-                        if obj.get('done'):
-                            return
-                raise LLMError('Ollama stream ended without completion')
+                        saw_done = obj.get('done') is True
+                if not saw_done:
+                    raise LLMError('Ollama stream ended without completion')
             finally:
                 await context.__aexit__(None, None, None)
     except Exception as exc:
@@ -281,17 +288,24 @@ def local_only() -> bool:
     return str(os.environ.get("USE_OLLAMA", "")).lower() in ("1", "true", "yes", "on")
 
 
-def provider_status() -> str:
-    """Provider đang được cấu hình: 'deepseek' | 'openai' | 'ollama' | 'none'."""
+def _configured_provider() -> str:
     if local_only():
-        return "ollama" if ollama_reachable() else "none"
+        return "ollama"
     if api_key("deepseek"):
         return "deepseek"
     if api_key("openai"):
         return "openai"
     if str(os.environ.get("USE_OLLAMA", "")).lower() in ("0", "false", "no"):
         return "none"
-    return "ollama" if ollama_reachable() else "none"
+    return "ollama"
+
+
+def provider_status() -> str:
+    """Provider đang được cấu hình: 'deepseek' | 'openai' | 'ollama' | 'none'."""
+    provider = _configured_provider()
+    if provider == "ollama" and not ollama_reachable():
+        return "none"
+    return provider
 
 
 def llm_available() -> bool:
@@ -373,13 +387,21 @@ def _make_client(provider: str, api_key_value: str, timeout_s: float):
 
 def _completions_kwargs(provider: str, messages, *, stream: bool,
                         temperature: float, max_tokens: int) -> dict:
-    return {
+    kwargs = {
         "model": default_model(provider),
         "messages": messages,
         "temperature": float(temperature),
         "max_tokens": int(max_tokens),
         "stream": bool(stream),
     }
+    if provider == "deepseek":
+        thinking = os.environ.get("DEEPSEEK_THINKING", "disabled").strip().lower()
+        if thinking not in {"enabled", "disabled"}:
+            raise LLMError("DEEPSEEK_THINKING must be enabled or disabled")
+        # Short agent completions need their token budget for the final answer.
+        # Do not inherit a provider-side reasoning default that can consume it.
+        kwargs["extra_body"] = {"thinking": {"type": thinking}}
+    return kwargs
 
 
 def _retries() -> int:
@@ -472,18 +494,23 @@ async def _before_deadline(deadline, operation):
         raise
 
 
-async def achat(messages, *, track_usage=None, temperature=DEFAULT_TEMPERATURE,
-                max_tokens=DEFAULT_MAX_TOKENS, char_budget=16000, output_schema=None):
-    provider = await asyncio.to_thread(provider_status)
+async def _discover_provider(*, stream):
+    started = time.monotonic()
+    deadline = started + timeout_for(_configured_provider(), stream)
+    provider = await _before_deadline(deadline, asyncio.to_thread(provider_status))
     if provider == "none":
         raise LLMError("chưa cấu hình LLM (key trống và Ollama không chạy)")
+    return provider, min(deadline, started + timeout_for(provider, stream))
+
+
+async def achat(messages, *, track_usage=None, temperature=DEFAULT_TEMPERATURE,
+                max_tokens=DEFAULT_MAX_TOKENS, char_budget=16000, output_schema=None):
+    provider, deadline = await _discover_provider(stream=False)
     messages = trim_messages(messages, char_budget=char_budget)
     if provider == "ollama":
         text = await _achat_ollama(messages, num_predict=max_tokens, temperature=temperature,
-                                   output_schema=output_schema)
+                                   output_schema=output_schema, deadline=deadline)
         return LLMResult(text=text, provider=provider, model=ollama_model())
-    timeout_s = timeout_for(provider, stream=False)
-    deadline = time.monotonic() + timeout_s
     backoff = DEFAULT_BACKOFF_S
     for attempt in range(1, _retries() + 1):
         try:
@@ -531,18 +558,14 @@ async def astream(messages, *, temperature: float = DEFAULT_TEMPERATURE,
                   max_tokens: int = DEFAULT_MAX_TOKENS, char_budget: int = 16000,
                   output_schema: dict | None = None) -> AsyncIterator[str]:
     """Cancellation-safe generation with one total provider deadline."""
-    provider = await asyncio.to_thread(provider_status)
-    if provider == "none":
-        raise LLMError("chưa cấu hình LLM (key trống và Ollama không chạy)")
+    provider, deadline = await _discover_provider(stream=True)
     messages = trim_messages(messages, char_budget=char_budget)
     if provider == 'ollama':
         async with aclosing(_astream_ollama(messages, num_predict=max_tokens,
-                temperature=temperature, output_schema=output_schema)) as events:
+                temperature=temperature, output_schema=output_schema, deadline=deadline)) as events:
             async for piece in events:
                 yield piece
         return
-    timeout_s = timeout_for(provider, stream=True)
-    deadline = time.monotonic() + timeout_s
     got_any = False
     backoff = DEFAULT_BACKOFF_S
     for attempt in range(1, _retries() + 1):
@@ -561,9 +584,11 @@ async def astream(messages, *, temperature: float = DEFAULT_TEMPERATURE,
                             break
                         if not chunk.choices:
                             continue
+                        if saw_stop:
+                            raise LLMError('Received stream choice after completion')
                         choice = chunk.choices[0]
                         _validate_text_completion(choice)
-                        saw_stop = saw_stop or getattr(choice, 'finish_reason', None) == 'stop'
+                        saw_stop = getattr(choice, 'finish_reason', None) == 'stop'
                         if choice.delta.content:
                             got_any = True
                             yield choice.delta.content

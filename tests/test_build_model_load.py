@@ -4,6 +4,7 @@ Sàn "no silent fallback": ô rỗng TÙY CHỌN (topics/…) không được gi
 chỉ item thiếu dữ liệu CỐT LÕI mới bị loại, và phải log đếm.
 """
 
+import pickle
 import sys
 from pathlib import Path
 
@@ -15,6 +16,7 @@ import pytest
 pd = pytest.importorskip("pandas")
 
 from itlr.pipelines.build_model import load_catalog_items  # noqa: E402
+from itlr.pipelines import build_model  # noqa: E402
 
 
 def _write_catalog(tmp_path: Path) -> Path:
@@ -58,3 +60,39 @@ def test_no_nan_values_after_load(tmp_path):
     fillable = ["topics", "instructor", "platform", "link", "level", "type"]
     cols = [c for c in fillable if c in df.columns]
     assert not df[cols].isna().any().any(), "cột tùy chọn không được để NaN sau load"
+
+
+@pytest.mark.parametrize("topics", ["kubernetes,cloud", ""])
+def test_build_without_indexable_topic_terms(tmp_path, monkeypatch, caplog, topics):
+    catalog = _write_catalog(tmp_path)
+    items = load_catalog_items(catalog)
+    items["topics"] = topics
+    items.to_csv(catalog, index=False)
+    monkeypatch.setattr(build_model.config, "ITEMS_CSV", catalog)
+    monkeypatch.setattr(build_model.config, "ARTIFACTS_DIR", tmp_path)
+    monkeypatch.setenv("ITLR_ARTIFACTS_DIR", str(tmp_path))
+
+    build_model.main()
+
+    with (tmp_path / "retrieval_model.pkl").open("rb") as f:
+        model = pickle.load(f)
+    assert set(model["vectorizers"]) == set(model["matrices"]) == {"full", "title"}
+    assert model["matrices"]["full"].shape[0] == len(items)
+    result = build_model.search_by_query(items, model, "SSH", top_n=1)
+    assert result[0]["item_id"] == 1
+    assert "topics" in caplog.text
+
+
+def test_build_requires_indexable_full_text(tmp_path, monkeypatch):
+    catalog = _write_catalog(tmp_path)
+    items = load_catalog_items(catalog)
+    for column in items.columns.difference(["item_id", "link"]):
+        items[column] = items[column].iloc[0]
+    items.to_csv(catalog, index=False)
+    monkeypatch.setattr(build_model.config, "ITEMS_CSV", catalog)
+    monkeypatch.setattr(build_model.config, "ARTIFACTS_DIR", tmp_path)
+    monkeypatch.setenv("ITLR_ARTIFACTS_DIR", str(tmp_path))
+
+    with pytest.raises(ValueError, match="After pruning, no terms remain"):
+        build_model.main()
+    assert not (tmp_path / "retrieval_model.pkl").exists()

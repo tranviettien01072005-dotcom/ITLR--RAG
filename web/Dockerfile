@@ -1,5 +1,18 @@
 # Web build and runtime images. Run migration/catalog sync as explicit release jobs.
-FROM node:22-bookworm-slim AS builder
+ARG NODE_IMAGE=node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+FROM ${NODE_IMAGE} AS patched
+# Freeze the signed security index along with the base image for reproducible upgrades.
+RUN --mount=type=tmpfs,target=/var/lib/apt/lists <<'SH'
+set -eu
+echo 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20261207T000000Z/ bookworm-security main' > /tmp/security.list
+apt_snapshot() { apt-get -o Dir::Etc::sourcelist=/tmp/security.list -o Dir::Etc::sourceparts=- "$@"; }
+apt_snapshot -o APT::Update::Error-Mode=any update
+printf '%s  %s\n' 'ae07932db5a5eb9b38b1e3f89ebce0c264aeed5ad9627313ec212f5a0a977d1e' /var/lib/apt/lists/*_InRelease | sha256sum -c -
+DEBIAN_FRONTEND=noninteractive apt_snapshot -y --no-install-recommends upgrade
+rm /tmp/security.list
+SH
+
+FROM patched AS builder
 WORKDIR /app
 # Cài full deps trước (cache theo package*.json).
 COPY package*.json ./
@@ -10,7 +23,7 @@ COPY . .
 RUN npm run build
 
 # ── Image runtime gọn ──────────────────────────────────────────────────────────
-FROM node:22-bookworm-slim AS runtime
+FROM patched AS runtime
 # Set NODE_ENV=production only behind HTTPS; secrets are required in every mode.
 WORKDIR /app
 # Chỉ cài dependencies production (bỏ tsx/typescript/@types) -> image nhỏ hơn nhiều.

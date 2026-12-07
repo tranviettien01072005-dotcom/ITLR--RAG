@@ -2,7 +2,12 @@
 
 from itlr.chatbot.chatbot import EducationalChatbot, _needs_clarification
 from itlr.chatbot.intent_router import route_intent
-from itlr.chatbot.query_understanding import build_query_vocab, understand_query
+from itlr.chatbot.knowledge_base import CONCEPTS, result_mentions_concept
+from itlr.chatbot.query_understanding import (
+    build_query_vocab,
+    strip_search_boilerplate,
+    understand_query,
+)
 
 
 class _Bot(EducationalChatbot):
@@ -17,6 +22,14 @@ class _Bot(EducationalChatbot):
 def test_short_deictic_question_asks_for_topic():
     assert _needs_clarification("Học cái này thế nào?", [])
     assert not _needs_clarification("Docker là gì?", [])
+
+
+def test_generic_web_course_comparison_asks_for_course_names():
+    kind, payload = _Bot()._prepare("So sánh các khóa học về Lập trình Web")
+    assert kind == "final"
+    assert payload["intent"] == "clarify"
+    assert not payload["sources"]
+    assert "tên hoặc link" in payload["response"]
 
 
 def test_debug_intent_and_safe_guidance():
@@ -41,6 +54,16 @@ def test_invalid_llm_uses_structured_kb_fallback():
     assert result["generation_mode"] == "knowledge_base"
     assert "Docker là nền tảng container" in result["response"]
     assert result["sources"][0]["item_id"] == 1
+
+
+def test_direct_knowledge_answer_exposes_curated_provenance():
+    final = _Bot()._final_result({
+        "response": "Docker là gì?",
+        "intent": "definition",
+        "sources": [],
+        "recommendations": [],
+    })
+    assert final["answer_provenance"] == "curated_knowledge"
 
 
 def test_extractive_final_quotes_full_source_with_citations():
@@ -88,6 +111,25 @@ def test_vietnamese_install_action_expands_for_retrieval():
     vocab = build_query_vocab(None, None)
     u = understand_query("Cài Docker trên Ubuntu", vocab)
     assert "install" in u["corrected"]
+
+
+def test_concept_evidence_gate_rejects_broad_devops_docs():
+    ci_cd = CONCEPTS["ci_cd"]
+    assert not result_mentions_concept(
+        {"title": "What is a container?", "description": "your CI/CD system",
+         "topics": "docker, container, devops"}, ci_cd)
+    assert result_mentions_concept(
+        {"title": "GitLab CI pipeline", "description": "", "topics": "ci"}, ci_cd)
+    assert result_mentions_concept(
+        {"title": "WebSocket Security - OWASP", "description": "", "topics": "security"},
+        CONCEPTS["cybersecurity"])
+
+
+def test_strip_search_boilerplate_keeps_topic():
+    assert strip_search_boilerplate(
+        "Lộ trình học An ninh mạng từ cơ bản đến nâng cao") == "An ninh mạng"
+    assert strip_search_boilerplate("khóa học Docker cho người mới bắt đầu") == "Docker"
+    assert strip_search_boilerplate("An ninh mạng") == "An ninh mạng"
 
 
 def test_unknown_entity_is_not_anchored_by_generic_api_words():

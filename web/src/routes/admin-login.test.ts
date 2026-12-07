@@ -53,3 +53,37 @@ it("does not query storage for an unknown admin file kind", async () => {
   expect(res.statusCode).toBe(404);
   expect(db.query).not.toHaveBeenCalled();
 });
+
+it("binds production admin elevation to the current admin account and session version", async () => {
+  const { env } = await import("../config/env");
+  const { hasAdminAccess } = await import("../middleware/auth");
+  const original = env.isProd;
+  const login = handler("/login", "post");
+  const body = { passcode: env.adminPasscode };
+  const user = { id: 5, role: "admin", token_version: 1 };
+  try {
+    env.isProd = true;
+    for (const account of [undefined, { ...user, role: "user" }]) {
+      const res = response();
+      await login({ body, user: account } as never, res as never, vi.fn() as never);
+      expect(res.cookie).not.toHaveBeenCalled();
+    }
+    const res = response();
+    await login({ body, user } as never, res as never, vi.fn() as never);
+    const cookies = { adm: res.cookie.mock.calls[0][1] };
+    expect(hasAdminAccess({ user, cookies } as never)).toBe(true);
+    for (const account of [undefined, { ...user, id: 6 }, { ...user, role: "user" }, { ...user, token_version: 2 }]) {
+      expect(hasAdminAccess({ user: account, cookies } as never)).toBe(false);
+    }
+  } finally {
+    env.isProd = original;
+  }
+});
+
+it("bounds numeric catalog pagination to the last existing page", async () => {
+  const index = handler("/docs", "get");
+  vi.mocked(db.query).mockResolvedValueOnce([{ total: 42 }] as never).mockResolvedValueOnce([]);
+  const res = response();
+  await index({ query: { page: "9".repeat(400) } } as never, res as never, vi.fn() as never);
+  expect(res.render).toHaveBeenCalledWith("admin-catalog", expect.objectContaining({page: 2, pages: 2}));
+});

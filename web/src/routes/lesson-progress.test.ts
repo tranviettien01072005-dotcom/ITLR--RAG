@@ -78,6 +78,7 @@ it("resyncs every affected enrollment when a lesson is approved", async () => {
   expect(mockedQuery.mock.calls[1][0]).toMatch(/UPDATE lessons[\s\S]*RETURNING course_id/);
   const sync = sqlCalls().find(text => text.includes("DISTINCT user_id FROM lesson_progress"));
   expect(sync).toBeDefined();
+  expect(mockedQuery).toHaveBeenCalledWith(expect.stringContaining("INSERT INTO admin_audit_events"), [null, "local_passcode", "lesson.approve", 3]);
 });
 
 it("resyncs every affected enrollment when a lesson is deleted", async () => {

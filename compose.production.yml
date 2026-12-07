@@ -2,7 +2,7 @@ name: itlr
 
 services:
   proxy:
-    image: caddy:2-alpine
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
@@ -19,7 +19,7 @@ services:
         condition: service_healthy
 
   postgres:
-    image: postgres:16-bookworm
+    image: postgres:16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
     restart: unless-stopped
     env_file: ./deploy/postgres.env
     volumes: ["postgres_data:/var/lib/postgresql/data"]
@@ -29,6 +29,13 @@ services:
       timeout: 5s
       retries: 10
 
+  qdrant:
+    image: qdrant/qdrant:v1.20.3@sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    restart: unless-stopped
+    volumes: [qdrant_data:/qdrant/storage]
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+
   api:
     image: ${API_IMAGE:?Set an immutable API_IMAGE release tag}
     restart: unless-stopped
@@ -36,11 +43,15 @@ services:
     env_file: ./deploy/api.env
     environment:
       WEB_CONCURRENCY: "1"
-      ITLR_REQUIRE_ARTIFACT_MANIFEST: "1"
       ITLR_TRUSTED_PROXIES: "172.30.0.0/24"
+    read_only: true
+    tmpfs: ["/tmp"]
     volumes: ["./var:/app/var"]
     user: "10001:10001"
     stop_grace_period: 45s
+    depends_on:
+      qdrant:
+        condition: service_started
     deploy:
       resources:
         limits:
@@ -79,6 +90,7 @@ networks:
         - subnet: 172.30.0.0/24
 
 volumes:
+  qdrant_data:
   postgres_data:
   caddy_data:
   caddy_config:

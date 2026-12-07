@@ -4,7 +4,7 @@ Chính thức hóa cấu trúc phễu mà hệ thống vốn đã ngầm có, đ
 BẬT/TẮT độc lập từng tầng (phục vụ ablation + đo chi phí–chất lượng từng tầng):
 
   Stage 0 — Candidate Generation : lọc thô 50k -> vài trăm (ưu tiên không bỏ sót).
-            Nguồn: embeddings (ANN/FAISS) · BM25 · TF-IDF · hoặc hợp nhất RAG-Fusion.
+            Nguồn: embeddings · BM25 · TF-IDF · hoặc hợp nhất RAG-Fusion.
   Stage 1 — L1 Ranking (nhẹ)     : chấm điểm hybrid rẻ (tfidf/bm25/category/topic).
   Stage 2 — L2 Re-ranking (nặng) : Cross-Encoder rerank (hoặc Learning-to-Rank).
   Stage 3 — Re-ordering          : đa dạng hóa (MMR) + luật nghiệp vụ.
@@ -33,7 +33,6 @@ class RankContext:
     char_vectorizer: object = None
     char_matrix: object = None
     query_prefix: str = ""
-    ann: object = None
     reranker: object = None
     ltr_scorer: Optional[Callable] = None
     cf_popularity: object = None
@@ -74,7 +73,7 @@ def _embedding_scores(ctx: RankContext, query: str) -> np.ndarray:
     """Điểm ngữ nghĩa = max(cosine embeddings, char n-gram bỏ dấu) — giống search_by_embedding."""
     score, _ = R._combined_scores(
         query, ctx.item_list, ctx.embed_model, ctx.embeddings,
-        ctx.char_vectorizer, ctx.char_matrix, ctx.query_prefix, ctx.ann,
+        ctx.char_vectorizer, ctx.char_matrix, ctx.query_prefix,
     )
     return np.asarray(score, dtype="float64")
 

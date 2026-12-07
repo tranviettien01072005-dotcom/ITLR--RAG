@@ -27,6 +27,27 @@ class TestClassifyCategory:
 
 
 class TestAssemble:
+    def test_build_catalog_v2_real_only_excludes_synthetic(self, tmp_path, monkeypatch):
+        import pandas as pd
+        from itlr.collect import normalize
+
+        legacy = tmp_path / "legacy.csv"
+        legacy.write_text(
+            "item_id,title,type,level,description,category,topics,instructor,platform,link\n"
+            "1,Legacy,Course,,,Docs,,A,P,https://example.org/legacy\n", encoding="utf-8")
+        monkeypatch.setattr(normalize.config, "ITEMS_CSV", legacy)
+        monkeypatch.setattr(normalize, "assemble_itlr_items", lambda **kwargs: pd.DataFrame([{
+            "item_id": 5001, "title": "Crawl", "type": "Tài liệu", "level": "",
+            "description": "", "category": "Docs", "topics": "", "instructor": "",
+            "platform": "P", "link": "https://example.org/crawl",
+            "origin": "crawl:docs", "crawl_license": "", "crawl_lang": "",
+            "crawl_hash": "", "full_text": "body", "source_updated_at": "",
+            "source_fetched_at": "",
+        }]))
+        frame = normalize.build_catalog_v2(out_path=tmp_path / "catalog.csv", real_only=True)
+        assert list(frame["origin"]) == ["crawl:docs"]
+        assert list(frame["item_id"]) == [5001]
+
     def _store_with_docs(self, tmp_path, docs):
         st = CollectStore(tmp_path / "c.db")
         st.set_item_floor(5000)
@@ -110,3 +131,42 @@ class TestAssemble:
                       "ITEMS_CSV": tmp_path / "missing.csv", "DATA_DIR": tmp_path}))
         df = assemble_itlr_items()
         assert df.empty
+
+    @pytest.mark.parametrize('body', [
+        'item_id,title\n5001,Existing\noops,Broken\n',
+        'item_id,title\n5001.5,Broken\n',
+        'wrong,title\n5001,Existing\n',
+        'item_id,title\n,Missing\n',
+        'item_id,title\n5001,Existing\n+05001,Alias\n',
+        'item_id,title\n2147483648,Overflow\n',
+    ])
+    def test_invalid_legacy_catalog_aborts_allocation(self, tmp_path, monkeypatch, body):
+        from itlr import config
+
+        db = self._store_with_docs(tmp_path, [self._doc('new-doc', 'Title', 'Body')])
+        catalog = tmp_path / 'legacy.csv'
+        catalog.write_text(body)
+        monkeypatch.setattr(config, 'COLLECT_DB', db)
+        monkeypatch.setattr(config, 'ITEMS_CSV', catalog)
+        with pytest.raises(ValueError):
+            assemble_itlr_items()
+        store = CollectStore(db)
+        try:
+            assert store.item_id_lookup('new-doc') is None
+            assert store.item_id_lookup('legacy:floor') == 5000
+        finally:
+            store.close()
+
+    @pytest.mark.parametrize(('body', 'expected'), [
+        ('item_id,title\n', 5001),
+        ('item_id,title\n +005010 ,Existing\n0010,Earlier\n', 5011),
+    ])
+    def test_legacy_floor_accepts_header_only_and_integer_spellings(self, tmp_path, monkeypatch, body, expected):
+        from itlr import config
+
+        db = self._store_with_docs(tmp_path, [self._doc('new-doc', 'Title', 'Body')])
+        catalog = tmp_path / 'legacy.csv'
+        catalog.write_text(body)
+        monkeypatch.setattr(config, 'COLLECT_DB', db)
+        monkeypatch.setattr(config, 'ITEMS_CSV', catalog)
+        assert assemble_itlr_items().iloc[0]['item_id'] == expected

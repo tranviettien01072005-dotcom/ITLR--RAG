@@ -1,0 +1,18 @@
+{
+  "runs": 2,
+  "journeys_per_run": 9,
+  "stack": "real isolated PostgreSQL/FastAPI/Express/Chrome",
+  "exit_code": 0,
+  "node_check": "PASS",
+  "cleanup": {
+    "owned_container_removed": true,
+    "ports_55449_18449_13449_closed": true,
+    "serving_postgres_untouched": true
+  },
+  "not_tested": [
+    "SMTP delivery",
+    "PDF upload/moderation/download",
+    "complete admin workflows"
+  ],
+  "source_changes": []
+}

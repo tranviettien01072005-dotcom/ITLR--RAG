@@ -34,7 +34,7 @@ async function savedIdSet(userId?: number): Promise<Set<number>> {
 
 pagesRouter.get("/", async (_req, res) => {
   const categories = await query<{ category: string; n: number }>(
-    "SELECT category, count(*)::int AS n FROM courses WHERE category IS NOT NULL GROUP BY category ORDER BY n DESC LIMIT 8",
+    "SELECT category, count(*)::int AS n FROM courses_available WHERE category IS NOT NULL GROUP BY category ORDER BY n DESC LIMIT 8",
   );
   let prompts: string[] = [];
   try {
@@ -49,16 +49,13 @@ pagesRouter.get("/search", async (req, res) => {
   const q = (req.query.q as string | undefined)?.trim() || "";
   const type = (req.query.type as string | undefined) || "";
   const level = ((req.query.level as string | undefined) || "").normalize("NFC");
-  let minPct = parseInt((req.query.min_pct as string) || String(DEFAULT_SEARCH_MIN_PCT), 10);
-  if (Number.isNaN(minPct)) minPct = DEFAULT_SEARCH_MIN_PCT;
-  minPct = Math.min(100, Math.max(0, minPct));
   const savedIds = await savedIdSet(req.user?.id);
-  const base = { q, type, level, levels: LEVELS, minPct, savedIds };
+  const base = { q, type, level, levels: LEVELS, savedIds };
   if (!q) {
     return res.render("search", { title: "Tìm kiếm", data: null, recError: false, ...base });
   }
   try {
-    const data = await recommender.search(q, type || null, minPct, req.ip);
+    const data = await recommender.search(q, type || null, DEFAULT_SEARCH_MIN_PCT, req.ip);
     if (level)
       data.results = data.results.filter((r) => (r.level || "").normalize("NFC") === level);
     res.render("search", { title: `Tìm: ${q}`, data, recError: false, ...base });
@@ -72,7 +69,7 @@ pagesRouter.get("/courses/:id", async (req, res) => {
   if (Number.isNaN(id))
     return res.status(404).render("error", { title: "404", message: "Khóa học không tồn tại." });
 
-  const rows = await query<Course>("SELECT * FROM courses WHERE item_id = $1", [id]);
+  const rows = await query<Course>("SELECT * FROM courses_available WHERE item_id = $1", [id]);
   const course = rows[0];
   if (!course)
     return res
@@ -130,9 +127,10 @@ pagesRouter.get("/dashboard", requireAuth, async (req, res) => {
   const recController = new AbortController();
   const recTimer = setTimeout(() => recController.abort(), 2_000);
   const [saved, personas] = await Promise.all([
-    query<Course & { status: string; progress: number }>(
-      `SELECT c.*, e.status, e.progress
+    query<Course & { status: string; progress: number; available: boolean }>(
+      `SELECT c.*, e.status, e.progress, live.item_id IS NOT NULL AS available
          FROM enrollments e JOIN courses c ON c.item_id = e.course_id
+         LEFT JOIN courses_available live ON live.item_id = c.item_id
         WHERE e.user_id = $1
         ORDER BY e.updated_at DESC`,
       [userId],

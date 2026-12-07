@@ -1,0 +1,17 @@
+
+> it-learning-platform@1.0.0 migrate
+> tsx src/db/migrate.ts
+
+[migrate] Đã áp dụng schema.sql — các bảng users/courses/enrollments sẵn sàng.
+
+> it-learning-platform@1.0.0 sync
+> tsx src/db/sync-courses.ts
+
+[sync] Imported 283 resources; existing enrollments preserved
+Exported 283 real resources to /tmp/itlr-browser-current-1ywq0l2c/var/data/web_items.csv (283 rows total)
+all 283 resources across candidate/index, web CSV and PostgreSQL verified; missing=0, identity mismatches=0, metadata mismatches=0
+Traceback (most recent call last):
+  File "/tmp/itlr-browser-current-1ywq0l2c/gate.py", line 108, in <module>
+    assert len(found)==8 and len({h['item_id'] for h in found})==8, (path,len(found))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('/search?q=Python&min_pct=0', 6)

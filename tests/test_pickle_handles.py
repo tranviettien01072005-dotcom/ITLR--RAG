@@ -15,7 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 
 # File cốt lõi bắt buộc sạch. Mở rộng danh sách nếu thêm module nạp pickle.
-TRACKED = ["itlr/engine.py", "itlr/core/ann.py",
+TRACKED = ["itlr/engine.py",
            "itlr/pipelines/build_model.py",
            "itlr/pipelines/build_embeddings.py",
            "itlr/pipelines/build_embeddings_v2.py",

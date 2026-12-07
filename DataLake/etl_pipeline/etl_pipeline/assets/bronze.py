@@ -23,7 +23,7 @@ BRONZE_TABLES = {
 
 
 def _bronze_asset(name: str, group: str, table: str, *,
-                   resource_key: str = "mysql_io_manager", group_name: str = LAYER):
+                   resource_key: str = "mysql_io_manager", group_name: str = LAYER, columns: str = "*"):
     @asset(
         name=name,
         description=f"Extract source table '{table}' into the Bronze layer",
@@ -36,7 +36,7 @@ def _bronze_asset(name: str, group: str, table: str, *,
     def _asset(context) -> Output[pl.DataFrame]:
         io_manager = getattr(context.resources, resource_key)
         # không có ";" cuối câu -- connectorx backend Postgres lỗi cú pháp với nó
-        df = io_manager.extract_data(f"SELECT * FROM {table}")
+        df = io_manager.extract_data(f"SELECT {columns} FROM {table}")
         context.log.info(f"Extracted '{table}' with shape {df.shape}")
         return Output(
             value=df,

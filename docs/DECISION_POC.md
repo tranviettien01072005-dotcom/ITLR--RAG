@@ -1,4 +1,18 @@
-# POC: Laya Decision Model cho định tuyến intent (evidence-first)
+# Hồ sơ lịch sử ngày 06/12/2026 — thử nghiệm định tuyến bằng Laya
+
+> **Tài liệu lịch sử Laya.** Từ 2026-12-07, đường phục vụ chuyển sang
+> [Typesafe Jev](JEV_DECISION.md). Client/contract POC cũ nằm tại
+> `eval/legacy_laya/`; assets triển khai cũ nằm trong
+> [archive](../eval/legacy_laya/deployment/README.md). Các cấu hình, đường dẫn và
+> kết quả Laya bên dưới được giữ làm bằng chứng lịch sử, không áp dụng cho Jev.
+
+
+`python -m eval.eval_decision_routing --summarize-saved <report.json>` nhóm các câu
+rule chưa xử lý theo nhãn chuẩn, tính số lần assist chọn đúng, tỷ lệ chấp nhận và
+p50/p95 từ dữ liệu đã lưu. Nếu báo cáo cũ thiếu dự đoán thô, số lần Laya standalone
+đúng hiện `null`. Đánh giá cách hỗ trợ người học cần nhãn riêng (hỏi làm rõ, giải
+thích, gợi ý, bài luyện), tình huống có bối cảnh và người chấm. Chỉ so sánh offline
+với luật sư phạm hiện có trước khi đề xuất thay đổi quyền định tuyến.
 
 Trạng thái: **POC hoàn tất — NO-GO cho assist; giữ `off`**. Chưa production.
 Tài liệu này là hợp đồng trước khi đo holdout; sửa ngưỡng sau khi xem holdout là vi phạm
@@ -86,8 +100,7 @@ Lỗi contract/transport **không** được coi là abstention. Abstention khô
 
 ## 6. Vận hành
 
-- Deadline bổ sung 350ms (connect 100ms), một inference đồng thời, queue = 0 phía client
-  (bận → baseline ngay).
+- Deadline bổ sung 350ms (connect 100ms), một inference đồng thời, xếp hàng tối đa 50ms theo mặc định. Thời gian chờ slot nằm trong deadline của request.
 - Circuit: 5 lỗi hạ tầng liên tiếp → mở 30s → đúng một half-open probe. Mở → baseline.
 - Cache: tối đa 256 entry, TTL 300s; key = SHA256(scope + question/calibration/model/digest
   + nguyên văn state). Không lưu raw query, không cache lỗi, không cache theo user.
@@ -186,3 +199,19 @@ mở/fallback, restart → health lại (unit test + drill).
 Verification: full Python run 753 PASS (121.33s); final decision-focused run 48 PASS
 (4.08s), including two canonical model-reference cases added after full-suite collection.
 compileall and git diff --check PASS. No Web source changed; Web suite not rerun.
+
+
+## Kiểm tra lại ngày 2026-12-07
+
+Trên i7-8650U, sidecar Ollaya v0.18.0 chạy ONNX CPU với 4 luồng. Dataset đóng băng có 53 case holdout, trong đó 49 case có nhãn định tuyến và 27 case rule chưa giải quyết. Benchmark kiểm SHA-256 của chính các byte được đọc trước khi chạy. Nhãn đến từ AI và biến thể synthetic.
+
+| Deadline | Baseline đúng | Standalone đúng | Assist đúng | Assist được chấp nhận | Backend trả kết quả trên 27 câu chưa giải quyết |
+|---|---:|---:|---:|---:|---:|
+| 350 ms | 21/49 | 0/49 | 21/49 | 0 | 0/27 |
+| 3000 ms, chỉ đo offline | 21/49 | 22/49 | 21/49 | 0 | 27/27 |
+
+Với 350 ms, circuit chuyển về baseline sau các timeout đầu. p95 trả fallback nhanh bao gồm thời gian khi circuit đã mở. Với 3000 ms, p95 decision trên 27 câu là 508,5 ms và runner RSS tại lần đọc là 1945,8 MiB. Assist vẫn trả cùng kết quả với rule-first ở các case này. Gate độ chính xác trên các quyết định được chấp nhận thiếu mẫu, giữ `off`. Bộ nhãn hiện tại chỉ dùng cho intent. Tool selection, relevance và OOD cần bộ nhãn riêng trước khi đánh giá cho các nhiệm vụ đó. [350 ms](../reports/engineering-20261207/decision/holdout-350.json) · [3000 ms](../reports/engineering-20261207/decision/holdout-3000.json) · [Cold request và digest](../reports/engineering-20261207/decision/sidecar.json)
+
+Tag nguồn Ollaya v0.18.0 trỏ đến `a8bce962dc8219e696604403a5c2a30e6c9523f0`. Manifest triển khai ghi revision của tag và checksum archive đã công bố. [Tag chính thức](https://github.com/ollaya-dev/ollaya/releases/tag/v0.18.0) · [Source Laya đã pin](https://github.com/NandhaKishorM/laya/tree/a105ae3e720666d8b75907ce2e77576344829718)
+
+Phép chạy riêng qua `runtime.classify` và `runtime.activate` dùng 49 case routable với sidecar thật và deadline 350 ms. Mỗi mode đi qua 27 câu chưa được rule giải quyết. Shadow có 27 phản hồi hợp lệ, assist có 27. Cả ba mode đúng 21/49. Shadow thay đổi 0 nhãn và assist thay đổi 0 nhãn so với off. [Kết quả từng mode](../reports/engineering-20261207/decision/modes.json)

@@ -1,8 +1,10 @@
 import { validateUploads } from "../middleware/uploads";
-import { Router } from "express";
+import { Router, type Request } from "express";
+import { lockOperator, handleOperatorRevocation, recordAdminAction } from "../services/admin-audit";
+import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 import multer from "multer";
-import { query } from "../db/pool";
+import { query, withTransaction } from "../db/pool";
 import { env } from "../config/env";
 import { requireAdminAccess, ADM_VER, passcodeMatches } from "../middleware/auth";
 import { authLimiter } from "../middleware/security";
@@ -10,7 +12,8 @@ import { parseYouTubeId } from "../services/social";
 import { syncCourseEnrollments, withCourseProgress } from "../services/lesson-progress";
 import { revokeUser } from "../services/realtime";
 import { PDF_EXTENSIONS, uploadExtension, uploadName } from "../services/upload-files";
-import { extractText, appendCatalogRow } from "../services/dataset";
+import { extractText } from "../services/dataset";
+import { queuePublication, submissionDigest, submitOnce } from "../services/catalog-publication";
 import { AdminStats, AdminFileRow, AdminUserRow, AdminPostRow, BlobRow } from "../db/types";
 
 export const adminRouter = Router();
@@ -37,16 +40,25 @@ export function safeRefererPath(referer: string | undefined, fallback: string): 
 const backTo = (req: { get(h: string): string | undefined }, fallback: string) =>
   safeRefererPath(req.get("referer"), fallback);
 
-adminRouter.get("/login", (_req, res) => {
+function allowOperator(req: import("express").Request, res: import("express").Response) {
+  if (!env.isProd || req.user?.role === "admin") return true;
+  if (!req.user) res.redirect("/login?next=%2Fadmin%2Flogin");
+  else res.status(403).render("error", { title: "403", message: "Tài khoản cần quyền quản trị." });
+  return false;
+}
+
+adminRouter.get("/login", (req, res) => {
+  if (!allowOperator(req, res)) return;
   if (res.locals.isAdmin) return res.redirect("/admin");
   res.render("admin-login", { title: "Admin", error: "" });
 });
 
 adminRouter.post("/login", authLimiter, (req, res) => {
+  if (!allowOperator(req, res)) return;
   if (!passcodeMatches(req.body?.passcode)) {
     return res.status(401).render("admin-login", { title: "Admin", error: "Sai passcode." });
   }
-  const token = jwt.sign({ adm: true, v: ADM_VER }, env.jwtSecret, { expiresIn: "1d" });
+  const token = jwt.sign({ adm: true, v: ADM_VER, uid: req.user?.id, tv: req.user?.token_version }, env.jwtSecret, { expiresIn: "1d" });
   res.cookie("adm", token, {
     httpOnly: true,
     sameSite: "lax",
@@ -132,43 +144,47 @@ adminRouter.get("/file/:kind/:id/download", requireAdminAccess, async (req, res)
   res.send(row.data);
 });
 
+async function mutate(req: Request, action: string, sql: string, id: number, params: unknown[] = [id]) {
+  return withTransaction(async q => {
+    await lockOperator(q, req);
+    const rows = await q(sql + " RETURNING id", params);
+    if (rows.length) await recordAdminAction(q, req, action, id);
+    return rows.length > 0;
+  });
+}
+
 adminRouter.post("/file/:kind/:id/delete", requireAdminAccess, async (req, res) => {
-  const id = parseInt(req.params.id, 10);
-  const kind = req.params.kind;
-  if (!Number.isNaN(id)) {
-    if (kind === "attachment") await query("DELETE FROM attachments WHERE id=$1", [id]);
-    else if (kind === "post-image")
-      await query("UPDATE posts SET image_data=NULL, image_mime=NULL WHERE id=$1", [id]);
-    else if (kind === "post-doc")
-      await query("UPDATE posts SET doc_data=NULL, doc_mime=NULL, doc_original=NULL WHERE id=$1", [
-        id,
-      ]);
+  const id = Number(req.params.id);
+  if (Number.isSafeInteger(id)) {
+    if (req.params.kind === "attachment") await mutate(req, "attachment.delete", "DELETE FROM attachments WHERE id=$1", id);
+    else if (req.params.kind === "post-image") await mutate(req, "post.remove_image",
+      "UPDATE posts SET image_data=NULL, image_mime=NULL WHERE id=$1 AND image_data IS NOT NULL", id);
+    else if (req.params.kind === "post-doc") await mutate(req, "post.remove_document",
+      "UPDATE posts SET doc_data=NULL, doc_mime=NULL, doc_original=NULL WHERE id=$1 AND doc_data IS NOT NULL", id);
   }
   res.redirect("/admin");
 });
 
 adminRouter.post("/user/:id/role", requireAdminAccess, async (req, res) => {
-  const id = parseInt(req.params.id, 10);
-  if (!Number.isNaN(id))
-    await query(
-      "UPDATE users SET role = CASE WHEN role='admin' THEN 'user' ELSE 'admin' END WHERE id=$1",
-      [id],
-    );
+  const id = Number(req.params.id), role = req.body?.role;
+  if (!Number.isSafeInteger(id) || (role !== "admin" && role !== "user")) {
+    return res.status(400).send("Vai trò hoặc tài khoản không hợp lệ.");
+  }
+  const changed = await mutate(req, role === "admin" ? "user.grant_admin" : "user.revoke_admin",
+    "UPDATE users SET role=$2, token_version=token_version+1 WHERE id=$1 AND role IS DISTINCT FROM $2", id, [id, role]);
+  if (changed) revokeUser(id);
   res.redirect("/admin");
 });
 
 adminRouter.post("/user/:id/delete", requireAdminAccess, async (req, res) => {
-  const id = parseInt(req.params.id, 10);
-  if (!Number.isNaN(id)) {
-    await query("DELETE FROM users WHERE id=$1", [id]);
-    revokeUser(id);
-  }
+  const id = Number(req.params.id);
+  if (Number.isSafeInteger(id) && await mutate(req, "user.delete", "DELETE FROM users WHERE id=$1", id)) revokeUser(id);
   res.redirect("/admin");
 });
 
 adminRouter.post("/post/:id/delete", requireAdminAccess, async (req, res) => {
-  const id = parseInt(req.params.id, 10);
-  if (!Number.isNaN(id)) await query("DELETE FROM posts WHERE id=$1", [id]);
+  const id = Number(req.params.id);
+  if (Number.isSafeInteger(id)) await mutate(req, "post.delete", "DELETE FROM posts WHERE id=$1", id);
   res.redirect("/admin");
 });
 
@@ -188,7 +204,7 @@ async function renderCatalog(
 ) {
   const type = kind === "course" ? "Khóa học" : "Tài liệu";
   const q = String(req.query.q || "").trim();
-  const page = Math.max(1, parseInt(String(req.query.page || "1"), 10) || 1);
+  const requestedPage = parseInt(String(req.query.page || "1"), 10) || 1;
   const params: unknown[] = [type];
   let where = "type = $1";
   if (q) {
@@ -199,6 +215,8 @@ async function renderCatalog(
     `SELECT count(*)::int AS total FROM courses WHERE ${where}`,
     params,
   );
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const page = Math.min(pages, Math.max(1, requestedPage));
   const items = await query<CatalogItem>(
     `SELECT item_id, title, category, level FROM courses WHERE ${where} ORDER BY item_id LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`,
     params,
@@ -226,7 +244,7 @@ async function renderCatalog(
     items,
     q,
     page,
-    pages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+    pages,
     total,
   });
 }
@@ -261,7 +279,7 @@ async function renderManage(
       [id],
     );
   }
-  res.render("admin-manage", { title: course.title, kind, course, lessons, attachments });
+  res.render("admin-manage", { title: course.title, kind, course, lessons, attachments, uploadKey: randomUUID() });
 }
 adminRouter.get("/courses/:id", requireAdminAccess, (req, res) => renderManage(req, res, "course"));
 adminRouter.get("/docs/:id", requireAdminAccess, (req, res) => renderManage(req, res, "doc"));
@@ -275,11 +293,13 @@ adminRouter.post("/courses/:id/lessons", requireAdminAccess, async (req, res) =>
       .slice(0, 200) || "Bài học video";
   if (!Number.isNaN(id) && ytId) {
     await withCourseProgress(id, async q => {
-      await q(
-        "INSERT INTO lessons (course_id, title, youtube_id, approved) VALUES ($1,$2,$3,true)",
+      await lockOperator(q, req);
+      const [lesson] = await q<{ id: number }>(
+        "INSERT INTO lessons (course_id, title, youtube_id, approved) VALUES ($1,$2,$3,true) RETURNING id",
         [id, title, ytId],
       );
       await syncCourseEnrollments(id, q);
+      await recordAdminAction(q, req, "lesson.create_approved", lesson.id);
     });
   }
   res.redirect("/admin/courses/" + id);
@@ -294,19 +314,22 @@ adminRouter.post(
     if (!Number.isNaN(id) && req.file) {
       const original = uploadName(req.file.originalname);
       const text = await extractText(req.file.buffer, uploadExtension(original));
-      await query(
-        `INSERT INTO attachments (course_id, user_id, filename, mime, size, data, extracted_text, approved)
-         VALUES ($1,NULL,$2,$3,$4,$5,$6,true)`,
-        [id, original, req.file.mimetype, req.file.size, req.file.buffer, text || null],
-      );
-      appendCatalogRow({
-        title: original,
-        description: text || original,
-        type: "Tài liệu",
-        category: "Tài liệu cộng đồng",
-        instructor: "Admin",
-        platform: `Khóa học #${id}`,
-      }).catch((e) => console.error("[csv]", e.message));
+      const file = req.file;
+      const key = req.get("Idempotency-Key") ?? req.body?.request_key;
+      const submission = await submitOnce(`admin-attachment:${id}`, key, key ? submissionDigest("", file) : "", async q => {
+        await lockOperator(q, req);
+        const [attachment] = await q<{id:number}>(
+          `INSERT INTO attachments (course_id, user_id, filename, mime, size, data, extracted_text, approved)
+           VALUES ($1,NULL,$2,$3,$4,$5,$6,true) RETURNING id`,
+          [id, original, file.mimetype, file.size, file.buffer, text || null],
+        );
+        await queuePublication(q, `community:attachment:${attachment.id}`, {
+          title: original, description: text || original, instructor: "Admin", platform: `Khóa học #${id}`,
+        });
+        await recordAdminAction(q, req, "attachment.create_approved", attachment.id);
+        return attachment.id;
+      });
+      if (submission.conflict) return res.status(409).send("Idempotency key không hợp lệ hoặc đã dùng.");
     }
     res.redirect("/admin/docs/" + id);
   },
@@ -329,11 +352,15 @@ adminRouter.post("/lessons/:id/approve", requireAdminAccess, async (req, res) =>
   if (!Number.isNaN(id)) {
     const [lesson] = await query<{ course_id: number }>("SELECT course_id FROM lessons WHERE id = $1", [id]);
     if (lesson) await withCourseProgress(lesson.course_id, async q => {
+      await lockOperator(q, req);
       const r = await q<{ course_id: number }>(
-        "UPDATE lessons SET approved = true WHERE id = $1 RETURNING course_id", [id],
+        "UPDATE lessons SET approved = true WHERE id = $1 AND NOT approved RETURNING course_id", [id],
       );
       // Approving adds a denominator to every learner's progress in this course.
-      if (r[0]) await syncCourseEnrollments(r[0].course_id, q);
+      if (r[0]) {
+        await syncCourseEnrollments(r[0].course_id, q);
+        await recordAdminAction(q, req, "lesson.approve", id);
+      }
     });
   }
   res.redirect(backTo(req, "/admin/pending"));
@@ -343,9 +370,11 @@ adminRouter.post("/lessons/:id/delete", requireAdminAccess, async (req, res) => 
   if (!Number.isNaN(id)) {
     const [lesson] = await query<{ course_id: number }>("SELECT course_id FROM lessons WHERE id = $1", [id]);
     if (lesson) await withCourseProgress(lesson.course_id, async q => {
+      await lockOperator(q, req);
       const r = await q<{ course_id: number; approved: boolean }>(
         "DELETE FROM lessons WHERE id = $1 RETURNING course_id, approved", [id],
       );
+      if (r[0]) await recordAdminAction(q, req, "lesson.delete", id);
       if (r[0]?.approved) await syncCourseEnrollments(r[0].course_id, q);
     });
   }
@@ -354,24 +383,26 @@ adminRouter.post("/lessons/:id/delete", requireAdminAccess, async (req, res) => 
 adminRouter.post("/attachments/:id/approve", requireAdminAccess, async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (!Number.isNaN(id)) {
-    const r = await query<{ filename: string; course_id: number; extracted_text: string | null }>(
-      "UPDATE attachments SET approved = true WHERE id = $1 RETURNING filename, course_id, extracted_text",
-      [id],
-    );
-    if (r[0])
-      appendCatalogRow({
-        title: r[0].filename,
-        description: r[0].extracted_text || r[0].filename,
-        type: "Tài liệu",
-        category: "Tài liệu cộng đồng",
-        instructor: "Đóng góp",
-        platform: `Khóa học #${r[0].course_id}`,
-      }).catch((e) => console.error("[csv]", e.message));
+    await withTransaction(async q => {
+      await lockOperator(q, req);
+      const [attachment] = await q<{ filename: string; course_id: number; extracted_text: string | null }>(
+        "UPDATE attachments SET approved = true WHERE id = $1 AND NOT approved RETURNING filename, course_id, extracted_text",
+        [id],
+      );
+      if (!attachment) return;
+      await recordAdminAction(q, req, "attachment.approve", id);
+      await queuePublication(q, `community:attachment:${id}`, {
+        title: attachment.filename, description: attachment.extracted_text || attachment.filename,
+        instructor: "Đóng góp", platform: `Khóa học #${attachment.course_id}`,
+      });
+    });
   }
   res.redirect(backTo(req, "/admin/pending"));
 });
 adminRouter.post("/attachments/:id/delete", requireAdminAccess, async (req, res) => {
   const id = parseInt(req.params.id, 10);
-  if (!Number.isNaN(id)) await query("DELETE FROM attachments WHERE id = $1", [id]);
+  if (!Number.isNaN(id)) await mutate(req, "attachment.delete", "DELETE FROM attachments WHERE id = $1", id);
   res.redirect(backTo(req, "/admin/pending"));
 });
+
+adminRouter.use(handleOperatorRevocation);

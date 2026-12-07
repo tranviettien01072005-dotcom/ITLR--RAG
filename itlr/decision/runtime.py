@@ -70,7 +70,7 @@ def _env_float(name: str, default: float, low: float, high: float) -> float:
 
 def _load_calibration() -> dict:
     path = Path(os.environ.get("ITLR_DECISION_CALIBRATION")
-                or (itlr_config.ROOT / "configs" / "decision_calibration.json"))
+                or (itlr_config.ROOT / "configs" / "jev_decision_calibration.json"))
     if not path.is_file():
         raise DecisionConfigError(f"không có calibration: {path}")
     try:
@@ -82,22 +82,38 @@ def _load_calibration() -> dict:
     return data
 
 
+def calibration_identity(data: dict) -> tuple[str, str, str]:
+    if data.get("question_version") != QUESTION_VERSION:
+        raise DecisionConfigError("calibration thiếu hoặc sai question_version")
+    model = data.get("model")
+    version = data.get("version")
+    if data.get("provider") != "typesafe" or not all(isinstance(v, str) and v.strip() for v in (model, version)):
+        raise DecisionConfigError("Jev calibration requires provider, model and version")
+    requested_model = os.environ.get("ITLR_DECISION_MODEL") or model
+    if requested_model != model or model != "jev-1.14.0":
+        raise DecisionConfigError("model differs from evaluated Jev version")
+    if os.environ.get("ITLR_DECISION_DIGEST"):
+        raise DecisionConfigError("Jev does not expose model digests; remove legacy configuration")
+    return model, "", version
+
+
 def load_config() -> DecisionConfig:
     current = mode()
     if current == "off":
         return DecisionConfig(mode="off")
 
     data = _load_calibration()
-    question_version = str(data.get("question_version") or "")
-    if question_version and question_version != QUESTION_VERSION:
-        raise DecisionConfigError("calibration thuộc question_version khác")
-    model = str(os.environ.get("ITLR_DECISION_MODEL") or data.get("model") or "laya:multilingual")
-    digest = str(os.environ.get("ITLR_DECISION_DIGEST") or data.get("model_digest") or "")
-    if not digest:
-        raise DecisionConfigError("thiếu model_digest pin")
-
+    model, digest, version = calibration_identity(data)
+    if current == "assist" and data.get("serving_approved") is not True:
+        raise DecisionConfigError("Jev assist requires a passing held-out evaluation")
+    endpoint = os.environ.get("ITLR_DECISION_URL") or "https://api.typesafe.ai"
+    if endpoint.rstrip("/") != "https://api.typesafe.ai":
+        raise DecisionConfigError("Typesafe credentials require the official HTTPS origin")
+    key = os.environ.get("TYPESAFE_API_KEY", "").strip()
+    if not key:
+        raise DecisionConfigError("TYPESAFE_API_KEY is required")
     raw_thresholds = data.get("thresholds")
-    if not isinstance(raw_thresholds, dict) or not raw_thresholds:
+    if not isinstance(raw_thresholds, dict) or (current == "assist" and not raw_thresholds):
         raise DecisionConfigError("calibration thiếu thresholds")
     thresholds: dict[str, float] = {}
     for label, value in raw_thresholds.items():
@@ -127,11 +143,10 @@ def load_config() -> DecisionConfig:
 
     return DecisionConfig(
         mode=current,
-        base_url=str(os.environ.get("ITLR_DECISION_URL") or data.get("url")
-                     or "http://127.0.0.1:11435"),
+        base_url=endpoint,
         model=model,
         model_digest=digest,
-        api_key=str(os.environ.get("ITLR_DECISION_API_KEY") or ""),
+        api_key=key,
         timeout_ms=_env_int("ITLR_DECISION_TIMEOUT_MS", 350, 50, 2000),
         queue_wait_ms=_env_int("ITLR_DECISION_QUEUE_WAIT_MS", 50, 0, 1000),
         cache_size=_env_int("ITLR_DECISION_CACHE_SIZE", 256, 0, 4096),
@@ -139,7 +154,7 @@ def load_config() -> DecisionConfig:
         circuit_fails=_env_int("ITLR_DECISION_CIRCUIT_FAILS", 5, 1, 100),
         circuit_cooldown_s=_env_float("ITLR_DECISION_CIRCUIT_COOLDOWN_S", 30.0, 1.0, 600.0),
         question_version=QUESTION_VERSION,
-        calibration_version=str(data.get("version") or "unknown"),
+        calibration_version=version,
         temperature=temperature,
         thresholds=thresholds,
         min_margin=min_margin,
@@ -159,7 +174,7 @@ def _get_client() -> DecisionClient | None:
             _CLIENT = DecisionClient(cfg)
         except Exception as exc:  # noqa: BLE001 - POC optional, không được chết app
             _CLIENT_FAILED = True
-            logger.warning("decision disabled: %s", exc)
+            logger.warning("decision disabled: %s", type(exc).__name__)
             return None
         return _CLIENT
 
@@ -205,7 +220,7 @@ def activate(result: DecisionResult | None, query: str) -> tuple[str, dict] | No
 
 
 def startup() -> None:
-    """Gọi từ API lifespan; không raise nếu sidecar chết."""
+    """Kiểm kết nối Typesafe Jev khi API khởi động ở chế độ shadow hoặc assist."""
     if mode() == "off":
         return
     client = _get_client()

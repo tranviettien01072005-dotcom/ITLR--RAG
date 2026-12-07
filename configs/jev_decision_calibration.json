@@ -1,0 +1,12 @@
+{
+  "provider": "typesafe",
+  "version": "jev-1.14.0-unvalidated-20261207",
+  "model": "jev-1.14.0",
+  "question_version": "intent-vi-1-901e6c71ed9c",
+  "temperature": 1.0,
+  "min_margin": 0.05,
+  "assist_labels": ["definition", "comparison", "debug", "howto"],
+  "thresholds": {},
+  "serving_approved": false,
+  "note": "Jev thresholds are uncalibrated. Shadow evaluation only. The hosted API provides no checkpoint digest."
+}

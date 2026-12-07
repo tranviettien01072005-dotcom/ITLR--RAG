@@ -48,7 +48,9 @@ async function submit(tail: number[] | "done" | "missing") {
   form.listeners.submit({ preventDefault() {} });
   await expect.poll(() => log.children.length === 2 && !button.disabled).toBe(true);
   const container = log.children[1].bubble!;
-  return { answer: container.children[1], status: container.children[2], history };
+  expect(container.children[0].className).toBe("chat-answer");
+  expect(container.children[2].className).toBe("chat-sources");
+  return { answer: container.children[0], status: container.children[1], history };
 }
 
 it.each([["missing"], [[0xff]], [[0xe2, 0x82]]] as const)("reports invalid completion in the actual chat handler (%j)", async tail => {

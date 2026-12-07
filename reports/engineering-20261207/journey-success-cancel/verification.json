@@ -1,0 +1,54 @@
+{
+  "status": "PASS",
+  "runs": 2,
+  "runtime_changes": [],
+  "scope": [
+    "real Chromium registration and quiz-created Journey",
+    "first-post-endpoint solution assessed by real FastAPI static rubric",
+    "next task available, progress and current task persisted after reload",
+    "exact request replay twice returns duplicate with same submission and evaluation; no double progression",
+    "UI cancel during six-second local proxy delay; late real evaluation returns expected 409 run_cancelled",
+    "cancelled task remains in_progress; retry first-get-endpoint passes and persists"
+  ],
+  "mode": {
+    "assessment": "real static rubric, execution not_run",
+    "agent_llm": false,
+    "decision": "off",
+    "generation": false,
+    "cancellation": "fault injection: six-second bounded proxy delay only; no response replacement"
+  },
+  "page_errors": [],
+  "unexpected_http_5xx": [],
+  "expected_http_409": "run_cancelled",
+  "catalog_identity": {
+    "version": "20261206-193108-ca3e77c5c511",
+    "resources": 283,
+    "missing": 0,
+    "identity_mismatches": 0,
+    "metadata_mismatches": 0
+  },
+  "backup_restore": "isolated logical backup restored; 283 catalog rows/all projected fields match; not full application recovery certification",
+  "cleanup": "gate ExitStack completed with exit 0; docker ps only itlr-local-postgres; temporary test services stopped",
+  "private_raw_traces": [
+    "/tmp/itlr-journey-success-cndnt59_/private-trace-1.zip",
+    "/tmp/itlr-journey-success-cndnt59_/private-trace-2.zip"
+  ],
+  "trace_policy": "Raw Playwright traces retain ephemeral session cookies; kept in private temporary workspace, excluded from repository evidence. Screenshots and sanitized scenario results are published.",
+  "harness_failures": "Two initial harness attempts lost Chrome response bodies across automatic reload. Logs retained. Final harness verifies persisted DOM and repeated exact HTTP replay instead; product code unchanged.",
+  "limitations": [
+    "not real-model generation",
+    "does not certify all G04/G15 journeys",
+    "upstream optional /api/personas returns documented 503 with CF disabled; no browser-facing 5xx observed",
+    "API shutdown emitted loky semaphore cleanup warning"
+  ],
+  "command": ".venv/bin/python /tmp/itlr-journey-success-cndnt59_/gate.py var/artifacts/versions/20261206-193108-ca3e77c5c511",
+  "syntax_checks": [
+    "node --check browser.cjs PASS",
+    "python -m py_compile gate.py proxy.py PASS"
+  ],
+  "source_sha256": {
+    "web/src/routes/journey.routes.ts": "82df0291e11ea97770e2e3cb0f9969eb689bb92fcbdbcf06b7ae2ec73a316929",
+    "web/src/public/journey.js": "4174fd4ccee3eb552dce221d0ae7899ce2d4ece943dbf09e90701a46a6ee3bc5",
+    "itlr/agent/solutions.py": "61c926a0791f494c293bb53f52f7dbfb45f76b4edd097d5a4cab243777bcfca4"
+  }
+}

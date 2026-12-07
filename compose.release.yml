@@ -1,0 +1,33 @@
+# Add to compose.local.yml or compose.production.yml for coordinated catalog jobs.
+services:
+  release:
+    profiles: [release]
+    extends:
+      file: ${ITLR_STACK_FILE:-compose.local.yml}
+      service: web
+    image: ${RELEASE_IMAGE:-itlr-release:local}
+    build: !override
+      context: .
+      additional_contexts:
+        api_runtime: docker-image://${API_IMAGE:-itlr-local-api}
+        web_runtime: docker-image://${WEB_IMAGE:-itlr-local-web}
+      dockerfile_inline: |
+        FROM web_runtime AS web
+        FROM api_runtime
+        COPY --from=web /usr/local/bin/node /usr/local/bin/node
+        COPY --from=web /app/dist /app/web/dist
+        COPY --from=web /app/node_modules /app/web/node_modules
+        RUN node --check /app/web/dist/db/sync-courses.js
+    user: "10001:10001"
+    environment:
+      ITLR_QDRANT_URL: ${ITLR_QDRANT_URL:-http://qdrant:6333}
+      ITLR_QDRANT_API_KEY: ${ITLR_QDRANT_API_KEY:-}
+    restart: "no"
+    ports: !reset []
+    depends_on: !reset []
+    healthcheck:
+      disable: true
+    volumes: !override
+      - ./var:/app/var
+    entrypoint: ["python", "scripts/refresh_pipeline.py"]
+    command: ["--sync-web"]

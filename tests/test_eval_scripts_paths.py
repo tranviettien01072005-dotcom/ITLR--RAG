@@ -20,7 +20,7 @@ import pytest
 EVAL_DIR = Path(__file__).resolve().parent.parent / "eval"
 
 # Thư viện "nặng" được import trong eval/*: nếu chưa cài cho phép skip (không phải lỗi của test).
-HEAVY_BENIGN = {"pandas", "numpy", "scipy", "sklearn", "faiss", "hnswlib",
+HEAVY_BENIGN = {"pandas", "numpy", "scipy", "sklearn",
                 "sentence_transformers", "torch", "lightgbm", "matplotlib", "shap", "openai"}
 
 # Template chuỗi THƯỜNG (không f-string): @@PY@@ được thay bằng đường dẫn script thật khi chạy.

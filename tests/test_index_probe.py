@@ -4,6 +4,7 @@ import pickle
 
 import numpy as np
 import pandas as pd
+import pytest
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import normalize
 
@@ -138,15 +139,23 @@ def test_self_retrieval_rejects_zero_top_k(tmp_path):
         self_retrieval_sanity(d, top_k=0)
 
 
-def test_engine_probe_accepts_quoted_directory_as_data(monkeypatch, tmp_path):
+@pytest.mark.parametrize("custom_cache", [False, True])
+def test_engine_probe_accepts_quoted_directory_as_data(monkeypatch, tmp_path, custom_cache):
     import subprocess
     from types import SimpleNamespace
+    from itlr import config
     from itlr.indexv2 import engine_probe
     path = tmp_path / "index's folder"
+    if custom_cache:
+        cache = tmp_path / "custom cache"
+        monkeypatch.setenv("HF_HOME", str(cache))
+    else:
+        cache = config.ROOT / "var" / "hf"
+        monkeypatch.delenv("HF_HOME", raising=False)
     def run(args, **kwargs):
         compile(args[2], '<probe>', 'exec')
         assert kwargs['env']['ITLR_ARTIFACTS_DIR'] == str(path)
-        assert kwargs['env']['HF_HOME'].endswith('/var/hf')
+        assert kwargs['env']['HF_HOME'] == str(cache)
         return SimpleNamespace(stdout='ENGINE_PROBE_OK 1', stderr='', returncode=0)
     monkeypatch.setattr(subprocess, 'run', run)
     assert engine_probe(path)['ok'] is True
@@ -159,3 +168,35 @@ def test_engine_probe_requires_successful_exit(monkeypatch, tmp_path):
     monkeypatch.setattr(subprocess, 'run', lambda *a, **kw: SimpleNamespace(
         stdout='ENGINE_PROBE_OK 1', stderr='shutdown failed', returncode=1))
     assert engine_probe(tmp_path)['ok'] is False
+
+
+@pytest.mark.parametrize('returned_ids, expected', [([7], True), ([], False), ([8], False)])
+def test_engine_probe_checks_a_resource_in_the_candidate(monkeypatch, tmp_path, returned_ids, expected):
+    import contextlib
+    import io
+    import subprocess
+    from types import SimpleNamespace
+    from itlr import engine
+    from itlr.indexv2 import engine_probe
+
+    title = 'Quickstart for GitHub Actions'
+
+    def search(query, **kwargs):
+        assert query == title, 'Probe must query the candidate corpus'
+        assert kwargs['min_pct'] == 10
+        return {'results': [{'item_id': item_id} for item_id in returned_ids]}
+
+    monkeypatch.setattr(engine, 'load_engine', lambda: SimpleNamespace(
+        items=pd.DataFrame([{'item_id': 7, 'title': title}]), search=search))
+
+    def run(args, **kwargs):
+        output = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(output):
+                exec(compile(args[2], '<probe>', 'exec'), {})
+        except AssertionError as exc:
+            return SimpleNamespace(stdout=output.getvalue(), stderr=str(exc), returncode=1)
+        return SimpleNamespace(stdout=output.getvalue(), stderr='', returncode=0)
+
+    monkeypatch.setattr(subprocess, 'run', run)
+    assert engine_probe(tmp_path)['ok'] is expected

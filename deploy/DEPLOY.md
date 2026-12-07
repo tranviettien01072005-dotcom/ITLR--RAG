@@ -1,16 +1,9 @@
 # Cài đặt local và vòng đời dữ liệu
 
-Hướng dẫn cho **ITLR–RAG | Intelligent IT Learning Platform** trên Linux local: cài đặt,
-cấu hình, nạp dữ liệu, build/probe/activate index, chạy API + Web, xử lý sự cố. HTTPS/Compose
-một host: [PRODUCTION](PRODUCTION.md). Kiến trúc: [ARCHITECTURE](../docs/ARCHITECTURE.md).
-
-Giới hạn hiện hành: một worker/replica mỗi service, local filesystem, khóa file Linux.
-Restart container **không** tự migrate/seed/activate.
-
-**Docker full stack local** (Web + API + PostgreSQL + Ollama/Qwen): dùng
-[`compose.local.yml`](../compose.local.yml) và hướng dẫn trong
-[Docker Compose local](#docker-compose-local). Production TLS: [PRODUCTION](PRODUCTION.md).
-Root `docker-compose.yml` chỉ còn API + refresh job (legacy), không phải full stack.
+Hướng dẫn native dùng Linux, filesystem local và một worker mỗi service. Với Docker,
+dùng runbook Compose cho Web, API, PostgreSQL và Ollama. Migrate và publish là hai
+bước tường minh trong cả hai cách chạy. [Docker Compose local](#docker-compose-local) ·
+[HTTPS một host](PRODUCTION.md) · [Kiến trúc](../docs/ARCHITECTURE.md)
 
 ## Thành phần
 
@@ -34,9 +27,7 @@ compose.production.yml up`, tạo và chown thư mục runtime trên host:
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-cd web
-npm ci
-cp .env.example .env
+(cd web && npm ci && cp -n .env.example .env)
 ```
 
 Root `.env.example` là tài liệu cấu hình; lệnh Python không tự nạp `.env`. Nếu muốn dùng
@@ -47,7 +38,9 @@ cp .env.example .env    # điền giá trị
 set -a; . ./.env; set +a
 ```
 
-Không source file `.env` từ nguồn không tin cậy.
+Chạy các lệnh tiếp theo từ repo root. Điền các biến Web ở mục bên dưới cho DB local đã chọn.
+Đặt cùng `DATABASE_URL` trong môi trường của coordinator. Web đọc `web/.env` khi chạy từ
+`web/`. Chỉ source file môi trường do bạn quản lý.
 
 ## Cấu hình
 
@@ -55,9 +48,9 @@ Không source file `.env` từ nguồn không tin cậy.
 
 | Biến | Mặc định / ý nghĩa |
 |---|---|
-| `ITLR_ARTIFACTS_DIR` | override thư mục artifacts: có thể trỏ **root có `CURRENT.json`** (tự resolve version) hoặc **version/staging phẳng** có `MANIFEST.json`; mặc định `var/artifacts` |
+| `ITLR_ARTIFACTS_DIR` | root có `CURRENT.json` hoặc thư mục release trong `versions/` có `MANIFEST.json`; mặc định `var/artifacts` |
 | `ITLR_ITEMS_CSV`, `ITLR_INTERACTIONS_CSV` | override CSV catalog/interactions |
-| `ITLR_REQUIRE_ARTIFACT_MANIFEST=1` | kiểm SHA256 inventory trước khi nạp pickle |
+| `ITLR_QDRANT_URL`, `ITLR_QDRANT_API_KEY` | URL Qdrant (native mặc định `http://127.0.0.1:6333`) và khóa tùy cấu hình. API luôn kiểm SHA256 artifact manifest trước khi nạp pickle |
 | `ITLR_ADMIN_TOKEN` | bảo vệ `/admin/reload` và `/metrics`; rỗng ⇒ tắt (403) |
 | `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL` | cloud provider ưu tiên khi không ép local; cần quyền gọi trả phí |
 | `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL` | provider OpenAI-compatible |
@@ -84,6 +77,12 @@ Không source file `.env` từ nguồn không tin cậy.
 Sinh secret: `python3 -c 'import secrets; print(secrets.token_urlsafe(48))'` — không đưa
 kết quả vào commit/log/report. Giữ `.env` 0600 và ngoài Git.
 
+Áp dụng schema một lần trước khi đồng bộ catalog vào DB mới:
+
+```bash
+(cd web && npm run migrate)
+```
+
 ## Nạp dữ liệu
 
 Chọn import [snapshot curated hiện tại](../data/README.md) hoặc crawl có kiểm soát.
@@ -101,56 +100,55 @@ vì vắng mặt.
 
 ## Build, probe, activate
 
+Refresh so fingerprint của nội dung và metadata catalog, gồm category override của nguồn.
+Đổi category sẽ tạo candidate mới dù crawl báo không có tài liệu mới; cấu hình giới hạn
+số trang crawl không tự làm thay đổi fingerprint của catalog hiện có.
+
+Probe engine dùng title của một tài liệu trong candidate và yêu cầu kết quả chứa đúng
+ID tài liệu đó. Đây là smoke check tải/search index, không thay benchmark chất lượng.
+Import snapshot giữ metadata nguồn (platform, loại, cấp độ, category) theo cấu hình
+curated; dùng cùng cấu hình nguồn khi so sánh catalog giữa bootstrap và release.
+
+**Khởi tạo từ snapshot trên máy mới.** Sau khi nạp nguồn và chuẩn bị model cache,
+chạy các lệnh dưới đây từ repo root khi API/Web chưa phục vụ và thư mục artifacts còn mới.
+Builder probe rồi đặt version đầu tiên làm active. Coordinator xuất catalog của
+chính version đó và ghi release vào PostgreSQL.
+
 ```bash
+docker compose -p itlr-qdrant -f deploy/qdrant/compose.yaml up -d
 env -u DEEPSEEK_API_KEY -u OPENAI_API_KEY \
   HF_HOME="$PWD/var/hf" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
   ITLR_LLM_LOCAL_ONLY=0 USE_OLLAMA=0 DISABLE_RERANKER=1 \
-  .venv/bin/python scripts/build_all_v2.py --real-only --no-activate
+  .venv/bin/python scripts/build_all_v2.py --real-only
+env -u ITLR_API_URL .venv/bin/python scripts/refresh_pipeline.py --publish-current --sync-web
 ```
 
-- `--real-only` chỉ lấy nguồn thật; bỏ cờ có thể ghép legacy synthetic.
+- Builder mặc định chỉ lấy nguồn thật. `--include-legacy` dành cho thử nghiệm offline.
 - `--with-cf` sinh interactions synthetic và CF (tùy chọn; thiếu CF thì personas/for-you 503).
+- `--no-activate` giữ candidate đã probe ở staging khi chỉ kiểm thử builder.
 - `--online` chỉ khi chủ động cho phép tải model.
 - Tên CLI V2 giữ vì tương thích; builder lưu chunk vectors cho đường V3.
 
-Probe kiểm cấu trúc, hàng/cột, NaN, norm, ID, self-retrieval và nạp engine trong subprocess;
-kết quả trong `MANIFEST.json` là kiểm tra kỹ thuật, không phải đánh giá chất lượng.
+Probe kiểm cấu trúc, hàng/cột, NaN, norm, ID và self-retrieval. Engine nạp collection
+Qdrant theo hash của manifest và thử truy hồi trước khi publish. Với release đã có,
+[nạp collection từ artifacts hiện hành](qdrant/README.md) trước khi chạy API.
 
-Sau khi build/activate, **đồng bộ catalog Web** — bỏ bước này thì item mới có trong search/chat
-nhưng PostgreSQL chưa có row, người dùng bấm khóa học sẽ nhận 404:
-
-```bash
-.venv/bin/python scripts/export_web_catalog.py --refresh   # merge, giữ row cộng đồng
-.venv/bin/python scripts/verify_web_catalog.py             # fail nếu thiếu id/link sai
-cd web && npm run sync                                    # upsert PostgreSQL, không xóa enrollment
-```
-
-`--refresh` cập nhật row crawl, thêm item mới, giữ row cộng đồng do Web append và bỏ row crawl
-cũ khỏi CSV (PostgreSQL không xóa row). `scripts/refresh_pipeline.py` tự chạy export + verify sau
-build; native CLI có thể thêm `--sync-web` khi có `DATABASE_URL`, Node/npm và Web dependencies
-trong cùng môi trường. Image API chỉ có Python; dùng Web container để sync. Audit link nguồn
-(HTTP status/redirect/robots/404) chạy riêng vì cần mạng:
+Với Web/PostgreSQL, chạy coordinator từ checkout đã cài Web dependencies, đặt
+`DATABASE_URL`, `JWT_SECRET` và `ADMIN_PASSCODE` theo môi trường đích. Khi API đang chạy,
+đặt thêm `ITLR_API_URL` và `ITLR_ADMIN_TOKEN` để coordinator reload sau commit.
 
 ```bash
-.venv/bin/python scripts/audit_source_links.py --csv var/data/web_items.csv --limit 50 --json /tmp/link-audit.json
+.venv/bin/python scripts/refresh_pipeline.py --sync-web
+# Đồng bộ lại phiên bản active sau khi restore vào DB mới
+.venv/bin/python scripts/refresh_pipeline.py --publish-current --sync-web
+# Đưa cả PostgreSQL, CSV, snapshot và index về release trước
+.venv/bin/python scripts/refresh_pipeline.py --rollback --sync-web
 ```
 
-Activate version đã probe (không có `--no-activate` thì builder tự activate sau probe):
-
-```python
-from itlr import versioning
-versioning.activate(version="TEN_VERSION_DA_PROBE")
-```
-
-Sau đó reload API:
-
-```bash
-curl -fsS -X POST http://127.0.0.1:8000/admin/reload -H "X-Admin-Token: $ITLR_ADMIN_TOKEN"
-```
-
-`/health` trả `artifacts.version` + `manifest_sha256` của engine đang phục vụ; reload lỗi giữ
-engine cũ. Rollback: `versioning.rollback()` + reload. Không đọc `CURRENT.json` thay cho
-fingerprint engine.
+Mỗi release dùng catalog đã probe của candidate. PostgreSQL nhận cùng version và manifest
+trước khi pointer của CSV/snapshot và `CURRENT.json` đổi. Receipt trong
+`var/data/collect/last_refresh.json` giữ target qua restart. Chạy lại lệnh khi bị gián đoạn.
+Các lệnh Docker tương ứng ở mục 6 bên dưới.
 
 ## Chạy API và Web
 
@@ -160,31 +158,28 @@ khi không có proxy tin cậy:
 ```bash
 env -u DEEPSEEK_API_KEY -u OPENAI_API_KEY \
   HF_HOME="$PWD/var/hf" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
-  ITLR_LLM_LOCAL_ONLY=0 USE_OLLAMA=0 DISABLE_RERANKER=1 ITLR_REQUIRE_ARTIFACT_MANIFEST=1 \
+  ITLR_LLM_LOCAL_ONLY=0 USE_OLLAMA=0 DISABLE_RERANKER=1 \
   .venv/bin/python -m uvicorn itlr.api.server:app \
   --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers
 ```
 
-Database Web (chỉ với DB đích đã kiểm tra):
+Sau khi schema và release đã đồng bộ, chạy Web ở terminal riêng:
 
 ```bash
 cd web
-npm run migrate
-cd ..
-.venv/bin/python scripts/export_web_catalog.py
-cd web
-npm run seed      # upsert, không reset enrollment
 npm run build
 npm start         # hoặc npm run dev
 ```
 
-`npm run sync` để đồng bộ catalog về sau. Exporter mặc định từ chối đích đã tồn tại; dùng `--refresh` để merge có khóa và giữ
-tài liệu cộng đồng. Sync không cung cấp transaction xuyên CSV/SQLite/PostgreSQL.
+Các lần cập nhật sau dùng refresh có `--sync-web` để khóa và publish cùng release.
+Sau lần đồng bộ release đầu tiên, `npm run sync` chỉ chấp nhận các hàng crawl khớp
+release hiện hành. Dùng coordinator cho thay đổi metadata, rút tài nguyên hoặc rollback.
 
 ## Refresh định kỳ
 
 `scripts/refresh_pipeline.py` chạy crawl → build khi có thay đổi → activate sau probe;
-`--no-build` chỉ crawl. Không có cờ `--real-only`, dùng `ITLR_REAL_ONLY=1`. CLI dùng pipeline
+`--no-build` chỉ crawl. Với `--sync-web`, refresh giữ candidate ở staging đến khi
+export, verify và sync PostgreSQL thành công rồi mới activate và reload. Refresh dùng chế độ chỉ lấy nguồn thật của builder. CLI dùng pipeline
 lock, refresh parent dùng refresh lock — chỉ đúng cho writer dùng cùng cơ chế khóa trên Linux
 local. Refresh phát hiện thay đổi content/metadata/membership/policy, giữ fingerprint lần
 build thành công và retry khi build lỗi. Reload tự động cần `ITLR_API_URL` và
@@ -202,7 +197,7 @@ build thành công và retry khi build lỗi. Reload tự động cần `ITLR_AP
 | `/metrics` 403 | chưa đặt token thì chỉ loopback; đặt token thì phải gửi header |
 | Model offline không nạp | `HF_HOME`, cache, quyền đọc; chỉ tải online có chủ đích |
 | Stream dừng/citation lỗi | đọc `error`/`final`; provisional không phải đáp án; kiểm chunk id |
-| Bấm khóa học bị 404 dù search thấy item | catalog Web chưa sync sau build: chạy `export_web_catalog.py --refresh`, `verify_web_catalog.py`, `npm run sync`; DB cũ không tự xóa enrollment |
+| Bấm khóa học bị 404 dù search thấy item | chạy coordinator với `--publish-current --sync-web` và kiểm readiness |
 | Activate lỗi sau khi đổi pointer | đọc `CURRENT.json` + history trước khi retry |
 | Upload 415 | chỉ PNG/JPEG/GIF/WebP/PDF, ≤20 MB, magic bytes đúng |
 | TestClient treo trong sandbox | chạy ngoài sandbox theo quyền được cấp; không skip test |
@@ -232,17 +227,18 @@ guarantee. Lần chạy đầu cần mạng để tải model. Kiểm tra: `dock
 
 ```bash
 cp .env.docker.example .env.docker          # rồi thay mọi REPLACE_* (xem dưới)
-docker compose --env-file .env.docker -f compose.local.yml build
-docker compose --env-file .env.docker -f compose.local.yml up -d postgres
-docker compose --env-file .env.docker -f compose.local.yml run --rm --no-deps web node dist/db/migrate.js
-docker compose --env-file .env.docker -f compose.local.yml run --rm --no-deps web node dist/db/sync-courses.js
-docker compose --env-file .env.docker -f compose.local.yml up -d
-docker compose --env-file .env.docker -f compose.local.yml exec ollama ollama pull qwen2.5:3b
+dc() { docker compose --env-file .env.docker -f compose.local.yml -f compose.release.yml "$@"; }
+dc build api web && dc build release
+dc up -d --wait postgres qdrant
+dc run --rm --no-deps web node dist/db/migrate.js
+dc run --rm --no-deps api python -m scripts.provision_qdrant
+dc run --rm --no-deps release --publish-current --sync-web
+dc up -d --wait
+dc exec ollama ollama pull qwen2.5:3b
 ```
 
-Lệnh trên dùng `var/` hiện có (artifacts + `var/data/web_items.csv`) và quyền bind mount
-phù hợp UID container. Máy mới chưa có dữ liệu:
-làm mục **Dữ liệu và index** trước, rồi migrate/sync. Mở **http://localhost:3000**.
+Lệnh này dùng artifacts đã probe trong `var/`. Máy mới chưa có index làm mục 3 sau
+migration, rồi mới khởi động các service. Mở **http://localhost:3000**.
 
 ### 1. Cấu hình `.env.docker`
 
@@ -279,36 +275,26 @@ CPU vẫn có thể vượt 45s ([certification lịch sử §12](../reports/FIN
 
 ### 3. Dữ liệu và index (máy mới)
 
-Chỉ dùng nguồn thật trong `configs/collect.sources.json`; không tạo URL/nội dung giả. Crawl và
-build chạy trong container API để dùng đúng dependencies:
+Sau khi PostgreSQL healthy và schema đã migrate, chạy release job. Job dùng Python
+của image API và sync tool đã biên dịch của image Web. Hai image phải cùng checkout.
+Compose dùng tên image mặc định `itlr-local-api` và `itlr-local-web`; nếu đặt tên image
+riêng hãy cấu hình `API_IMAGE` và `WEB_IMAGE` khớp với các image vừa build. Image API chỉ
+cài `requirements-runtime.txt`; eval/LTR chạy từ checkout với `requirements-eval.txt`.
 
 ```bash
-dc() { docker compose --env-file .env.docker -f compose.local.yml "$@"; }
-dc run --rm api python scripts/collect_data.py --sources help   # xem nguồn được phép
-dc run --rm api python scripts/collect_data.py                  # ghi var/data/collect/crawl.db
-dc run --rm api python scripts/build_all_v2.py --real-only --online  # cho phép tải model lần đầu
+dc run --rm --no-deps release --force-build --sync-web
 ```
 
-Lần đầu `build_all_v2` tải E5 vào `var/hf` (mount), cần mạng; các lần sau dùng cache. Probe fail
-thì index cũ giữ nguyên. Nếu artifacts đã có trong `var/artifacts`, bỏ qua bước build; chỉ cần
-reload khi vừa activate: `curl -X POST localhost:8000/admin/reload -H "X-Admin-Token: $ITLR_ADMIN_TOKEN"`.
+Nguồn crawl lấy từ `configs/collect.sources.json`, cache model nằm tại `var/hf`.
+Thêm `--online` khi được phép tải model lần đầu.
 
-Sau khi index đổi, đồng bộ catalog Web (nếu bỏ qua, bấm khóa học sẽ 404):
+### 4. Schema PostgreSQL
 
 ```bash
-dc run --rm api python scripts/export_web_catalog.py --refresh
-dc run --rm api python scripts/verify_web_catalog.py
+dc run --rm --no-deps web node dist/db/migrate.js
 ```
 
-### 4. PostgreSQL: migrate và nạp catalog
-
-```bash
-dc run --rm --no-deps web node dist/db/migrate.js        # schema.sql, idempotent
-dc run --rm --no-deps web node dist/db/sync-courses.js   # upsert từ ITEMS_CSV, giữ enrollment
-```
-
-Không có `tsx` trong runtime image nên dùng `node dist/db/*.js`, không dùng `npm run migrate`.
-`sync-courses` upsert theo `item_id`, **không xóa** khóa học/enrollment đang có.
+Migration dùng schema của image Web. Release job thực hiện phần đồng bộ catalog.
 
 ### 5. Khởi động và kiểm tra
 
@@ -317,24 +303,28 @@ dc up -d
 dc ps
 curl -fsS http://127.0.0.1:8000/health        # engine ready, items, fingerprint artifacts
 curl -fsS http://127.0.0.1:3000/health        # Web liveness
-curl -fsS http://127.0.0.1:3000/ready         # PostgreSQL sẵn sàng
+curl -fsS http://127.0.0.1:3000/ready         # Schema, publication và catalog khớp engine
 ```
 
 `/health` API chỉ đổi `artifacts.version/manifest_sha256` sau reload thành công. API healthcheck
 có `start-period` 300s (nạp E5 lần đầu có thể lâu); Web chỉ khởi động khi PostgreSQL healthy và
 API healthy.
 
-### 6. Cập nhật dữ liệu
+### 6. Cập nhật dữ liệu và rollback
+
+Trong cửa sổ bảo trì, dừng traffic và hai server. Dùng cùng `dc` như mục Bắt đầu với Docker.
 
 ```bash
-dc run --rm -e ITLR_API_URL= api python scripts/refresh_pipeline.py --force-build &&
-  dc run --rm --no-deps web node dist/db/sync-courses.js &&
-curl -fsS -X POST http://127.0.0.1:8000/admin/reload -H "X-Admin-Token: $ITLR_ADMIN_TOKEN"
+dc stop web api
+dc run --rm --no-deps release --force-build --sync-web &&
+  dc up -d --wait api web
+curl -fsS http://127.0.0.1:3000/ready
 ```
 
-`refresh_pipeline.py` tự export và verify sau build. Lệnh trên để API reload ở bước cuối,
-sau khi Web đồng bộ PostgreSQL thành công. Nạp `ITLR_ADMIN_TOKEN` vào shell từ cấu hình
-được cấp trước khi chạy. Sync chạy ở Web container vì image API thiếu Node/npm.
+Chỉ mở traffic khi Web `/ready` trả 200 với catalog đã nạp. Nếu publication lỗi, giữ
+traffic đóng và chạy lại release job để hoàn tất receipt. Để rollback trong cửa sổ
+bảo trì, thay `--force-build` bằng `--rollback` và giữ `--sync-web`. Các server khởi
+động mới sẽ đọc release đã commit.
 
 ### 7. Backup và restore
 
@@ -365,9 +355,10 @@ dc logs -f --tail=200 web api
 | Web exit: `Thiếu biến môi trường JWT_SECRET` / `ADMIN_PASSCODE` | `.env.docker` chưa thay `REPLACE_*`; JWT ≥32 ký tự, passcode ≥16; `dc logs web` |
 | Web `DATABASE_URL phải dùng credentials riêng` | mật khẩu còn `postgres/password/changeme`; đổi `POSTGRES_PASSWORD`, tạo lại volume nếu DB đã khởi tạo |
 | `/ready` 503 / `ECONNREFUSED postgres` | PostgreSQL chưa healthy hoặc sai host: trong Compose dùng `postgres:5432`, không `localhost`; `dc ps`, `dc logs postgres` |
-| API 503, log `VersionError`/manifest | thiếu artifacts/probe hoặc manifest SHA sai: build/probe/activate lại; `ITLR_REQUIRE_ARTIFACT_MANIFEST=1` cố ý fail-closed |
+| API 503, log `VersionError`/manifest | thiếu artifacts đã probe hoặc manifest SHA sai: build/probe/activate lại |
+| API 503, log Qdrant chưa sẵn sàng | kiểm URL, kết nối, log Qdrant và collection của đúng release |
 | API 503 sau khi activate | chưa reload: `POST /admin/reload` với token, hoặc `dc restart api`; kiểm `artifacts` fingerprint |
-| Bấm khóa học 404 | PostgreSQL chưa có item mới: `export_web_catalog.py --refresh` → `verify_web_catalog.py` → `sync-courses` |
+| Bấm khóa học 404 | Chạy release job với `--publish-current --sync-web` và kiểm `/ready` |
 | Thiếu embedding E5 / lỗi tải model | `var/hf` rỗng khi offline: bỏ `HF_HUB_OFFLINE`/`TRANSFORMERS_OFFLINE`, cho container tải lần đầu, hoặc mount cache có sẵn vào `/app/var/hf` |
 | API không gọi được Ollama | trong Compose dùng `http://ollama:11434`; nếu Ollama ở host dùng `compose.host-ollama.yml`; kiểm `dc exec api python -c "import urllib.request;print(urllib.request.urlopen('http://ollama:11434/api/tags').status)"` |
 | Cổng bị chiếm (3000/8000/5432/11434) | đổi `WEB_PORT`/`API_PORT`/`POSTGRES_PORT`/`OLLAMA_PORT` trong `.env.docker`; các cổng chỉ bind `127.0.0.1` |

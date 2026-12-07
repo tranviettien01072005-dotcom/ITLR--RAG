@@ -12,6 +12,11 @@ ROOT = Path(__file__).resolve().parents[1]
 RESOURCE_COUNT = len((ROOT / 'data/curated_resources.jsonl').read_text().splitlines())
 
 
+@pytest.fixture(autouse=True)
+def _isolated_web_catalog(tmp_path, monkeypatch):
+    monkeypatch.setenv('ITEMS_CSV', str(tmp_path / 'web_items.csv'))
+
+
 class Lake:
     def __init__(self):
         self.objects = {}
@@ -127,15 +132,12 @@ def _web_rows(monkeypatch, rows):
     import sys
     from types import SimpleNamespace
     class Connection:
-        """Return stable-ID matches for the ID query, all courses for a full scan."""
         def __enter__(self):
             return self
         def __exit__(self, *args):
             pass
         def execute(self, sql, *args):
-            self._rows = list(rows) if 'ANY(' not in sql else [
-                (item_id, link) for item_id, link in rows if item_id in args[0]
-            ]
+            self._rows = rows if 'origin' in sql else [r[:2] for r in rows]
             return self
         def fetchall(self):
             return self._rows
@@ -147,7 +149,7 @@ def test_web_id_collision_rejected_before_sqlite_changes(tmp_path, monkeypatch):
     lake = Lake()
     publish_resources(lake, 'lake', ROOT / 'data/curated_resources.jsonl')
     row = json.loads((ROOT / 'data/curated_resources.jsonl').read_text().splitlines()[0])
-    _web_rows(monkeypatch, [(int(row['item_id']), 'https://community.example/existing')])
+    _web_rows(monkeypatch, [(int(row['item_id']), 'https://community.example/existing', 'community:post:1')])
     with pytest.raises(ValueError, match='Web catalog stable ID conflicts'):
         import_resources(lake, 'lake', tmp_path / 'crawl.db', sync_web=True)
     assert not (tmp_path / 'crawl.db').exists()
@@ -158,7 +160,7 @@ def test_web_url_collision_rejected_before_sqlite_changes(tmp_path, monkeypatch)
     publish_resources(lake, 'lake', ROOT / 'data/curated_resources.jsonl')
     row = json.loads((ROOT / 'data/curated_resources.jsonl').read_text().splitlines()[0])
     # Same URL already exists in the Web catalog under a different stable ID.
-    _web_rows(monkeypatch, [(int(row['item_id']) + 900000, row['link'])])
+    _web_rows(monkeypatch, [(int(row['item_id']) + 900000, row['link'], row['origin'])])
 
     def must_not_import(*args, **kwargs):
         raise AssertionError('snapshot imported despite Web URL conflict')
@@ -280,3 +282,110 @@ def test_sync_reserves_catalog_ids_before_web_transaction(tmp_path, monkeypatch)
         import_resources(lake, 'lake', tmp_path / 'crawl.db', sync_web=True)
     # Failure leaves IDs reserved, so subsequent community uploads cannot reuse them.
     assert max(int(row['item_id']) for row in _read_rows(target)) >= max(lake_ids)
+
+
+def test_learning_snapshot_streams_batches_and_commits_only_complete_files(monkeypatch):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+    import hashlib
+    import sys
+    import pyarrow.parquet as pq
+    from scripts import datalake_sync as sync
+
+    class Cursor:
+        description = [SimpleNamespace(name='id', type_code=23)]
+        position = 0
+
+        def execute(self, statement):
+            assert '*' not in str(statement), 'schema additions must not automatically enter the lake'
+
+        def fetchmany(self, size):
+            assert 0 < size <= 2048
+            rows = [(i,) for i in range(self.position, min(self.position + size, 4097))]
+            self.position += len(rows)
+            return rows
+
+    class Connection:
+        def execute(self, statement):
+            assert 'REPEATABLE READ READ ONLY' in statement
+
+        def cursor(self, name=None):
+            assert name, 'use a server-side cursor to bound libpq memory'
+            return nullcontext(Cursor())
+
+    psycopg = SimpleNamespace(connect=lambda _: nullcontext(Connection()),
+                              sql=SimpleNamespace(SQL=lambda s: s, Identifier=str))
+    monkeypatch.setitem(sys.modules, 'psycopg', psycopg)
+    lake = Lake()
+    manifest = sync.export_learning(lake, 'lake', 'fixture')
+    for info in manifest['tables'].values():
+        payload = lake.objects[info['key']]
+        assert info['rows'] == 4097
+        assert info['sha256'] == hashlib.sha256(payload).hexdigest()
+        parquet = pq.ParquetFile(io.BytesIO(payload))
+        assert parquet.num_row_groups > 1
+        assert parquet.read().to_pydict()['id'] == list(range(4097))
+
+
+def test_lake_import_into_managed_web_catalog_keeps_both_aliases(tmp_path, monkeypatch):
+    import csv
+    from scripts.export_web_catalog import COLS, export
+
+    snapshot = tmp_path / 'approved.jsonl'
+    source = tmp_path / 'source.csv'
+    target = tmp_path / 'web_items.csv'
+    resources = ROOT / 'data/curated_resources.jsonl'
+    first = json.loads(resources.read_text().splitlines()[0])
+    with source.open('w', newline='') as out:
+        writer = csv.DictWriter(out, fieldnames=COLS + ['full_text'], extrasaction='ignore')
+        writer.writeheader()
+        writer.writerow(first)
+    export(source, target, snapshot)
+    old = snapshot.resolve().parent
+    lake = Lake()
+    publish_resources(lake, 'lake', resources)
+    _web_rows(monkeypatch, [])
+    _fake_node(monkeypatch)
+    import_resources(lake, 'lake', tmp_path / 'crawl.db', sync_web=True)
+    assert target.is_symlink() and snapshot.is_symlink()
+    assert snapshot.resolve().parent == target.resolve().parent != old
+    with target.open(newline='') as handle:
+        csv_ids = {int(row['item_id']) for row in csv.DictReader(handle)}
+    assert {int(json.loads(line)['item_id']) for line in snapshot.read_text().splitlines()} == csv_ids
+    assert len(csv_ids) == RESOURCE_COUNT
+
+@pytest.mark.parametrize("existing", ["other_origin", "duplicate_url", "other_spelling"])
+def test_lake_preflight_checks_full_db_identity(tmp_path, monkeypatch, existing):
+    lake = Lake()
+    path = ROOT / 'data/curated_resources.jsonl'
+    publish_resources(lake, 'lake', path)
+    row = json.loads(path.read_text().splitlines()[0])
+    key = int(row['item_id']), row['link'], row['origin']
+    db_rows = {
+        "other_origin": [(key[0], key[1], 'community:post:1')],
+        "duplicate_url": [key, (key[0] + 900000, key[1], key[2])],
+        "other_spelling": [(key[0], key[1] + '#fragment', key[2])],
+    }
+    _web_rows(monkeypatch, db_rows[existing])
+    calls = _fake_node(monkeypatch)
+    with pytest.raises(ValueError, match='Web catalog'):
+        import_resources(lake, 'lake', tmp_path / 'crawl.db', sync_web=True)
+    assert not calls
+    assert not (tmp_path / 'crawl.db').exists()
+    assert not (tmp_path / 'web_items.csv').exists()
+
+
+def test_publish_uses_the_bytes_validated_before_source_replacement(tmp_path, monkeypatch):
+    from scripts import import_curated_snapshot as snapshot
+    lake = Lake()
+    path = tmp_path / 'snapshot.jsonl'
+    original = (ROOT / 'data/curated_resources.jsonl').read_bytes().splitlines()[0]
+    path.write_bytes(original)
+    validate = snapshot.validate_row
+    def replace_source(row, allowed):
+        path.write_bytes(b'{}')
+        return validate(row, allowed)
+    monkeypatch.setattr(snapshot, 'validate_row', replace_source)
+    publish_resources(lake, 'lake', path)
+    published = json.loads(lake.objects[RESOURCE_POINTER])
+    assert lake.objects[published["key"]] == original

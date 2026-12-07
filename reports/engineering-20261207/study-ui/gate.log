@@ -1,0 +1,16 @@
+
+> it-learning-platform@1.0.0 migrate
+> tsx src/db/migrate.ts
+
+[migrate] Đã áp dụng schema.sql — các bảng users/courses/enrollments sẵn sàng.
+EXISTING_SCHEMA_UPGRADE_PASS
+
+> it-learning-platform@1.0.0 sync
+> tsx src/db/sync-courses.ts
+
+[sync] Imported 283 resources; existing enrollments preserved
+Exported 283 real resources to /tmp/itlr-study-ui-r5igxihh/var/data/web_items.csv (283 rows total)
+all 283 resources across candidate/index, web CSV and PostgreSQL verified; missing=0, identity mismatches=0, metadata mismatches=0
+DEPLOY_BROWSER_PASS 1
+DEPLOY_BROWSER_PASS 2
+DEPLOY_BROWSER_TWO_RUNS_PASS; old plans preserved, deploy track stored

@@ -10,9 +10,9 @@ def fake_result(label="debug", accepted=True, p_max=0.9):
     return DecisionResult(
         label=label, probabilities={label: p_max}, p_max=p_max, margin=p_max,
         accepted=accepted, abstain_reason=None if accepted else "below_threshold",
-        model="laya:multilingual", model_digest="digest",
+        model="jev-1.14.0", model_digest="",
         question_version=QUESTION_VERSION, calibration_version="t",
-        backend="ollaya-onnx", elapsed_ms=10.0)
+        backend="typesafe-api", elapsed_ms=10.0)
 
 
 def test_off_mode_is_baseline_and_never_applies(monkeypatch):

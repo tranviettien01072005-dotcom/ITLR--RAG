@@ -21,7 +21,11 @@ def selected_urls(manifest):
     out = []
     for source in manifest['sources']:
         base = source['base_url']
-        if urlsplit(base).scheme != 'https' or urlsplit(base).hostname not in {'docs.python.org','developer.mozilla.org','docs.docker.com','www.postgresql.org','fastapi.tiangolo.com','cheatsheetseries.owasp.org','kubernetes.io'}:
+        if urlsplit(base).scheme != 'https' or urlsplit(base).hostname not in {
+                'docs.python.org', 'developer.mozilla.org', 'docs.docker.com',
+                'www.postgresql.org', 'fastapi.tiangolo.com', 'cheatsheetseries.owasp.org',
+                'kubernetes.io', 'docs.github.com', 'docs.gitlab.com',
+                'scikit-learn.org', 'pytorch.org'}:
             raise ValueError('Only configured official HTTPS hosts are allowed')
         for path in source['paths']:
             url = urljoin(base, path)
@@ -53,7 +57,13 @@ def main():
     result = {'selection':manifest['selection'], 'attempted':len(pages), 'ok':[], 'failed':[], 'retrieved_at':utcnow()}
     try:
         for s in manifest['sources']:
-            store.upsert_source(Source(s['source_id'],'web',s['source_id'],s['author'],s['base_url'],True,s['license'],lang=s.get('lang','en')).as_dict())
+            store.upsert_source(Source(
+                s['source_id'], 'web', s['source_id'],
+                s.get('platform', s['author']), s['base_url'], True,
+                s['license'], lang=s.get('lang', 'en'),
+                type_label=s.get('type_label', 'Tài liệu'),
+                level_label=s.get('level_label', 'Trung cấp'),
+                category=s.get('category', '')).as_dict())
         for s,url in pages:
             key = content_key(url)
             old = store.get_doc_by_key(key)

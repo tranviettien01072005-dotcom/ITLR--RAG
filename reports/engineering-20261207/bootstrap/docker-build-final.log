@@ -1,0 +1,56 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.47kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 116B done
+#3 DONE 0.0s
+
+#4 [1/9] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#4 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 12.68kB done
+#5 DONE 0.0s
+
+#6 [2/9] WORKDIR /app
+#6 CACHED
+
+#7 [3/9] COPY requirements-runtime.txt requirements-cpu-py312.lock ./
+#7 CACHED
+
+#8 [4/9] RUN pip install --no-cache-dir --no-deps --index-url https://download.pytorch.org/whl/cpu -c requirements-cpu-py312.lock torch     && pip install --no-cache-dir -r requirements-runtime.txt -c requirements-cpu-py312.lock
+#8 CACHED
+
+#9 [5/9] COPY itlr ./itlr
+#9 DONE 0.0s
+
+#10 [6/9] COPY configs ./configs
+#10 DONE 0.0s
+
+#11 [7/9] COPY scripts ./scripts
+#11 DONE 0.1s
+
+#12 [8/9] RUN python -c "import itlr.api.server"     && python -c "import itlr.collect.runner; import itlr.indexv2; import itlr.versioning"
+#12 DONE 7.6s
+
+#13 [9/9] RUN mkdir -p /app/var/artifacts /app/var/data/collect /app/var/hf     && useradd --uid 10001 --create-home --shell /usr/sbin/nologin itlr     && chown -R itlr:itlr /app
+#13 DONE 0.8s
+
+#14 exporting to image
+#14 exporting layers
+#14 exporting layers 0.3s done
+#14 exporting manifest sha256:afb080ca294f15e2f15c6a0f680ca34fa39092f608c453b4616d2e63fdb51897 0.0s done
+#14 exporting config sha256:df3fe72df609787031897f6153949497b5abf4b346840189b5567eb59d6dae76 0.0s done
+#14 exporting attestation manifest sha256:985dff6c03688746429ab09d2bdd7272098c0fab41926fc6b39828eb98b3c0d4 0.0s done
+#14 exporting manifest list sha256:5d33ffbb131bd3f4e6a3694c1b7f7d96c6d4daf95c35483299d7a9e15fdf71d6 0.0s done
+#14 naming to docker.io/library/itlr-api:bootstrap-20261207
+#14 naming to docker.io/library/itlr-api:bootstrap-20261207 done
+#14 unpacking to docker.io/library/itlr-api:bootstrap-20261207 0.1s done
+#14 DONE 0.6s

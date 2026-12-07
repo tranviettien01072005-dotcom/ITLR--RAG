@@ -20,13 +20,13 @@ os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from itlr import config
-from itlr.core.embeddings import encode_passages, load_model, meta_from_preset, resolve_preset
+from itlr.core.embeddings import encode_passages, load_release_model, meta_from_preset, pin_encoder, resolve_preset
 from itlr.core.recommender import strip_accents
 
 ARTIFACTS = str(config.ARTIFACTS_DIR)
 
 
-def build_char_index(items):
+def write_char_index(items, out_dir):
     """Char n-gram TF-IDF (bỏ dấu) trên title+topics+category — chịu lỗi chính tả/thiếu dấu."""
     searchable = [
         strip_accents(f"{r['title']} {r['topics']} {r['category']}")
@@ -34,11 +34,16 @@ def build_char_index(items):
     ]
     vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 4), min_df=1)
     matrix = vec.fit_transform(searchable)
-    with open(os.path.join(ARTIFACTS, "char_vectorizer.pkl"), "wb") as f:
+    with open(os.path.join(out_dir, "char_vectorizer.pkl"), "wb") as f:
         pickle.dump(vec, f)
-    with open(os.path.join(ARTIFACTS, "char_matrix.pkl"), "wb") as f:
+    with open(os.path.join(out_dir, "char_matrix.pkl"), "wb") as f:
         pickle.dump(matrix, f)
-    print(f"Đã lưu char_vectorizer.pkl + char_matrix.pkl {matrix.shape}")
+    return matrix.shape
+
+
+def build_char_index(items):
+    shape = write_char_index(items, ARTIFACTS)
+    print(f"Đã lưu char_vectorizer.pkl + char_matrix.pkl {shape}")
 
 
 def build_text(row):
@@ -58,9 +63,9 @@ def main():
     n = len(items)
     print(f"Items: {n}")
 
-    preset = resolve_preset()
+    preset = pin_encoder(resolve_preset())
     print(f"Embedding model: {preset['model_name']}")
-    model = load_model(preset["model_name"])
+    model = load_release_model(preset)
     texts = [build_text(row) for _, row in items.iterrows()]
     embeddings = encode_passages(model, texts, preset, batch_size=64, show_progress_bar=True)
 
@@ -69,17 +74,6 @@ def main():
     with open(os.path.join(ARTIFACTS, "search_meta.pkl"), "wb") as f:
         pickle.dump(meta_from_preset(preset), f)
     print(f"Đã lưu embeddings.pkl {embeddings.shape} + search_meta.pkl")
-
-    try:
-        from itlr.core.ann import build_ann
-
-        backend = build_ann(embeddings, ARTIFACTS)
-        if backend:
-            print(f"Đã build chỉ mục ANN ({backend}) -> ann_index.*")
-        else:
-            print("Bỏ qua ANN (chưa cài faiss/hnswlib) — app sẽ brute-force như cũ.")
-    except Exception as exc:
-        print(f"Bỏ qua ANN do lỗi: {exc}")
 
     build_char_index(items)
 

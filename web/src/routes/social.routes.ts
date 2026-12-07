@@ -7,7 +7,7 @@ import { requireAuth, signToken, setAuthCookie } from "../middleware/auth";
 import { friendStatus, areFriends } from "../services/social";
 import { fetchPosts } from "../services/posts";
 import { sendToUser, isOnline } from "../services/realtime";
-import { sendBufferWithRange } from "../services/http-range";
+import { sendVideo } from "../services/http-range";
 import { IMAGE_EXTENSIONS, PDF_EXTENSIONS, uploadExtension, uploadName } from "../services/upload-files";
 import { UserCard, ProfileRow, DmRow, DmMediaRow, DmSharedPost, DmSharedCourse } from "../db/types";
 
@@ -59,7 +59,7 @@ async function enrichMessages(rows: DmRow[]): Promise<DmRow[]> {
   const courses: Record<number, DmSharedCourse> = {};
   if (courseIds.length) {
     const cs = await query<DmSharedCourse>(
-      "SELECT item_id, title, type, category FROM courses WHERE item_id = ANY($1::int[])",
+      "SELECT item_id, title, type, category FROM courses_available WHERE item_id = ANY($1::int[])",
       [courseIds]
     );
     cs.forEach((c) => (courses[c.item_id] = c));
@@ -246,7 +246,7 @@ socialRouter.post(
 
     let sharedCourseId: number | null = parseInt(req.body?.shared_course_id, 10);
     if (Number.isNaN(sharedCourseId)) sharedCourseId = null;
-    else if (!(await query("SELECT 1 FROM courses WHERE item_id=$1", [sharedCourseId])).length)
+    else if (!(await query("SELECT 1 FROM courses_available WHERE item_id=$1", [sharedCourseId])).length)
       return res.status(404).json({ error: "Khóa học không tồn tại." });
 
     if (!content && !image && !video && !doc && !sharedPostId && !sharedCourseId) {
@@ -410,6 +410,7 @@ socialRouter.get("/api/messages/media/:id/:kind", requireAuth, async (req, res) 
   const id = parseInt(req.params.id, 10);
   const kind = req.params.kind;
   if (Number.isNaN(id) || !["image", "video", "doc"].includes(kind)) return res.status(404).send("Not found");
+  if (kind === "video") return sendVideo(req, res, "direct_messages", id);
   const rows = await query<DmMediaRow>(
     `SELECT sender_id, recipient_id, ${kind}_data AS data, ${kind}_mime AS mime, doc_original
        FROM direct_messages WHERE id=$1`, [id]
@@ -418,11 +419,6 @@ socialRouter.get("/api/messages/media/:id/:kind", requireAuth, async (req, res) 
   const me = req.user!.id;
   if (!m || !m.data) return res.status(404).send("Not found");
   if (m.sender_id !== me && m.recipient_id !== me) return res.status(403).send("Forbidden");
-
-  if (kind === "video") {
-    sendBufferWithRange(req, res, m.data, m.mime || "video/mp4");
-    return;
-  }
 
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");

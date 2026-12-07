@@ -1,0 +1,39 @@
+{
+  "scope": "shared study UI, dashboard, learning, chat and Journey",
+  "web_tests": 306,
+  "typecheck": "PASS",
+  "lint": "PASS",
+  "build": "PASS",
+  "browser": {
+    "runs": 2,
+    "widths": [
+      1440,
+      390,
+      320
+    ],
+    "stack": "isolated PostgreSQL, FastAPI, Express, 283 real sources",
+    "cases": [
+      "responsive no horizontal overflow",
+      "mobile menu navigation",
+      "keyboard radio choice",
+      "diagnostic v2 submission",
+      "roadmap project link",
+      "create project and preserve old plan",
+      "static submission review and reload"
+    ],
+    "page_exceptions": 0,
+    "http_5xx": 0,
+    "generation": false
+  },
+  "contrast": {
+    "main_text": 11.42,
+    "muted_text": 5.37,
+    "primary_button": 6.5
+  },
+  "limitations": [
+    "Not a full WCAG audit",
+    "Real-model generation not tested in this UI scope",
+    "No new Python changes; full Python suite not rerun"
+  ],
+  "independent_review": "no blockers"
+}

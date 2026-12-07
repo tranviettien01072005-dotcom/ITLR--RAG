@@ -28,7 +28,6 @@ env -u DEEPSEEK_API_KEY -u OPENAI_API_KEY \
   HF_HOME="$PWD/var/hf" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
   USE_OLLAMA=1 OLLAMA_MODEL=qwen2.5:3b OLLAMA_TIMEOUT=45 \
   DISABLE_RERANKER=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 \
-  ITLR_REQUIRE_ARTIFACT_MANIFEST=1 \
   .venv/bin/python -m uvicorn itlr.api.server:app \
   --host 127.0.0.1 --port 8000 --workers 1 --no-proxy-headers
 ```
@@ -38,8 +37,9 @@ stream; đặt quá lớn không biến request chậm thành đạt SLO. `USE_O
 template/extractive — phải giữ đúng nhãn mode khi lưu kết quả.
 
 Reranker CrossEncoder (`BAAI/bge-reranker-base`) bật mặc định khi có model; lệnh mẫu ở
-đây tắt bằng `DISABLE_RERANKER=1` vì chưa đo chất lượng/latency trên CPU. Nếu model thiếu,
-engine log WARNING và giữ thứ tự retrieval. Bật lại phải đo trước khi kết luận.
+đây tắt bằng `DISABLE_RERANKER=1`. Trên tập release 23 truy vấn với E5, BGE giữ Recall@5
+ở 0,929 trong khi p95 tăng từ 138 ms lên 7.304 ms. Xem [đối chứng CPU](../reports/engineering-20261207/rag/RESULTS.md).
+Để chạy đối chứng có BGE, đặt `DISABLE_RERANKER=0` và khởi động engine mới.
 
 ## Hiệu năng thực đo (i7-8650U, 8 thread, CPU-only)
 

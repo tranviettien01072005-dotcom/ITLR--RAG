@@ -1,0 +1,34 @@
+
+> it-learning-platform@1.0.0 migrate
+> tsx src/db/migrate.ts
+
+[migrate] Đã áp dụng schema.sql — các bảng users/courses/enrollments sẵn sàng.
+
+> it-learning-platform@1.0.0 sync
+> tsx src/db/sync-courses.ts
+
+[sync] Imported 283 resources; existing enrollments preserved
+Exported 283 real resources to /tmp/itlr-account-social-qvbjnxqj/var/data/web_items.csv (283 rows total)
+all 283 resources across candidate/index, web CSV and PostgreSQL verified; missing=0, identity mismatches=0, metadata mismatches=0
+API /search?q=Python&min_pct=0 6 distinct results
+API /search?q=Python 8 distinct results
+locator.click: Error: strict mode violation: locator('form[action="/register"] button') resolved to 3 elements:
+    1) <button id="genpass" type="button" class="btn-ghost pw-gen" title="Tạo mật khẩu mạnh">Tạo</button> aka getByRole('button', { name: 'Tạo', exact: true })
+    2) <button type="button" id="togglepw" title="Hiện/ẩn" class="btn-ghost pw-eye" aria-label="Hiện/ẩn mật khẩu">👁</button> aka getByRole('button', { name: 'Hiện/ẩn mật khẩu' })
+    3) <button type="submit" class="btn-primary block">Tạo tài khoản</button> aka getByRole('button', { name: 'Tạo tài khoản' })
+
+Call log:
+[2m  - waiting for locator('form[action="/register"] button')[22m
+
+    at user (/tmp/itlr-account-social-qvbjnxqj/browser.cjs:18:102)
+    at async /tmp/itlr-account-social-qvbjnxqj/browser.cjs:25:11 {
+  log: [ `  - waiting for locator('form[action="/register"] button')` ]
+}
+Traceback (most recent call last):
+  File "/tmp/itlr-account-social-qvbjnxqj/gate.py", line 116, in <module>
+    sp.run(['node',str(work/'browser.cjs'),str(expected_file)],cwd=work,check=True)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trantien/.local/share/uv/python/cpython-3.14.9-linux-x86_64-gnu/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['node', '/tmp/itlr-account-social-qvbjnxqj/browser.cjs', '/tmp/itlr-account-social-qvbjnxqj/expected.json']' returned non-zero exit status 1.

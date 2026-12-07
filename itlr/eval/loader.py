@@ -1,6 +1,6 @@
 """Tiện ích nạp RankContext dùng chung cho các script đánh giá (tránh lặp code).
 
-Gói load_engine (model/ann/reranker/embeddings) + retrieval_model + popularity CF thành
+Gói load_engine (model/reranker/embeddings) + retrieval_model + popularity CF thành
 một RankContext (pipeline.py). Nạp artifacts MỘT lần qua load_engine (@lru_cache).
 """
 
@@ -26,7 +26,6 @@ def build_rank_context(with_ltr: bool = False) -> P.RankContext:
         char_vectorizer=si["char_vectorizer"],
         char_matrix=si["char_matrix"],
         query_prefix=si.get("query_prefix", ""),
-        ann=si.get("ann"),
         reranker=si.get("reranker"),
         cf_popularity=(engine.cf_model or {}).get("popularity"),
     )

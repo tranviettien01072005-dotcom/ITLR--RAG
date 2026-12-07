@@ -1,0 +1,15 @@
+{
+  "pass": true,
+  "mode": "real static rubric, no generation",
+  "cases": [
+    "auto deploy routing",
+    "devops quiz",
+    "no FastAPI tasks",
+    "persisted deploy project",
+    "text submission",
+    "static review passes first task",
+    "next task/reload"
+  ],
+  "page_errors": [],
+  "http5xx": []
+}

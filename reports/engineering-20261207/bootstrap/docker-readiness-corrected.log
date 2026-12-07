@@ -1,0 +1,1 @@
+{"observed": {"/live": 200, "/ready": 503, "/health": 503, "/metrics": 200}, "metrics_scope": "loopback allowed by _metrics_allowed"}

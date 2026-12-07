@@ -39,3 +39,12 @@ Validation or its linked report. Keep synthetic data and simulated labels explic
 missing integration evidence with unit-test counts, weaken quality gates, delete the BM25 shim,
 activate artifacts or migrate runtime data as part of documentation maintenance. Commit/push,
 paid calls and public deployment require authorization in the current request.
+
+## 2026-12-07 — Qdrant Hybrid RAG
+- [ ] Record current-tree FAISS baseline and frozen dataset hashes.
+- [ ] Implement release-verified Qdrant backend with bounded parallel retrieval and RRF.
+- [ ] Integrate engine/configuration, explicit provisioning and rollback.
+- [ ] Improve chunk context, evidence dedup and bounded candidate pool with regression tests.
+- [ ] Hide technical threshold controls; preserve API compatibility.
+- [ ] Benchmark Qdrant/hybrid/reranker quality, no-answer, CPU, RSS and latency.
+- [ ] Run real isolated stack/browser and final regression; review and document limits.

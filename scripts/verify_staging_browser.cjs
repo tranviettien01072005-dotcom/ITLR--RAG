@@ -16,6 +16,10 @@ if (
 }
 if (!process.env.ITLR_STAGING_PDF)
   throw new Error("ITLR_STAGING_PDF must name a valid fixture PDF");
+// The public snapshot exercises the same Web assertions against the neural API.
+const realCatalog = process.env.ITLR_STAGING_CATALOG === "curated-20261206";
+const courseId = realCatalog ? 5116 : 700001;
+const courseTitle = realCatalog ? "13. What Now?" : "Python introduction fixture";
 (async () => {
   const browser = await chromium.launch({
     executablePath: process.env.ITLR_CHROMIUM_EXECUTABLE || undefined,
@@ -55,7 +59,12 @@ if (!process.env.ITLR_STAGING_PDF)
     assert.equal(response.status(), 403);
     await page.goto(base + "/learning");
     await page.locator("#goal").fill("Learn isolated Python fixtures");
-    for (const [i, a] of [1, 0, 2].entries())
+    const diagnosticAnswers = [1, 0, 2, 1, 0, 2];
+    assert.equal(
+      await page.locator("#diagnostic-form .learning-question").count(),
+      diagnosticAnswers.length,
+    );
+    for (const [i, a] of diagnosticAnswers.entries())
       await page.locator(`input[name=q${i}][value="${a}"]`).check();
     await Promise.all([
       page.waitForResponse(
@@ -83,9 +92,9 @@ if (!process.env.ITLR_STAGING_PDF)
       "40",
     );
     await page.goto(base + "/search?q=python");
-    assert((await page.content()).includes("Python introduction fixture"));
+    assert((await page.innerText("body")).includes(courseTitle));
     await page.goto(base + "/chat");
-    await page.locator("#chatinput").fill("Explain fixture Python");
+    await page.locator("#chatinput").fill(realCatalog ? "Giải thích Python list comprehension" : "Explain fixture Python");
     const streamPromise = page.waitForResponse((r) =>
       r.url().endsWith("/api/chat/stream"),
     );
@@ -102,13 +111,20 @@ if (!process.env.ITLR_STAGING_PDF)
       .filter((s) => s.startsWith("data:"))
       .map((s) => JSON.parse(s.slice(5)));
     const final = events.find((e) => e.type === "final");
-    assert(final);
+    assert.equal(events.filter((e) => e.type === "final").length, 1);
+    assert.equal(events.at(-1).type, "done");
+    assert(final.response.trim() && Number.isInteger(final.conversation_id));
+    if (realCatalog) assert(final.sources.length > 0);
     assert(!events.some((e) => e.type === "error"));
-    await page.waitForTimeout(500);
+    await page.waitForFunction(() => document.querySelector("#chatlog").dataset.conv !== "");
+    const rendered = await page.locator(".msg.assistant .chat-answer").innerText();
+    assert(rendered.trim());
     await page.goto(base + "/chat?c=" + final.conversation_id);
-    assert((await page.content()).includes("Fixture answer"));
+    const persisted = await page.locator(".msg.assistant .chat-answer").innerText();
+    assert.equal(persisted, rendered);
+    if (!realCatalog) assert(persisted.includes("Fixture answer"));
     response = await context.request.post(
-      base + "/api/courses/700001/attachments",
+      base + `/api/courses/${courseId}/attachments`,
       {
         headers: { "x-csrf-token": await csrf(context) },
         multipart: {
@@ -122,7 +138,7 @@ if (!process.env.ITLR_STAGING_PDF)
     );
     assert.equal(response.status(), 415);
     response = await context.request.post(
-      base + "/api/courses/700001/attachments",
+      base + `/api/courses/${courseId}/attachments`,
       {
         headers: { "x-csrf-token": await csrf(context) },
         multipart: {
@@ -138,7 +154,7 @@ if (!process.env.ITLR_STAGING_PDF)
     );
     assert.equal(response.status(), 400);
     response = await context.request.post(
-      base + "/api/courses/700001/attachments",
+      base + `/api/courses/${courseId}/attachments`,
       {
         headers: { "x-csrf-token": await csrf(context) },
         multipart: {
@@ -181,17 +197,19 @@ if (!process.env.ITLR_STAGING_PDF)
       data: { message: "forbidden", conversation_id: final.conversation_id },
     });
     assert.equal(response.status(), 404);
+    await page.goto(base + "/dashboard");
     await page.locator('form[action="/logout"] button').click();
-    await page.waitForURL("**/login");
+    await page.goto(base + "/learning");
+    assert.equal(new URL(page.url()).pathname, "/login");
     await page.locator("[name=email]").fill(email);
     await page.locator("[name=password]").fill(password);
     await Promise.all([
-      page.waitForURL("**/dashboard"),
+      page.waitForURL("**/learning"),
       page.locator('form[action="/login"] button[type=submit]').click(),
     ]);
     assert.deepEqual(errors, []);
     const result = {
-      scope:
+      scope: realCatalog ? "Chromium -> Express -> PostgreSQL + curated RAG API" :
         "Real Chromium -> Express -> isolated PostgreSQL; RAG upstream is explicit HTTP fixture (not neural API/LLM)",
       registration: true,
       login: true,
@@ -199,7 +217,8 @@ if (!process.env.ITLR_STAGING_PDF)
       anonymousDenied: true,
       adminDenied: true,
       crossUserChatDenied: true,
-      searchFixture: true,
+      catalogMode: realCatalog ? "curated" : "fixture",
+      searchFixture: !realCatalog,
       chatStream: events.map((e) => e.type),
       persistedChat: true,
       progressPersisted: 40,

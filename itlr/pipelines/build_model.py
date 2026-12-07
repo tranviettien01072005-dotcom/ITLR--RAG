@@ -5,6 +5,7 @@ Algorithms: Multi-field TF-IDF + BM25 + Hybrid Scoring v2 + MMR
 Run: python build_model.py
 """
 
+import logging
 import os
 import pickle
 import sys
@@ -93,7 +94,7 @@ def load_catalog_items(path=None) -> "pd.DataFrame":
         print(f"[!] Đã bỏ {dropped} items khuyết cột cốt lõi {core} (không thể index).")
     fill = [c for c in ("topics", "instructor", "platform", "link", "level", "type")
             if c in items.columns]
-    items[fill] = items[fill].fillna("")
+    items[fill] = items[fill].astype(object).fillna("")
     return items
 
 
@@ -119,7 +120,14 @@ def main():
     for field in fields:
         corpus = build_field_corpus(items, field)
         vectorizer = create_vectorizer()
-        matrices[field] = vectorizer.fit_transform(corpus)
+        try:
+            matrices[field] = vectorizer.fit_transform(corpus)
+        except ValueError as exc:
+            # Fusion supports missing fields. Keep the full index and other fit errors strict.
+            if field == "full" or not str(exc).startswith(("empty vocabulary", "After pruning, no terms remain")):
+                raise
+            logging.getLogger(__name__).warning("Omitting TF-IDF field %s: %s", field, exc)
+            continue
         vectorizers[field] = vectorizer
 
     raw_docs = [

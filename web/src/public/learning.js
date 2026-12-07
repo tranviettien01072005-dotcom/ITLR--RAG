@@ -20,7 +20,7 @@
   diagnostic?.addEventListener('submit', event => {
     event.preventDefault();
     const data = new FormData(diagnostic);
-    submit(diagnostic, '/api/learning/diagnostic', { track: diagnostic.dataset.track, goal: data.get('goal'), answers: [0, 1, 2].map(i => Number(data.get(`q${i}`))) });
+    submit(diagnostic, '/api/learning/diagnostic', { track: diagnostic.dataset.track, goal: data.get('goal'), assessment_version: diagnostic.dataset.version, weekly_minutes: Number(data.get('weekly_minutes')), answers: Array.from(diagnostic.querySelectorAll('.learning-question')).map((_, i) => data.has(`q${i}`) ? Number(data.get(`q${i}`)) : null) });
   });
   document.querySelectorAll('.learning-progress-form').forEach(form => form.addEventListener('submit', event => {
     event.preventDefault();

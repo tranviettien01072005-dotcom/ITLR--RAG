@@ -1,4 +1,4 @@
-"""Deterministic plan templates for the single MVP project.
+"""Deterministic plans selected from the learner project and goal.
 
 The learner's self-assessment changes pace, hint depth and estimated duration,
 not the acceptance bar. Each task has explicit deliverable, criteria and evidence.
@@ -7,7 +7,10 @@ not the acceptance bar. Each task has explicit deliverable, criteria and evidenc
 from __future__ import annotations
 
 import math
-from typing import Iterable
+import re
+import unicodedata
+
+from itlr.agent import deployment
 
 from itlr.agent.contracts import (
     CriterionSpec,
@@ -20,6 +23,14 @@ from itlr.agent.contracts import (
 
 PROJECT_TITLE = "API quản lý chi tiêu bằng Python/FastAPI"
 
+MILESTONE_REASONS = (
+    "Có luồng đọc và ghi cơ bản để kiểm tra các thay đổi sau đó.",
+    "Chốt dữ liệu hợp lệ và cách trả lỗi trước khi lưu dữ liệu.",
+    "Giữ dữ liệu sau khi ứng dụng khởi động lại.",
+    "Giới hạn quyền ghi sau khi luồng đọc và lưu đã ổn định.",
+    "Ghi lại cách chạy và các trường hợp cần kiểm tra trước khi bàn giao.",
+)
+
 RESOURCE_QUERIES = {
     1: "FastAPI tạo endpoint POST GET dữ liệu Python",
     2: "FastAPI Pydantic validation HTTPException xử lý lỗi",
@@ -27,6 +38,21 @@ RESOURCE_QUERIES = {
     4: "FastAPI API key authentication HTTPBearer bảo vệ endpoint",
     5: "pytest FastAPI TestClient kiểm thử endpoint",
 }
+
+
+def project_for_goal(goal: str) -> str:
+    normalized = ''.join(c for c in unicodedata.normalize('NFD', goal.lower())
+                         if unicodedata.category(c) != 'Mn').replace('đ', 'd')
+    return ('deploy-app' if re.search(r'\b(deploy(?:ment)?|docker|devops|trien khai)\b', normalized)
+            else 'expense-api')
+
+
+def resolve_project(req: PlanRequest) -> str:
+    return project_for_goal(req.goal) if req.project_slug == 'auto' else req.project_slug
+
+
+def resource_queries(req: PlanRequest) -> dict[int, str]:
+    return deployment.RESOURCE_QUERIES if resolve_project(req) == 'deploy-app' else RESOURCE_QUERIES
 
 
 def _c(cid: str, label: str, kind: str, target: str = "", required: bool = True) -> CriterionSpec:
@@ -317,25 +343,36 @@ def _tasks(level: str) -> list[MilestoneSpec]:
 
 def build_plan(req: PlanRequest, resources: dict[int, list[ResourceRef]] | None = None) -> PlanResponse:
     resources = resources or {}
-    milestones = _tasks(req.level)
+    project = resolve_project(req)
+    is_deployment = project == "deploy-app"
+    milestones = deployment.tasks(req.level) if is_deployment else _tasks(req.level)
+    reasons = deployment.MILESTONE_REASONS if is_deployment else MILESTONE_REASONS
+    elapsed = 60 if req.level == "beginner" else 0
     for milestone in milestones:
+        minutes = sum(task.estimated_minutes for task in milestone.tasks)
+        first_week = elapsed // req.weekly_minutes + 1
+        elapsed += minutes
+        last_week = math.ceil(elapsed / req.weekly_minutes)
+        window = str(first_week) if first_week == last_week else f"{first_week}–{last_week}"
+        milestone.outcome += (
+            f" Vì sao: {reasons[milestone.position - 1]}"
+            f" Dự kiến tuần {window} ({minutes} phút)."
+        )
         refs = list(resources.get(milestone.position, []))[:2]
         if not refs:
             continue
         for task in milestone.tasks:
             task.resources = refs
 
-    total_minutes = sum(task.estimated_minutes for m in milestones for task in m.tasks)
-    if req.level == "beginner":
-        total_minutes += 60
-    weeks = max(1, math.ceil(total_minutes / max(60, req.weekly_minutes)))
+    weeks = math.ceil(elapsed / req.weekly_minutes)
     got_resources = sum(1 for m in milestones if m.tasks and m.tasks[0].resources)
     resource_status = ("ok" if got_resources == len(milestones)
                        else "partial" if got_resources else "unavailable")
     self_note = {0: "tự đánh giá mới bắt đầu", 1: "tự đánh giá đã làm quen",
                  2: "tự đánh giá khá tự tin"}[req.self_rating]
     assumptions = [
-        "MVP chỉ gồm một dự án: API quản lý chi tiêu bằng Python/FastAPI.",
+        ("Thực hành deploy ứng dụng có sẵn, không yêu cầu đổi ngôn ngữ hoặc framework."
+         if is_deployment else "Dự án: API quản lý chi tiêu bằng Python/FastAPI."),
         f"Đầu vào: quiz {req.quiz_score}/3, {self_note}, {req.weekly_minutes} phút/tuần.",
         "Quiz và tự đánh giá chỉ điều chỉnh nhịp và độ chi tiết gợi ý; không chứng nhận năng lực.",
         "Đánh giá bài nộp là review tĩnh bằng AST/luật; hệ thống không chạy code của bạn.",
@@ -346,8 +383,8 @@ def build_plan(req: PlanRequest, resources: dict[int, list[ResourceRef]] | None 
     if req.level == "beginner":
         assumptions.append("Có 60 phút bổ sung cho việc làm quen môi trường và đọc lỗi.")
     return PlanResponse(
-        project_slug=req.project_slug,
-        title=PROJECT_TITLE,
+        project_slug=project,
+        title=deployment.PROJECT_TITLE if is_deployment else PROJECT_TITLE,
         summary=(f"Kế hoạch {len(milestones)} mốc, "
                  f"{sum(len(m.tasks) for m in milestones)} nhiệm vụ, dự kiến {weeks} tuần "
                  f"với {req.weekly_minutes} phút/tuần. Mục tiêu: {req.goal}"),
@@ -362,9 +399,3 @@ def build_plan(req: PlanRequest, resources: dict[int, list[ResourceRef]] | None 
             "LLM chỉ soạn phản hồi; kết quả đạt/chưa đạt do rubric server-side quyết định.",
         ],
     )
-
-
-def all_task_slugs() -> Iterable[str]:
-    for milestone in _tasks("beginner"):
-        for task in milestone.tasks:
-            yield task.slug

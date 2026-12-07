@@ -42,6 +42,7 @@ from itlr.decision import runtime as decision_runtime  # noqa: E402
 from itlr.observability import metrics as obs  # noqa: E402
 from itlr.observability.tracing import init_tracing, span  # noqa: E402
 from itlr.engine import load_engine  # noqa: E402
+from itlr.retrieval.qdrant_index import RetrievalUnavailable  # noqa: E402
 from itlr.retrieval.service import DEFAULT_SEARCH_MIN_PCT  # noqa: E402
 from itlr.versioning import VersionError  # noqa: E402
 
@@ -194,7 +195,9 @@ async def lifespan(_app):
             "(staging → probe → activate; chi tiết: python -m itlr.indexv2)\n"
             "CF (cf_model.pkl) là tùy chọn: không có thì /api/personas, /api/for-you trả 503."
         )
-    decision_runtime.startup()
+    except RetrievalUnavailable:
+        _log("[!] Qdrant chưa sẵn sàng cho phiên bản hiện hành.")
+    await asyncio.to_thread(decision_runtime.startup)
     try:
         yield
     finally:
@@ -203,6 +206,12 @@ async def lifespan(_app):
 
 app = FastAPI(title="IT Learning Recommender API", version="1.0.0", lifespan=lifespan)
 app.include_router(agent_router)
+
+
+@app.exception_handler(RetrievalUnavailable)
+async def _retrieval_unavailable(_request, _exc):
+    _log("[!] Backend truy hồi tạm thời không khả dụng.")
+    return JSONResponse(status_code=503, content={"detail": "Dịch vụ tìm kiếm tạm thời không khả dụng."})
 
 
 class _BodyTooLarge(Exception):
@@ -298,10 +307,10 @@ def ready():
 @app.get("/health")
 def health():
     """Liveness/readiness: engine đã nạp được artifacts chưa + CF đang bật/tắt."""
-    try:
-        eng = load_engine()
-    except (FileNotFoundError, VersionError):
-        raise _artifact_load_error()
+    eng = _engine()
+    chunks = (getattr(eng, "search_index", None) or {}).get("chunks")
+    if hasattr(chunks, "verify_available"):
+        chunks.verify_available()
     fingerprint = getattr(eng, "artifact_fingerprint", None) or {}
     items = int(len(eng.items)) if getattr(eng, "items", None) is not None else 0
     obs.set_artifact_info(fingerprint.get("version"), fingerprint.get("manifest_sha256"), items)

@@ -1,0 +1,44 @@
+F..                                                                      [100%]
+=================================== FAILURES ===================================
+___ test_engine_probe_checks_a_resource_in_the_candidate[returned_ids0-True] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7774b1ee1940>
+tmp_path = PosixPath('/tmp/pytest-of-trantien/pytest-172/test_engine_probe_checks_a_res0')
+returned_ids = [7], expected = True
+
+    @pytest.mark.parametrize('returned_ids, expected', [([7], True), ([], False), ([8], False)])
+    def test_engine_probe_checks_a_resource_in_the_candidate(monkeypatch, tmp_path, returned_ids, expected):
+        import contextlib
+        import io
+        import subprocess
+        from types import SimpleNamespace
+        from itlr import engine
+        from itlr.indexv2 import engine_probe
+    
+        title = 'Quickstart for GitHub Actions'
+    
+        def search(query, **kwargs):
+            assert query == title, 'Probe must query the candidate corpus'
+            assert kwargs['min_pct'] == 10
+            return {'results': [{'item_id': item_id} for item_id in returned_ids]}
+    
+        monkeypatch.setattr(engine, 'load_engine', lambda: SimpleNamespace(
+            items=pd.DataFrame([{'item_id': 7, 'title': title}]), search=search))
+    
+        def run(args, **kwargs):
+            output = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(output):
+                    exec(compile(args[2], '<probe>', 'exec'), {})
+            except AssertionError as exc:
+                return SimpleNamespace(stdout=output.getvalue(), stderr=str(exc), returncode=1)
+            return SimpleNamespace(stdout=output.getvalue(), stderr='', returncode=0)
+    
+        monkeypatch.setattr(subprocess, 'run', run)
+>       assert engine_probe(tmp_path)['ok'] is expected
+E       assert False is True
+
+tests/test_index_probe.py:202: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_index_probe.py::test_engine_probe_checks_a_resource_in_the_candidate[returned_ids0-True]
+1 failed, 2 passed, 12 deselected in 1.54s

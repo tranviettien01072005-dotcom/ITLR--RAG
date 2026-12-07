@@ -67,6 +67,8 @@ def search_resources(engine: Any, queries: dict[int, str], limit: int = 2) -> tu
                     url=link[:1000],
                     origin=origin[:120],
                     excerpt=str(item.get("excerpt") or item.get("description") or "")[:1200],
+                    chunk_id=(item.get("chunk_id") if item.get("evidence_kind") == "source_text"
+                              and item.get("excerpt") else None),
                 ))
             except Exception:  # noqa: BLE001
                 continue

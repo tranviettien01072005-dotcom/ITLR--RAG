@@ -1,0 +1,20 @@
+
+> it-learning-platform@1.0.0 migrate
+> tsx src/db/migrate.ts
+
+[migrate] Đã áp dụng schema.sql — các bảng users/courses/enrollments sẵn sàng.
+
+> it-learning-platform@1.0.0 sync
+> tsx src/db/sync-courses.ts
+
+[sync] Imported 283 resources; existing enrollments preserved
+Exported 283 real resources to /tmp/itlr-browser-current-1ywq0l2c/var/data/web_items.csv (283 rows total)
+all 283 resources across candidate/index, web CSV and PostgreSQL verified; missing=0, identity mismatches=0, metadata mismatches=0
+API /search?q=Python&min_pct=0 6 distinct results
+API /search?q=Python 8 distinct results
+Chrome /search?q=Python&min_pct=0: 6/6 course details HTTP 200, correct title and canonical URL
+Chrome /search?q=Python: 8/8 course details HTTP 200, correct title and canonical URL
+Chrome /search?q=Python&min_pct=0: 6/6 course details HTTP 200, correct title and canonical URL
+Chrome /search?q=Python: 8/8 course details HTTP 200, correct title and canonical URL
+logical backup restored into separate database, all 283 resources and every projected field match
+{"version": "20261206-193108-ca3e77c5c511", "source_sha256": "e7bb973609606c08e5b3d9b32899b9918d2ff3fdb75263794569bb4d35b1ee30", "report": {"source_count": 283, "web_count": 283, "missing": [], "aliased_ids": [], "duplicate_ids": [], "stale_crawl": [], "identity_mismatches": [], "metadata_mismatches": [], "invalid_links": [], "ok": true}}

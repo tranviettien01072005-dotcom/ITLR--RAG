@@ -117,29 +117,31 @@ def probe(artifacts: str | Path, *, min_self_recall=0.8, with_engine=True) -> tu
         ok = ratio >= min_self_recall
         report["checks"].append({"check": "self_retrieval", "ok": ok,
                                  "detail": f"recall={ratio:.3f} min={min_self_recall}"})
-        if ok and with_engine:
-            # The engine verifies bytes before unpickling, including in strict mode.
-            write_manifest(artifacts, {"probe": "pending", "report": report})
-            ev = engine_probe(artifacts)
-            report["engine_probe"] = ev
-            ok = ev.get("ok", False)
-            report["checks"].append({"check": "engine_probe", "ok": bool(ok),
-                                     "detail": ev.get("msg", "")})
     write_manifest(artifacts, {"probe": "ok" if ok else "fail", "report": report})
+    if ok and with_engine:
+        # Qdrant binds to this manifest hash. Keep the manifest byte-for-byte
+        # on success; a failed engine probe disqualifies this candidate.
+        ev = engine_probe(artifacts, provision_qdrant=True)
+        report["engine_probe"] = ev
+        ok = ev["ok"]
+        report["checks"].append({"check": "engine_probe", "ok": ok, "detail": ev["msg"]})
+        if not ok:
+            write_manifest(artifacts, {"probe": "fail", "report": report})
     return ok, report
 
 
-def engine_probe(artifacts: str | Path, timeout=600) -> dict:
-    """Nạp engine THẬT (torch + faiss) trong subprocess: rc=0 ↔ artifacts dùng được."""
+def engine_probe(artifacts: str | Path, timeout=600, *, provision_qdrant=False) -> dict:
+    """Probe real model retrieval in a subprocess, optionally provisioning finalized Qdrant."""
     import os
     import subprocess
     import sys
 
-    script = (
-        "from itlr.engine import load_engine\n"
-        "eng = load_engine()\n"
-        "res = eng.search('kubernetes', min_pct=10)\n"
-        "assert res['results'], 'không có kết quả search'\n"
+    load = ("from itlr.engine import _load_engine\neng = _load_engine(provision_qdrant=True)\n"
+            if provision_qdrant else "from itlr.engine import load_engine\neng = load_engine()\n")
+    script = load + (
+        "item = eng.items.iloc[0]\n"
+        "res = eng.search(str(item['title']), min_pct=10)\n"
+        "assert any(int(hit['item_id']) == int(item['item_id']) for hit in res['results']), 'candidate resource not retrieved'\n"
         "print('ENGINE_PROBE_OK', len(res['results']))\n"
     )
     env = {**os.environ, "ITLR_ARTIFACTS_DIR": str(Path(artifacts).resolve())}

@@ -185,7 +185,7 @@ def main() -> int:
         f.write(f"- Ngày: {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
         f.write(f"- Catalog: **{n_items} items** (legacy synthetic + crawl thật)\n")
         f.write(f"- CF available: **{cf_available}**\n")
-        f.write(f"- Reranker: {'BẬT' if os.environ.get('DISABLE_RERANKER', '0') in ('0', '', 'false') else 'TẮT'}"
+        f.write(f"- Reranker: {'BẬT' if eng.search_index.get('reranker') is not None else 'TẮT'}"
                 f" — provider chatbot: {report['citations']['provider'] if cit_total else '—'}\n\n")
         for k, v in report.items():
             f.write(f"## {k}\n\n`{json.dumps(v, ensure_ascii=False, indent=2)}`\n\n")

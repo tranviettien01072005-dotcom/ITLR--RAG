@@ -1,0 +1,33 @@
+{
+  "cpu_threads": 4,
+  "device": "cpu",
+  "cold_first_request_ms": 5625.32,
+  "model_digest": "2840506e1f978aeb696a6f84af43ecc7fca95754cb63a67bafe6132532d384eb",
+  "version": {
+    "version": "0.18.0"
+  },
+  "ps": {
+    "models": [
+      {
+        "name": "laya:multilingual@sha256:2840506e1f978aeb696a6f84af43ecc7fca95754cb63a67bafe6132532d384eb",
+        "model": "laya:multilingual@sha256:2840506e1f978aeb696a6f84af43ecc7fca95754cb63a67bafe6132532d384eb",
+        "size": 683340362,
+        "digest": "2840506e1f978aeb696a6f84af43ecc7fca95754cb63a67bafe6132532d384eb",
+        "details": {
+          "parent_model": "",
+          "format": "onnx",
+          "family": "laya",
+          "families": [
+            "laya"
+          ],
+          "parameter_size": "322M",
+          "quantization_level": "F32"
+        },
+        "expires_at": "2026-12-06T22:49:18.007116985Z",
+        "size_vram": 0,
+        "context_length": 1024,
+        "device": "cpu"
+      }
+    ]
+  }
+}

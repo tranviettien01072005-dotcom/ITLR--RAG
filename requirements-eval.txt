@@ -1,0 +1,4 @@
+# Evaluation/LTR/plots only. Không cài trong API runtime image.
+lightgbm>=4.0
+matplotlib>=3.8
+shap>=0.46

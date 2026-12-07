@@ -1,0 +1,39 @@
+{
+  "browser_runs": 2,
+  "browser": "PASS",
+  "stack": "isolated real PostgreSQL/FastAPI/Express/Chrome, actual 283-resource artifact",
+  "cases": [
+    "auto deploy intent selects deploy-app",
+    "quiz DevOps",
+    "text submissions",
+    "static first-task pass and next task",
+    "reload persistence",
+    "old expense plans superseded and retained",
+    "plan and profile track devops",
+    "old single-project database constraint upgraded"
+  ],
+  "page_exceptions": 0,
+  "unexpected_browser_5xx": 0,
+  "web_tests": 252,
+  "typecheck": "PASS",
+  "lint": "PASS",
+  "build": "PASS",
+  "local_database_upgrade": {
+    "existing_plans": 3,
+    "checksum_unchanged": true,
+    "scope": "only learning_plans_project_slug_check"
+  },
+  "limitations": [
+    "Two supported templates, not arbitrary project generation",
+    "Deployment rubric checks documentation structure, not Docker/YAML full validity or actual successful deployment",
+    "No execution of learner commands",
+    "Missing optional CF artifact remains unchanged"
+  ],
+  "first_failures": [
+    "Database single-project CHECK prevented deployment plan persistence",
+    "Diagnostic response-body listener failed after navigation; removed listener, persisted DOM and DB assertions retained"
+  ],
+  "review": "Independent review found effective USER override; four RED regressions then fixed final-stage identity; schema CHECK failure found in real browser and fixed.",
+  "python_tests": 963,
+  "python_seconds": 85.19
+}

@@ -1,0 +1,110 @@
+F.FFFFFF..........                                                       [100%]
+=================================== FAILURES ===================================
+___________ test_deployment_evidence_is_reviewed_as_text_not_python ____________
+
+    def test_deployment_evidence_is_reviewed_as_text_not_python():
+        task = build_plan(PlanRequest(goal='Build expense API',level='beginner',quiz_score=1,self_rating=1,weekly_minutes=300)).milestones[0].tasks[0]
+        task.criteria = [CriterionSpec(id='deploy-inventory',label='Document application startup',kind='deployment',target='app_inventory')]
+        content = 'Application: existing Node.js app\nStart command: npm start\nPort: 3000\nHealth endpoint: /health\n'
+        request = EvaluationRequest(goal='Deploy existing application',level='beginner',task=task,content=content,language='text',attempt=1)
+        result = evaluate(request, analyze_submission(content,'text'))
+>       assert result.criteria[0].status == 'pass'
+E       AssertionError: assert 'unknown' == 'pass'
+E         
+E         - pass
+E         + unknown
+
+tests/test_deployment_rubric.py:13: AssertionError
+___ test_deployment_targets_accept_complete_documentation_only[app_contract] ___
+
+target = 'app_contract'
+
+    @pytest.mark.parametrize('target', EXAMPLES)
+    def test_deployment_targets_accept_complete_documentation_only(target):
+        result = review(target, EXAMPLES[target])
+>       assert result.outcome == 'passed'
+E       AssertionError: assert 'needs_revision' == 'passed'
+E         
+E         - passed
+E         + needs_revision
+
+tests/test_deployment_rubric.py:50: AssertionError
+____ test_deployment_targets_accept_complete_documentation_only[dockerfile] ____
+
+target = 'dockerfile'
+
+    @pytest.mark.parametrize('target', EXAMPLES)
+    def test_deployment_targets_accept_complete_documentation_only(target):
+        result = review(target, EXAMPLES[target])
+>       assert result.outcome == 'passed'
+E       AssertionError: assert 'needs_revision' == 'passed'
+E         
+E         - passed
+E         + needs_revision
+
+tests/test_deployment_rubric.py:50: AssertionError
+__ test_deployment_targets_accept_complete_documentation_only[runtime_config] __
+
+target = 'runtime_config'
+
+    @pytest.mark.parametrize('target', EXAMPLES)
+    def test_deployment_targets_accept_complete_documentation_only(target):
+        result = review(target, EXAMPLES[target])
+>       assert result.outcome == 'passed'
+E       AssertionError: assert 'needs_revision' == 'passed'
+E         
+E         - passed
+E         + needs_revision
+
+tests/test_deployment_rubric.py:50: AssertionError
+_____ test_deployment_targets_accept_complete_documentation_only[compose] ______
+
+target = 'compose'
+
+    @pytest.mark.parametrize('target', EXAMPLES)
+    def test_deployment_targets_accept_complete_documentation_only(target):
+        result = review(target, EXAMPLES[target])
+>       assert result.outcome == 'passed'
+E       AssertionError: assert 'needs_revision' == 'passed'
+E         
+E         - passed
+E         + needs_revision
+
+tests/test_deployment_rubric.py:50: AssertionError
+___ test_deployment_targets_accept_complete_documentation_only[healthcheck] ____
+
+target = 'healthcheck'
+
+    @pytest.mark.parametrize('target', EXAMPLES)
+    def test_deployment_targets_accept_complete_documentation_only(target):
+        result = review(target, EXAMPLES[target])
+>       assert result.outcome == 'passed'
+E       AssertionError: assert 'needs_revision' == 'passed'
+E         
+E         - passed
+E         + needs_revision
+
+tests/test_deployment_rubric.py:50: AssertionError
+_____ test_deployment_targets_accept_complete_documentation_only[rollback] _____
+
+target = 'rollback'
+
+    @pytest.mark.parametrize('target', EXAMPLES)
+    def test_deployment_targets_accept_complete_documentation_only(target):
+        result = review(target, EXAMPLES[target])
+>       assert result.outcome == 'passed'
+E       AssertionError: assert 'needs_revision' == 'passed'
+E         
+E         - passed
+E         + needs_revision
+
+tests/test_deployment_rubric.py:50: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_deployment_rubric.py::test_deployment_evidence_is_reviewed_as_text_not_python
+FAILED tests/test_deployment_rubric.py::test_deployment_targets_accept_complete_documentation_only[app_contract]
+FAILED tests/test_deployment_rubric.py::test_deployment_targets_accept_complete_documentation_only[dockerfile]
+FAILED tests/test_deployment_rubric.py::test_deployment_targets_accept_complete_documentation_only[runtime_config]
+FAILED tests/test_deployment_rubric.py::test_deployment_targets_accept_complete_documentation_only[compose]
+FAILED tests/test_deployment_rubric.py::test_deployment_targets_accept_complete_documentation_only[healthcheck]
+FAILED tests/test_deployment_rubric.py::test_deployment_targets_accept_complete_documentation_only[rollback]
+7 failed, 11 passed in 0.21s

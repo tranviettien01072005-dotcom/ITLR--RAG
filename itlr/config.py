@@ -23,9 +23,6 @@ COLLECT_DIR = DATA_DIR / "collect"
 COLLECT_DB = COLLECT_DIR / "crawl.db"
 COLLECT_SOURCES = Path(os.environ.get(
     "ITLR_COLLECT_SOURCES", ROOT / "configs" / "collect.sources.json"))
-VERSIONS_DIR = ARTIFACTS_DIR / "versions"
-
-LAST_RUN_JSON = COLLECT_DIR / "last_run.json"
 
 
 def _resolve_active_dir() -> Path:

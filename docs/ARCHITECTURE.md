@@ -41,11 +41,12 @@ Streamlit legacy trong `DataLake/` có đường riêng, ngoài primary producti
 | `web/src/db/`, `config/` | PostgreSQL/schema/catalog upsert và cấu hình Web |
 | `itlr/api/`, `engine.py` | validation, rate/concurrency limits, HTTP và snapshot engine |
 | `itlr/retrieval/`, `core/chunks.py` | dense/BM25 retrieval, RRF, candidate/reranking và ngưỡng |
-| `itlr/core/` | primitives và đường item retrieval legacy |
+| `itlr/core/` | primitives dùng chung: chuẩn hóa, tokenize, lexical/vector retrieval và xếp hạng |
 | `itlr/chatbot/` | query/intent, evidence, prompt, transport LLM và citation |
 | `itlr/agent/` | kế hoạch MVP, review tĩnh, rubric tất định và coach |
 | `itlr/decision/` | seam định tuyến thử nghiệm; off/shadow/assist, fallback baseline |
 | `itlr/collect/`, `pipelines/` | thu thập có policy, chuẩn hóa/catalog, build artifacts |
+| `itlr/catalog_identity.py` | chuẩn hóa ID, phát hiện một URL crawl mang nhiều ID, định nghĩa 16 cột của catalog Web và digest |
 | `itlr/versioning.py`, `locking.py`, `catalog_lock.py` | staging/pointer/history, khóa local và catalog writers |
 | `itlr/config.py` | đường dẫn artifacts/data của Python |
 | `scripts/`, `eval/` | entrypoint vận hành và đánh giá có chủ đích |
@@ -56,6 +57,8 @@ Streamlit legacy trong `DataLake/` có đường riêng, ngoài primary producti
 
 1. Browser gửi `POST /api/chat/stream` qua Web với cookie phiên và CSRF.
 2. `chat.handlers.ts` lấy history thuộc user, gọi API bằng `services/recommender.ts`.
+   Client dùng deadline và tín hiệu hủy cho cả JSON, agent và SSE. Khi request kết thúc,
+   client gỡ listener, dừng timer và hủy phần body upstream còn mở.
 3. FastAPI validate, giới hạn tần suất/request đồng thời rồi gọi engine.
 4. Chatbot xử lý guard, query/intent và follow-up; gate và retrieval dùng vector đúng
    query. Retrieval trả chunk có provenance; generation chọn bằng chứng hoặc dùng template.
@@ -76,21 +79,50 @@ phản hồi. Review là `static_ast|pattern|text`, `execution=not_run`; không 
 Web kiểm lại kết quả trước khi mở task kế tiếp. State machine và giới hạn ở
 [AGENT_JOURNEY](AGENT_JOURNEY.md).
 
-Decision POC chỉ đề xuất nhãn khi rule chưa giải quyết, không có quyền đổi rubric, dữ liệu
-hay tool permission. `ITLR_DECISION_MODE=off` là baseline; kết quả POC chưa cho phép rollout
-assist. Pin, gates và phạm vi đo ở [DECISION_POC](DECISION_POC.md).
+Khi luật chưa xác định được ý định, chế độ `shadow` có thể hỏi Typesafe Jev để đo
+chất lượng phân loại. Luật hiện có vẫn quyết định cách trả lời. Mặc định
+`ITLR_DECISION_MODE=off`; policy Jev hiện chưa phê duyệt `assist`. Bộ phân loại
+không có quyền đổi rubric, ghi dữ liệu hay cấp quyền dùng công cụ. [Cấu hình và kiểm chứng Jev](JEV_DECISION.md)
 
 ## Dữ liệu: ingest → staging → serving
 
+```mermaid
+flowchart LR
+    Crawl["Crawler / snapshot import"] --> SQLite["SQLite crawl và item_map"]
+    SQLite --> Build["Build catalog và index V2"]
+    Build --> Probe["Staging artifacts và probe"]
+    Build --> Export["Export / verify CSV"]
+    Web["Express"] --> PG["PostgreSQL"]
+    Web -. "append tài liệu cộng đồng" .-> CSV["Web catalog CSV"]
+    Export --> CSV
+    CSV --> Sync["Upsert catalog"]
+    Sync --> PG
+    Probe --> Activate["CURRENT.json"]
+    Sync -. "gate với --sync-web" .-> Activate
+    Activate --> API["FastAPI engine sau reload"]
+    Web --> API
+```
+
 1. Import [snapshot curated](../data/README.md) hoặc crawl nguồn được duyệt vào SQLite,
-   giữ ID/provenance/license và policy full-text.
-2. Builder chuẩn hóa catalog, chia chunk, tạo embeddings/lexical artifacts trong version mới.
-3. Probe kiểm tính toàn vẹn/kỹ thuật; `MANIFEST.json` giữ inventory SHA256. Probe không thay
-   đánh giá chất lượng độc lập.
-4. Activate ghi `CURRENT.json` nguyên tử. API vẫn giữ engine đã nạp cho tới reload/restart;
-   reload thành công mới swap engine và fingerprint `version`/`manifest_sha256`.
-5. Export/verify catalog rồi upsert PostgreSQL để ID trong search/chat có trang Web tương ứng.
-   Rollback artifacts cũng cần reload; rollback code không tự rollback schema/database.
+   giữ ID/provenance/license và policy full-text. Sàn ID SQLite chỉ tăng. Nếu ID legacy
+   trùng mapping đã cấp, build dừng để giữ nguyên mapping.
+2. Builder chốt `catalog.csv` trong thư mục version mới. Các bước tạo item, chunk và
+   vector đọc file này. Hai builder dùng chung char TF-IDF của scikit-learn trên title,
+   topics và category. V2 ưu tiên `full_text` gốc khi tạo đoạn cho embedding.
+   Coordinator kiểm tên version và SHA-256 của manifest trong
+   receipt mới trước khi lưu trạng thái chờ, rồi đối chiếu digest khi publish hoặc retry.
+3. Probe kiểm tính toàn vẹn kỹ thuật qua inventory SHA256 trong `MANIFEST.json`.
+   Loader từ chối manifest symlink hoặc JSON sai kiểu. Artifact root phải thuộc writer tin cậy.
+4. Khi dùng `refresh_pipeline.py --sync-web`, coordinator kiểm identity hai chiều,
+   upsert PostgreSQL bằng một transaction, rồi chuyển pointer dùng chung cho CSV/snapshot.
+   Cuối cùng coordinator cập nhật `CURRENT.json`. Retry dùng receipt để hoàn tất lần công bố bị ngắt.
+   Sau lần sync release đầu tiên, import CSV trực tiếp kiểm từng trường crawl với bản
+   đang hoạt động. Nếu dữ liệu crawl cũ hoặc lạ, PostgreSQL rollback toàn batch.
+5. Pointer lưu cả lịch sử dùng để rollback. Engine đổi snapshot sau reload thành công.
+   Web readiness so digest 16 trường catalog crawl với engine và kiểm version/manifest đã sync.
+6. PostgreSQL giữ ID đã cấp kể cả khi ngừng hiển thị tài nguyên. Nguồn cộng đồng mới dùng
+   source key và sequence giảm dần từ 2³¹−1 đến 2³⁰. Cùng transaction thay đổi nguồn, Web ghi yêu cầu xuất
+   vào `catalog_publications`. Worker xử lý lại yêu cầu còn chờ sau restart.
 
 Lệnh và thứ tự vận hành: [DEPLOY](../deploy/DEPLOY.md). Bridge MinIO trao đổi snapshot
 on-demand; không tự activate RAG và không phải event log đầy đủ ([DATALAKE](DATALAKE.md)).

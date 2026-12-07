@@ -1,0 +1,68 @@
+{
+  "provider": "deepseek",
+  "endpoint": "https://api.deepseek.com",
+  "results": [
+    {
+      "latency_s": 2.861,
+      "response": {
+        "ok": true,
+        "result": {
+          "answer": "Với nhiệm vụ **Dựng API và endpoint POST /expenses**, đầu ra cần nộp là: Nội dung main.py (có thể kèm ghi chú cách chạy).\n\nBắt đầu ở đây: Bắt đầu bằng `from fastapi import FastAPI` và `app = FastAPI()`.\n\nBạn đang ở bước nào, hoặc gặp thông báo lỗi gì? Gửi đúng một thông tin đó để mình giúp chính xác hơn.",
+          "mode": "template",
+          "basis": "task",
+          "evidence_status": "unavailable",
+          "citations": [],
+          "citation_status": "not_applicable",
+          "history_used": false,
+          "limits": [
+            "Không chạy code; chỉ dùng ngữ cảnh nhiệm vụ và review tĩnh.",
+            "LLM không khả dụng (LLMError); trả lời theo quy tắc."
+          ]
+        },
+        "error": null,
+        "steps": [
+          {
+            "seq": 1,
+            "tool": "compose_feedback",
+            "status": "succeeded",
+            "duration_ms": 2861,
+            "summary": "Soạn phản hồi (template).",
+            "error_code": ""
+          }
+        ]
+      }
+    },
+    {
+      "latency_s": 1.744,
+      "response": {
+        "ok": true,
+        "result": {
+          "answer": "**Vì sao cần kiểm tra dữ liệu đầu vào API?**\n\nVì dữ liệu từ client không đáng tin: có thể thiếu trường, sai kiểu (amount là chuỗi), số âm, hoặc chứa giá trị độc hại. Kiểm tra đầu vào giúp:\n\n- **Trả lỗi sớm, rõ ràng**: sai dữ liệu → 422 kèm mô tả, thay vì lỗi 500 khó hiểu.\n- **Bảo vệ tầng trong**: không cho dữ liệu rác chạm tới database/logic, tránh ghi hỏng dữ liệu.\n- **Hợp đồng API rõ ràng**: client biết cần gửi gì; tài liệu `/docs` tự sinh cũng chính xác hơn.\n- **Giảm rủi ro bảo mật**: chặn injection,payload quá lớn, field lạ.\n\nVới FastAPI, khai báo kiểu bằng Pydantic (ví dụ `amount: float`, `title: str`) là cách kiểm tra gọn nhất — bạn sẽ dùng đúng cơ chế này ở endpoint `POST /expenses`.",
+          "mode": "llm",
+          "basis": "guidance",
+          "evidence_status": "unavailable",
+          "citations": [],
+          "citation_status": "missing",
+          "history_used": false,
+          "limits": [
+            "Không chạy code của bạn; phản hồi dựa trên ngữ cảnh nhiệm vụ và tài liệu được truy xuất.",
+            "Citation hợp lệ chỉ chứng minh trích dẫn đúng nguồn, không chứng minh kết luận đúng."
+          ]
+        },
+        "error": null,
+        "steps": [
+          {
+            "seq": 1,
+            "tool": "compose_feedback",
+            "status": "succeeded",
+            "duration_ms": 1744,
+            "summary": "Soạn phản hồi (llm).",
+            "error_code": ""
+          }
+        ]
+      }
+    }
+  ],
+  "models_http_status": 200,
+  "model": "deepseek-flash"
+}

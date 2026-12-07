@@ -87,3 +87,39 @@ def test_export_allocates_new_ids_after_snapshot_on_fresh_db(tmp_path):
     merged = [json.loads(line) for line in output.read_text().splitlines()]
     new_row = [row for row in merged if row['link'] == url][0]
     assert int(new_row['item_id']) > max(int(row['item_id']) for row in original)
+
+
+def test_packaged_snapshot_bootstraps_without_runtime_tree(tmp_path):
+    # A release checkout contains the shipped data directory and no ignored var tree.
+    checkout = tmp_path / 'checkout'
+    shutil.copytree(ROOT / 'data', checkout / 'data', symlinks=True)
+    snapshot = checkout / 'data/curated_resources.jsonl'
+    import_snapshot(snapshot, checkout / 'crawl.db')
+    assert snapshot.stat().st_size > 0
+
+
+@pytest.mark.parametrize('origin, platform, level, category', [
+    ('crawl:python-official', 'Python Docs', 'Cơ bản', 'Lập trình'),
+    ('crawl:mdn-official', 'MDN Web Docs', 'Cơ bản', 'Lập trình Web'),
+    ('crawl:owasp-cheatsheets', 'OWASP Cheat Sheet Series', 'Nâng cao', 'An ninh mạng'),
+    ('crawl:github-actions', 'GitHub Docs', 'Cơ bản', 'DevOps'),
+])
+def test_offline_import_preserves_curated_source_metadata(
+        tmp_path, monkeypatch, origin, platform, level, category):
+    from itlr import config
+    from itlr.collect.normalize import assemble_itlr_items
+
+    source = next(row for row in map(json.loads,
+        (ROOT / 'data/curated_resources.jsonl').read_text().splitlines())
+        if row['origin'] == origin)
+    snapshot = tmp_path / 'snapshot.jsonl'
+    snapshot.write_text(json.dumps(source), encoding='utf-8')
+    database = tmp_path / 'crawl.db'
+    monkeypatch.setattr(config, 'COLLECT_DB', database)
+    import_snapshot(snapshot, database)
+    item = assemble_itlr_items(legacy_ids=[]).iloc[0]
+
+    assert item['platform'] == platform
+    assert item['level'] == level
+    assert item['category'] == category
+    assert int(item['item_id']) == int(source['item_id'])

@@ -1,0 +1,19 @@
+.....F                                                                   [100%]
+=================================== FAILURES ===================================
+______ test_coach_escaped_prompt_respects_total_budget_and_keeps_question ______
+
+    def test_coach_escaped_prompt_respects_total_budget_and_keeps_question():
+        plan = build_plan(PlanRequest(goal='Build an expense API', level='beginner',
+                                     quiz_score=1, self_rating=1, weekly_minutes=300))
+        req = CoachRequest(goal='Build an expense API', level='beginner',
+                           task=plan.milestones[0].tasks[0], message='What should I do next?',
+                           submission_excerpt='&' * 6000)
+        messages = coach._prompt(req, [], [])
+>       assert sum(len(m['content']) for m in messages) <= 12000
+E       assert 31991 <= 12000
+E        +  where 31991 = sum(<generator object test_coach_escaped_prompt_respects_total_budget_and_keeps_question.<locals>.<genexpr> at 0x7e7d6c543e60>)
+
+tests/test_coach_reliability.py:62: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_coach_reliability.py::test_coach_escaped_prompt_respects_total_budget_and_keeps_question
+1 failed, 5 passed in 0.15s

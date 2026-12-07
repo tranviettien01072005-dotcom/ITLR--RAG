@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "events": [
+    "real static rubric passed; next task available; reload persisted; exact submission replay duplicate with identical evaluation and no double advancement",
+    "fault injection: bounded six-second upstream evaluation delay; UI cancellation; late real assessment rejected with expected 409; task remained in_progress after reload",
+    "retry after cancellation passed real rubric and persisted two passed tasks"
+  ],
+  "pageErrors": [],
+  "http5xx": []
+}

@@ -17,6 +17,7 @@ _RERANKER = None
 _INIT_LOCK = threading.Lock()
 
 DEFAULT_RERANKER = "BAAI/bge-reranker-base"
+DEFAULT_RERANKER_REVISION = "2cfc18c9415c912f9d8155881c133215df768a70"
 
 
 def get_reranker():
@@ -30,14 +31,15 @@ def get_reranker():
         return _RERANKER or None
     with _INIT_LOCK:
         if _RERANKER is None:
-            if os.environ.get("DISABLE_RERANKER"):
+            if os.getenv("DISABLE_RERANKER", "").strip().lower() not in {"", "0", "false", "no", "off"}:
                 _RERANKER = False
             else:
                 name = os.environ.get("RERANKER_MODEL", DEFAULT_RERANKER)
                 try:
                     from sentence_transformers import CrossEncoder
 
-                    _RERANKER = CrossEncoder(name, max_length=512)
+                    revision = DEFAULT_RERANKER_REVISION if name == DEFAULT_RERANKER else None
+                    _RERANKER = CrossEncoder(name, max_length=512, revision=revision)
                 except Exception:
                     logging.getLogger(__name__).warning(
                         'CrossEncoder unavailable; keeping retrieval order', exc_info=True)

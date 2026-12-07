@@ -138,6 +138,33 @@ def test_health_and_search_return_503_on_version_error(fake_client):
     assert client.post("/api/search", json={"query": "docker"}).status_code == 503
 
 
+def test_cold_engine_outage_is_throttled_and_reload_retries(tmp_path, monkeypatch):
+    from itlr import config, engine
+    from itlr.retrieval.qdrant_index import RetrievalUnavailable
+
+    monkeypatch.setattr(config, "ARTIFACTS_DIR", tmp_path)
+    calls = []
+    ready = object()
+
+    def open_engine():
+        calls.append(1)
+        if len(calls) == 1:
+            raise RetrievalUnavailable("fixture offline")
+        return ready
+
+    monkeypatch.setattr(engine, "_load_engine", open_engine)
+    engine.load_engine.cache_clear()
+    try:
+        for _ in range(8):
+            with pytest.raises(RetrievalUnavailable):
+                engine.load_engine()
+        assert len(calls) == 1
+        assert engine.load_engine.reload() is ready
+        assert engine.load_engine() is ready
+    finally:
+        engine.load_engine.cache_clear()
+
+
 def test_engine_reload_version_error_keeps_previous_serving(tmp_path, monkeypatch):
     from itlr import engine
     from itlr.versioning import VersionError
@@ -349,3 +376,16 @@ def test_pickle_handle_guard_tracks_v2_builder():
     from tests.test_pickle_handles import TRACKED
 
     assert "itlr/pipelines/build_embeddings_v2.py" in TRACKED, TRACKED
+
+
+@pytest.mark.parametrize("setting, enabled", [("0", True), ("false", True), ("1", False)])
+def test_reranker_respects_explicit_boolean_flag(monkeypatch, setting, enabled):
+    from itlr.core import rerank
+
+    model = object()
+    monkeypatch.setattr(rerank, "_RERANKER", None)
+    monkeypatch.setenv("DISABLE_RERANKER", setting)
+    fake = ModuleType("sentence_transformers")
+    fake.CrossEncoder = lambda *args, **kwargs: model
+    monkeypatch.setitem(sys.modules, "sentence_transformers", fake)
+    assert rerank.get_reranker() is (model if enabled else None)

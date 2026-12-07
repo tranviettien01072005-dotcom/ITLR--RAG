@@ -11,7 +11,9 @@ import json
 import logging
 from urllib.parse import urljoin, urlsplit
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, NavigableString
+
+from itlr.collect.chunk import _fenced_spans
 
 LOG = logging.getLogger("itlr.collect")
 
@@ -32,23 +34,6 @@ def _is_bad(tag) -> bool:
     cls = " ".join(tag.get("class") or []).lower()
     id_ = (tag.get("id") or "").lower()
     return any(b in cls or b in id_ for b in BLOCK_CLASSES_BAD)
-
-
-def _clean_html_soup(html: str) -> BeautifulSoup:
-    soup = _soup(html)
-    for tag in list(soup(REMOVE_TAGS)):
-        tag.decompose()
-    # Chụp danh sách TRƯỚC khi decompose: decompose cha làm tag con stale
-    # (attrs=None) — phải bỏ qua, không crash (crash bị nuốt → chuỗi rỗng âm thầm).
-    for tag in list(soup.find_all(True)):
-        tag.name = tag.name if isinstance(tag.name, str) else "unknown"
-        if tag.name in ("html", "body"):
-            continue
-        if tag.attrs is None:
-            continue  # tag đã bị decompose (stale)
-        if _is_bad(tag):
-            tag.decompose()
-    return soup
 
 
 def _content_count(tag) -> int:
@@ -100,9 +85,16 @@ def extract_page_text(html: str) -> str:
                 continue
             if _is_bad(t) and _content_count(t) == 0:
                 t.decompose()
-        text = main.get_text(separator="\n", strip=True)
-        lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-        return "\n".join(lines)
+        for heading in main.find_all(["h1", "h2", "h3", "h4", "h5", "h6"]):
+            label = heading.get_text(" ", strip=True)
+            heading.replace_with(NavigableString(f"\n{'#' * int(heading.name[1])} {label}\n"))
+        for pre in main.find_all("pre"):
+            code = pre.get_text().strip("\r\n")
+            fence = "~~~"
+            while fence in code:
+                fence += "~"
+            pre.replace_with(NavigableString(f"\n{fence}\n{code}\n{fence}\n"))
+        return main.get_text(separator="\n").strip()
     except Exception as exc:  # noqa: BLE001 — HTML hỏng không được làm chết lượt crawl
         LOG.warning("extract_page_text lỗi (%s) — trả rỗng", exc)
         return ""
@@ -213,7 +205,18 @@ def strip_boilerplate(text: str) -> str:
     if not text:
         return ""
     lines = []
-    for ln in text.splitlines():
+    offset = 0
+    spans = iter(_fenced_spans(text))
+    span = next(spans, None)
+    for raw in text.splitlines(keepends=True):
+        while span is not None and offset >= span[1]:
+            span = next(spans, None)
+        in_code = span is not None and offset >= span[0]
+        offset += len(raw)
+        ln = raw.rstrip("\r\n")
+        if in_code:
+            lines.append(ln)
+            continue
         l = ln.strip()
         if len(l) < 2:
             continue

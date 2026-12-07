@@ -349,3 +349,21 @@ def test_async_and_sync_stream_finalize_the_same(monkeypatch, asynchronous):
     assert result["generation_mode"] == "llm"
     assert result["citation_validation"]["status"] == "valid"
     assert result["response"] == "Python uses indentation. [item_id:5001] [chunk_id:5001:0]"
+
+
+@pytest.mark.parametrize("llm", [False, True])
+def test_normalized_query_retains_product_identity_at_generation_gate(monkeypatch, llm):
+    enc = CountingEncoder()
+    bot = pipeline_harness(enc, build_service(enc))
+    patched(monkeypatch, understand=cb.understand_query, llm=llm)
+    bot._off_topic_result = lambda *a, **kw: None
+    bot._intent_stage = lambda *a, **kw: (None, None, [])
+    source = {"item": {"item_id": 42, "origin": "crawl:demo", "title": "Release v9.2",
+                       "link": "https://example.test/release"},
+              "evidence_kind": "source_text", "chunk_id": "42:0",
+              "excerpt": "This product supports version v9.2."}
+    bot._gather_evidence = lambda *a, **kw: ("answer", [source], [])
+    kind, reply = bot._prepare("Framework SkyExampleKit v9.2 có những API nào?")
+    assert kind == "final"
+    assert reply["generation_mode"] == "insufficient_evidence"
+    assert reply["generation_error"] == "query_not_anchored"

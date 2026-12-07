@@ -43,6 +43,7 @@
   <h2 class="section-title">⬆️ Tải lên tài liệu</h2>
   <form class="admin-addform" action="/admin/docs/<%= course.item_id %>/attachments" method="post" enctype="multipart/form-data">
     <%- include('partials/csrf') %>
+    <input type="hidden" name="request_key" value="<%= uploadKey %>">
     <input type="file" name="file" accept=".pdf" required>
     <button class="btn-primary" type="submit">Tải lên</button>
   </form>

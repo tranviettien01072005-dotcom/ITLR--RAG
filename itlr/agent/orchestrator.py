@@ -26,7 +26,7 @@ from itlr.agent.contracts import (
     ResourceRef,
     ToolEnvelope,
 )
-from itlr.agent.plan import RESOURCE_QUERIES, build_plan
+from itlr.agent.plan import build_plan, resource_queries
 from itlr.agent.rubric import evaluate
 from itlr.agent.tools import search_resources
 
@@ -93,16 +93,6 @@ _TIMEOUT = object()
 _SATURATED = object()
 
 
-def _drain(fut: "concurrent.futures.Future[Any]") -> None:
-    """Consume a late exception so an abandoned future never warns."""
-    if fut.cancelled():
-        return
-    try:
-        fut.exception()
-    except Exception:  # noqa: BLE001 - retrieval must not raise
-        pass
-
-
 async def _run_sync(fn: Callable[[], Any], timeout_s: float) -> Any:
     """Run a blocking tool on the bounded pool.
 
@@ -122,7 +112,8 @@ async def _run_sync(fn: Callable[[], Any], timeout_s: float) -> Any:
     # Bind this gate: a completion callback must never release a newer gate.
     cf.add_done_callback(lambda _f: gate.release())
     af = asyncio.wrap_future(cf)
-    af.add_done_callback(lambda f: _drain(cf))
+    # A timed-out waiter abandons this asyncio future while the worker still runs.
+    af.add_done_callback(lambda done: None if done.cancelled() else done.exception())
     try:
         return await asyncio.wait_for(asyncio.shield(af), timeout=timeout_s)
     except asyncio.TimeoutError:
@@ -201,7 +192,7 @@ async def run_plan(req: PlanRequest, engine: Any = None) -> dict:
             else:
                 found = await _tool(
                     steps, "search_resources",
-                    lambda: search_resources(engine, RESOURCE_QUERIES, limit=2),
+                    lambda: search_resources(engine, resource_queries(req), limit=2),
                     _env_float("ITLR_AGENT_SEARCH_TIMEOUT_S", 15.0),
                     "Tra cứu tài liệu nguồn thật cho 5 mốc.", allow_fail=True,
                 )
@@ -249,8 +240,9 @@ async def run_coach(req: CoachRequest, engine: Any = None) -> dict:
                     _env_float("ITLR_AGENT_SEARCH_TIMEOUT_S", 10.0),
                     "Tra cứu tài liệu liên quan câu hỏi.", allow_fail=True,
                 )
-                if found:
-                    sources = list(found.get(1, []))
+                if found is not None:
+                    resources, _resource_status = found
+                    sources = resources.get(1, [])
             llm_enabled = os.environ.get("ITLR_AGENT_LLM", "1").strip().lower() not in {"0", "false", "no"}
             started = time.monotonic()
             seq = len(steps) + 1

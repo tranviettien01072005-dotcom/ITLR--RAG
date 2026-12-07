@@ -1,19 +1,27 @@
 <%- include('partials/header') %>
 <link rel="stylesheet" href="/journey.css?v=<%= ASSET_VER %>">
 <div class="journey-intro">
-  <p class="muted">Mục tiêu → Kế hoạch → Nhiệm vụ → Nộp bài → Phản hồi → Bước tiếp theo</p>
   <h1 class="page-title">Dự án thực hành</h1>
-  <p>Một dự án thật: API quản lý chi tiêu bằng Python/FastAPI. Đánh giá bài nộp là <strong>review tĩnh</strong>; hệ thống không chạy code của bạn.</p>
+  <p>Biến điều đã học thành một sản phẩm, từng nhiệm vụ một. Chọn triển khai ứng dụng có sẵn hoặc xây API quản lý chi tiêu.</p>
+  <p class="study-hint">Bạn có thể sửa bài và thử lại sau phản hồi. Hệ thống chỉ đọc và kiểm tra bài nộp, không chạy code của bạn.</p>
 </div>
 <div id="journey-message" role="status" aria-live="polite"><% if (notice) { %><p class="alert"><%= notice %></p><% } %></div>
 
-<% if (!plan) { %>
+<% if (!plan || (typeof newPlan !== "undefined" && newPlan)) { %>
 <section class="journey-panel" aria-labelledby="start-heading">
-  <h2 id="start-heading">Bắt đầu hành trình</h2>
-  <form id="journey-start-form">
+  <h2 id="start-heading">Chọn dự án bạn muốn làm</h2>
+  <form id="journey-start-form" data-assessment-version="<%= quizVersion %>">
     <%- include('partials/csrf') %>
+    <label for="project-slug">Dự án muốn thực hành</label>
+    <% const linkedProject = typeof selectedProject !== "undefined" ? selectedProject : "auto"; %>
+    <select id="project-slug" name="project_slug">
+      <option value="auto" <%= linkedProject === "auto" ? "selected" : "" %>>Theo mục tiêu nhập bên dưới</option>
+      <option value="deploy-app" <%= linkedProject === "deploy-app" ? "selected" : "" %>>Triển khai ứng dụng có sẵn (Docker / deploy)</option>
+      <option value="expense-api" <%= linkedProject === "expense-api" ? "selected" : "" %>>Xây API quản lý chi tiêu (Python/FastAPI)</option>
+    </select>
+    <p class="muted">Mục tiêu deploy sẽ dùng ứng dụng có sẵn, không yêu cầu viết lại bằng FastAPI.</p>
     <label for="goal">Bạn muốn hoàn thành điều gì?</label>
-    <textarea id="goal" name="goal" required minlength="5" maxlength="240" rows="3" placeholder="Ví dụ: tự xây API Python để ghi và đọc chi tiêu của mình"><%= profile ? profile.goal : '' %></textarea>
+    <textarea id="goal" name="goal" required minlength="5" maxlength="240" rows="3" placeholder="Ví dụ: thực hành deploy ứng dụng có sẵn bằng Docker"><%= profile ? profile.goal : '' %></textarea>
     <label for="weekly_minutes">Thời gian mỗi tuần (phút)</label>
     <input id="weekly_minutes" name="weekly_minutes" type="number" min="60" max="2400" step="30" required value="<%= profile ? profile.weekly_minutes : 300 %>">
     <label for="experience">Kinh nghiệm hiện có (không bắt buộc)</label>
@@ -25,13 +33,18 @@
       <label class="journey-choice"><input type="radio" name="self_rating" value="2"> Khá tự tin</label>
     </fieldset>
     <h3>Kiểm tra đầu vào ngắn</h3>
-    <p class="muted">3 câu hỏi, chấm theo quy tắc. Kết quả chỉ điều chỉnh nhịp và độ chi tiết gợi ý, không chứng nhận năng lực.</p>
-    <% quiz.forEach((q, i) => { %>
-      <fieldset class="journey-question"><legend><%= i + 1 %>. <%= q.prompt %></legend>
-        <% q.options.forEach((option, j) => { %>
-          <label class="journey-choice"><input type="radio" name="q<%= i %>" value="<%= j %>" required> <span><%= option %></span></label>
-        <% }) %>
-      </fieldset>
+    <p class="muted"><%= quiz.length %> tình huống, chấm theo quy tắc. Kết quả chỉ điều chỉnh nhịp và độ chi tiết gợi ý, không chứng nhận năng lực.</p>
+    <% const quizSets = { python: quiz, devops: typeof deploymentQuiz !== 'undefined' ? deploymentQuiz : [] }; %>
+    <% Object.entries(quizSets).forEach(([track, questions]) => { %>
+      <div data-quiz-track="<%= track %>" <%= track === 'devops' ? 'hidden' : '' %>>
+      <% questions.forEach((q, i) => { %>
+        <fieldset class="journey-question"><legend><%= i + 1 %>. <%= q.prompt %></legend>
+          <% q.options.forEach((option, j) => { %>
+            <label class="journey-choice"><input type="radio" name="<%= track %>-q<%= i %>" value="<%= j %>" <%= track === 'python' ? 'required' : 'disabled' %>> <span><%= option %></span></label>
+          <% }) %>
+        </fieldset>
+      <% }) %>
+      </div>
     <% }) %>
     <button type="submit" class="btn-primary">Tạo kế hoạch dự án</button>
     <p class="muted">Kế hoạch cũ (nếu có) được đánh dấu thay thế, không bị xóa.</p>
@@ -39,6 +52,7 @@
 </section>
 <% } else { %>
 
+<p><a href="/journey?new=1">Đổi mục tiêu / tạo kế hoạch mới</a> · Kế hoạch hiện tại được giữ trong lịch sử.</p>
 <section class="journey-summary" aria-labelledby="plan-heading">
   <div>
     <p class="muted">Kế hoạch v<%= plan.version %> · <%= plan.project_slug %></p>
@@ -140,13 +154,13 @@
           <form id="journey-submit-form" class="journey-submit" data-task-id="<%= currentTask.id %>">
             <%- include('partials/csrf') %>
             <label for="submission-content">Bài nộp của bạn</label>
-            <textarea id="submission-content" name="content" rows="14" required maxlength="50000" spellcheck="false" placeholder="Dán code Python cho nhiệm vụ này"><%= '' %></textarea>
+            <textarea id="submission-content" name="content" rows="14" required maxlength="50000" spellcheck="false" placeholder="Dán bài nộp theo yêu cầu: code, Dockerfile, cấu hình hoặc runbook"><%= '' %></textarea>
             <label for="submission-language">Ngôn ngữ</label>
             <select id="submission-language" name="language">
-              <option value="python" selected>Python</option>
+              <option value="python" <%= plan.project_slug !== "deploy-app" ? "selected" : "" %>>Python</option>
               <option value="javascript">JavaScript</option>
               <option value="typescript">TypeScript</option>
-              <option value="text">Văn bản / README</option>
+              <option value="text" <%= plan.project_slug === "deploy-app" ? "selected" : "" %>>Văn bản / Dockerfile / cấu hình / README</option>
             </select>
             <button type="submit" class="btn-primary">Nộp bài để review tĩnh</button>
             <p class="meta">Hệ thống không chạy code. Kết quả chỉ dựa trên phân tích tĩnh và tiêu chí ở trên.</p>
@@ -169,7 +183,15 @@
         <form id="journey-chat-form" data-task-id="<%= currentTask.id %>">
           <%- include('partials/csrf') %>
           <label for="chat-message">Câu hỏi của bạn</label>
-          <textarea id="chat-message" name="message" rows="3" required maxlength="2000" placeholder="Ví dụ: vì sao endpoint của mình trả 405?"></textarea>
+          <textarea id="chat-message" name="message" rows="3" required maxlength="2000" placeholder="Ví dụ: tôi cần kiểm tra gì ở bước này?"></textarea>
+          <% if (currentTask.slug === 'http-errors') { %>
+            <fieldset>
+              <legend>Luyện xử lý 404</legend>
+              <% ['Luyện 404', 'Chẩn đoán: hết danh sách, trả 422', 'Chẩn đoán: gặp mục đầu không khớp, trả 404', 'Chẩn đoán: hết danh sách, trả 404'].forEach(prompt => { %>
+                <button type="button" class="btn-ghost" data-coach-exercise="<%= prompt %>"><%= prompt %></button>
+              <% }) %>
+            </fieldset>
+          <% } %>
           <label for="hint-level">Mức gợi ý</label>
           <select id="hint-level" name="hint_level">
             <option value="0" selected>Tự do</option>
@@ -182,6 +204,31 @@
       </section>
     <% } %>
 
+    <% if (typeof isbnTask !== 'undefined' && isbnTask) { %>
+      <section class="journey-panel" aria-labelledby="isbn-title">
+        <h3 id="isbn-title">Áp dụng vào API tra sách</h3>
+        <p>Bạn đã đạt tiêu chí xử lý lỗi trong dự án. Hãy thử áp dụng vào một API khác.</p>
+        <p id="isbn-result" role="status"><%= isbnPassed ? 'Đã đạt bài áp dụng ISBN (trắc nghiệm).' : '' %></p>
+        <% if (!isbnPassed) { %>
+          <form id="isbn-form" data-task-id="<%= isbnTask.id %>">
+            <p>API tìm sách trong danh sách hai cuốn. ISBN gửi lên đều đúng định dạng.</p>
+            <label for="isbn-match">Khi ISBN khớp cuốn thứ hai</label>
+            <select id="isbn-match" name="match" required>
+              <option value="">Chọn kết quả</option>
+              <option value="404">Trả 404 ngay sau cuốn đầu</option>
+              <option value="second">Duyệt tiếp và trả cuốn thứ hai</option>
+            </select>
+            <label for="isbn-missing">Khi ISBN không khớp cuốn nào</label>
+            <select id="isbn-missing" name="missing" required>
+              <option value="">Chọn kết quả</option>
+              <option value="422">Trả 422 sau khi duyệt hết</option>
+              <option value="404">Trả 404 sau khi duyệt hết</option>
+            </select>
+            <button class="btn-primary" type="submit">Kiểm tra đáp án</button>
+          </form>
+        <% } %>
+      </section>
+    <% } %>
     <% if (evidence && evidence.length) { %>
       <section class="journey-evidence-panel" aria-labelledby="evidence-heading">
         <h3 id="evidence-heading">Bằng chứng tiến bộ</h3>

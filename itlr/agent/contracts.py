@@ -39,6 +39,7 @@ class ResourceRef(BaseModel):
     url: str = Field(default="", max_length=1000)
     origin: str = Field(default="", max_length=120)
     excerpt: str = Field(default="", max_length=1200)
+    chunk_id: str | None = Field(default=None, max_length=120)
 
 
 class TaskSpec(BaseModel):
@@ -61,7 +62,7 @@ class MilestoneSpec(BaseModel):
 
 
 class PlanRequest(BaseModel):
-    project_slug: Literal["expense-api"] = "expense-api"
+    project_slug: Literal["auto", "expense-api", "deploy-app"] = "auto"
     goal: str = Field(min_length=5, max_length=240)
     level: Literal["beginner", "intermediate"]
     quiz_score: int = Field(ge=0, le=3)
@@ -131,6 +132,10 @@ class EvaluationResponse(BaseModel):
     summary: str
     criteria: list[CriterionResult]
     execution: Literal["not_run"] = "not_run"
+    # A static AST/pattern review is never evidence that the submitted program
+    # runs correctly. Keep this explicit in the wire contract so callers cannot
+    # accidentally present a static pass as runtime verification.
+    runtime_verified: Literal[False] = False
     analysis_mode: Literal["static_ast", "pattern", "text"]
     feedback_mode: Literal["llm", "rule_based", "template"]
     model_note: str = ""

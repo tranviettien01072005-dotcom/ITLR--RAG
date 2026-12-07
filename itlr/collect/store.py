@@ -268,11 +268,6 @@ class CollectStore:
         self._commit()
         return int(cur.rowcount)
 
-    def reactivated_count(self, source_id: str) -> int:
-        cur = self._conn.execute(
-            "SELECT COUNT(*) FROM docs WHERE source_id=? AND status='active'", (source_id,))
-        return int(cur.fetchone()[0])
-
     def link_seen(self, source_id: str, keys: set[str]) -> int:
         """Đặt active lại cho các doc thấy trong lượt này; trả số doc 'missing' được phục hồi."""
         if not keys:
@@ -329,27 +324,28 @@ class CollectStore:
     # ---------- item_map ----------
     def assign_item_id(self, item_key: str) -> tuple[int, bool]:
         """item_id ỔN ĐỊNH: đã có → trả lại; chưa → gán max+1. Trả (item_id, is_new)."""
-        cur = self._conn.execute("SELECT item_id FROM item_map WHERE item_key=?", (item_key,))
-        row = cur.fetchone()
-        if row:
-            return int(row["item_id"]), False
-        nxt = self._next_item_id()
-        row = self._conn.execute("INSERT INTO item_map (item_key, item_id, created_at) "
-                                 "VALUES (?,?,?) RETURNING item_id",
-                                 (item_key, nxt, utcnow())).fetchone()
-        if not self._tx_active:
-            self._commit()
-        return int(row[0]), True
-
-    def _next_item_id(self) -> int:
-        row = self._conn.execute("SELECT MAX(item_id) FROM item_map").fetchone()
-        base = int(row[0] or 0)
-        return base + 1
+        with (nullcontext() if self._tx_active else self._conn):
+            if not self._tx_active:
+                self._conn.execute("BEGIN IMMEDIATE")
+            existing = self.item_id_lookup(item_key)
+            if existing is not None:
+                return existing, False
+            base = self._conn.execute("SELECT MAX(item_id) FROM item_map").fetchone()[0]
+            new_id = int(base or 0) + 1
+            # Newly assigned Web source keys occupy the upper half of positive
+            # PostgreSQL INTEGERs. Existing mappings are always returned above.
+            if new_id >= (1 << 30):
+                raise ValueError("Crawl catalog ID space exhausted")
+            self._conn.execute("INSERT INTO item_map (item_key, item_id, created_at) "
+                               "VALUES (?,?,?)", (item_key, new_id, utcnow()))
+            return new_id, True
 
     def set_item_floor(self, floor_id: int) -> None:
         """Giữ item_id legacy (catalog CSV) để item_id crawl bắt đầu SAU số đó."""
         self._conn.execute(
-            "INSERT OR REPLACE INTO item_map (item_key, item_id, created_at) VALUES (?,?,?)",
+            "INSERT INTO item_map (item_key, item_id, created_at) VALUES (?,?,?) "
+            "ON CONFLICT(item_key) DO UPDATE SET item_id=excluded.item_id "
+            "WHERE excluded.item_id > item_map.item_id",
             ("legacy:floor", int(floor_id), utcnow()))
         if not self._tx_active:
             self._commit()

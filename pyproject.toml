@@ -28,7 +28,6 @@ dependencies = [
     # Truy hồi ngữ nghĩa + reranker
     "sentence-transformers>=3.0",
     # ANN (tùy chọn runtime — thiếu sẽ tự fallback brute-force, nhưng khuyến nghị cài)
-    "faiss-cpu>=1.8",
     # LLM client
     "openai>=1.40",
     "nltk>=3.8",

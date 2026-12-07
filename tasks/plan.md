@@ -86,3 +86,17 @@ experiments, retrieval calibration, generation evaluation and operational exerci
 [checklist](todo.md) tracks remaining evidence rather than restating historical unchecked plans.
 A release decision requires current results and explicit acceptance of known limits; passing
 regression suites alone does not close database, browser, quality or capacity gates.
+
+## 2026-12-07 — Qdrant Hybrid RAG extension (authorized)
+
+Preserve the unfinished broader plan above. Current scope: replace the serving chunk
+vector backend with release-scoped Qdrant; independent BM25+dense candidates and RRF;
+bounded 32-candidate cross-encoding; source-preserving chunking and evidence dedup;
+hide learner cosine controls. Preserve explicit API thresholds until independently
+validated policy is available. Do not silently weaken no-answer gates.
+
+Order: freeze baseline → backend/tests + learner UI + evidence improvements in disjoint
+files → integrate version identity and lifecycle → isolated real Qdrant + benchmark
+→ full tests/browser → review/docs/checkpoint. Existing serving DB/artifacts are retained.
+Quality claims require same frozen queries, corpus hashes, CPU/RSS/latency and refusal
+measurements. Reranker remains opt-in unless evidence supports default activation.

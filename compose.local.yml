@@ -10,6 +10,13 @@
 name: itlr-local
 
 services:
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    restart: unless-stopped
+    volumes: [qdrant_data:/qdrant/storage]
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+
   postgres:
     image: postgres:16-bookworm
     restart: unless-stopped
@@ -61,7 +68,8 @@ services:
       OLLAMA_BASE_URL: http://ollama:11434
       OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:-240}
       DISABLE_RERANKER: ${DISABLE_RERANKER:-1}
-      ITLR_REQUIRE_ARTIFACT_MANIFEST: "1"
+      ITLR_QDRANT_URL: ${ITLR_QDRANT_URL:-http://qdrant:6333}
+      ITLR_QDRANT_API_KEY: ${ITLR_QDRANT_API_KEY:-}
       ITLR_ADMIN_TOKEN: ${ITLR_ADMIN_TOKEN:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       WEB_CONCURRENCY: "1"
@@ -77,6 +85,8 @@ services:
     stop_grace_period: 45s
     depends_on:
       ollama:
+        condition: service_started
+      qdrant:
         condition: service_started
 
   web:
@@ -112,5 +122,6 @@ services:
         condition: service_healthy
 
 volumes:
+  qdrant_data: null
   pgdata: null
   ollama_models: null

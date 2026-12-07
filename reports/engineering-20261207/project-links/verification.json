@@ -1,0 +1,13 @@
+{
+  "scope": "roadmap project links, not full assistant upgrade",
+  "web_tests": 306,
+  "python_result": "968 passed in 87.43s (0:01:27)",
+  "typecheck": "PASS",
+  "lint": "PASS",
+  "build": "PASS",
+  "browser_runs": 2,
+  "real_stack": true,
+  "generation": false,
+  "local_web_ready_http": 200,
+  "independent_review": "no blockers"
+}

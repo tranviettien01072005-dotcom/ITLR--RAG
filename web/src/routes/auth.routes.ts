@@ -19,7 +19,7 @@ import {
 } from "../services/password";import { isMailConfigured, sendResetLink } from "../services/mailer";
 import { revokeUser } from "../services/realtime";
 import { env } from "../config/env";
-import { authLimiter } from "../middleware/security";
+import { authLimiter, forgotPasswordLimiter } from "../middleware/security";
 
 const RESET_EMAIL_COOLDOWN_SECONDS = Math.max(0, parseInt(process.env.RESET_EMAIL_COOLDOWN_SECONDS || "60", 10) || 0);
 
@@ -156,7 +156,7 @@ authRouter.get("/forgot", (req, res) => {
   });
 });
 
-authRouter.post("/forgot", authLimiter, async (req, res) => {
+authRouter.post("/forgot", forgotPasswordLimiter, async (req, res) => {
   const email = String(req.body?.email || "").trim();
   const view = (extra: object) =>
     res.render("auth/forgot", {
@@ -170,18 +170,18 @@ authRouter.post("/forgot", authLimiter, async (req, res) => {
   if (!/^\S+@\S+\.\S+$/.test(email)) return view({ error: "Email không hợp lệ." });
 
   // Tìm user — kể cả không có, vẫn trả cùng một message (chống dò email tồn tại).
-  const rows = await query<{ id: number }>("SELECT id FROM users WHERE email = $1", [email]);
-
-  if (rows.length) {
+  const token = generateResetToken();
+  const issue = await withTransaction(async (q) => {
+    const rows = await q<{ id: number }>("SELECT id FROM users WHERE email = $1 FOR UPDATE", [email]);
+    if (!rows.length) return false;
     // Dọn token hết hạn/đã dùng cũ để bảng không phình theo thời gian.
-    await query(
+    await q(
       "DELETE FROM password_resets WHERE user_id = $1 AND (expires_at < now() - interval '1 day' OR (used_at IS NOT NULL AND used_at < now() - interval '1 day'))",
       [rows[0].id],
     );
-    const token = generateResetToken();
     const expires = new Date(Date.now() + RESET_TTL_MINUTES * 60 * 1000);
     // Chống spam email: mỗi tài khoản chỉ sinh tối đa một token trong cooldown.
-    const inserted = await query<{ id: number }>(
+    const inserted = await q<{ id: number }>(
       `INSERT INTO password_resets (user_id, token_hash, expires_at)
        SELECT $1, $2, $3
         WHERE NOT EXISTS (
@@ -192,18 +192,20 @@ authRouter.post("/forgot", authLimiter, async (req, res) => {
     );
     if (inserted.length) {
       // Chỉ token mới nhất còn hiệu lực; token cũ của tài khoản bị vô hiệu.
-      await query(
+      await q(
         "UPDATE password_resets SET used_at = now() WHERE user_id = $1 AND used_at IS NULL AND id <> $2",
         [rows[0].id, inserted[0].id],
       );
-      const link = resetUrl(req, token);
-      const sent = await sendResetLink(email, link, RESET_TTL_MINUTES).catch(() => false);
-      if (!sent || !isMailConfigured()) {
-        console.warn("[auth] Reset email delivery unavailable; no token logged.");
-      }
+      return true;
+    }
+    return false;
+  });
+  if (issue) {
+    const sent = await sendResetLink(email, resetUrl(req, token), RESET_TTL_MINUTES).catch(() => false);
+    if (!sent || !isMailConfigured()) {
+      console.warn("[auth] Reset email delivery unavailable; no token logged.");
     }
   }
-
   view({ done: true });
 });
 
@@ -274,6 +276,8 @@ authRouter.post("/reset/:token", authLimiter, async (req, res) => {
   // Claim token, change the password and revoke every session atomically: a failure
   // must not burn the token while leaving the old password active.
   const changed = await withTransaction(async (q) => {
+    // Use the same lock order as issuance.
+    await q("SELECT id FROM users WHERE id = $1 FOR UPDATE", [userId]);
     const claimed = await q<{ id: number }>(
       "UPDATE password_resets SET used_at = now() " +
         "WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() " +

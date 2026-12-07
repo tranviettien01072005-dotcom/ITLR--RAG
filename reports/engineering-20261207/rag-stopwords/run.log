@@ -1,0 +1,47 @@
+Thiếu /home/trantien/ITLR--RAG/var/artifacts/versions/20261206-193108-ca3e77c5c511/cf_model.pkl — Collaborative Filtering bị tắt (tùy chọn V2); /api/personas và /api/for-you sẽ trả 503 cho tới khi build CF.
+Could not reach the Hub (Cannot reach https://huggingface.co/api/models/intfloat/multilingual-e5-base: offline mode is enabled. To disable it, please unset the `HF_HUB_OFFLINE` environment variable.). Using cached commit hash for 'intfloat/multilingual-e5-base'.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 8204.97it/s]
+{
+  "challenge": {
+    "baseline": {
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": 1.0
+    },
+    "candidate": {
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": 1.0
+    }
+  },
+  "dev": {
+    "baseline": {
+      "recall": 0.8333333333333334,
+      "mrr": 0.8333333333333334,
+      "ndcg": 0.8333333333333334,
+      "empty_result": 0.8333333333333334
+    },
+    "candidate": {
+      "recall": 0.8333333333333334,
+      "mrr": 0.8333333333333334,
+      "ndcg": 0.8333333333333334,
+      "empty_result": 0.8333333333333334
+    }
+  },
+  "holdout": {
+    "baseline": {
+      "recall": 1.0,
+      "mrr": 0.9583333333333334,
+      "ndcg": 0.9692441461309548,
+      "empty_result": 0.8333333333333334
+    },
+    "candidate": {
+      "recall": 1.0,
+      "mrr": 0.9583333333333334,
+      "ndcg": 0.9692441461309548,
+      "empty_result": 0.8333333333333334
+    }
+  }
+}

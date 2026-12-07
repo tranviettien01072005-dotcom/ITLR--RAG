@@ -564,3 +564,18 @@ def test_ollama_evidence_schema_is_sent_as_decoder_constraint(streaming):
     assert payload['format'] == schema
     assert payload['options']['num_predict'] == 2000
     assert payload['stream'] is streaming
+
+
+def test_ollama_stream_rejects_data_after_terminal_record(monkeypatch):
+    monkeypatch.setattr(lc, 'provider_status', lambda: 'ollama')
+    monkeypatch.setattr(lc, 'ollama_model', lambda: 'fixture')
+    closed = _ollama_wire(monkeypatch, lines=[
+        b'{"message":{"content":"answer"},"done":false}',
+        b'{"done":true,"done_reason":"stop"}',
+        b'{"message":{"content":"trailing"},"done":false}',
+    ])
+    events = lc.stream([])
+    assert next(events) == 'answer'
+    with pytest.raises(lc.LLMError, match='after completion'):
+        next(events)
+    assert closed == [True]

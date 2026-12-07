@@ -1,0 +1,28 @@
+
+> it-learning-platform@1.0.0 migrate
+> tsx src/db/migrate.ts
+
+[migrate] Đã áp dụng schema.sql — các bảng users/courses/enrollments sẵn sàng.
+
+> it-learning-platform@1.0.0 sync
+> tsx src/db/sync-courses.ts
+
+[sync] Imported 283 resources; existing enrollments preserved
+Exported 283 real resources to /tmp/itlr-deploy-e2e-s7rbz0_m/var/data/web_items.csv (283 rows total)
+all 283 resources across candidate/index, web CSV and PostgreSQL verified; missing=0, identity mismatches=0, metadata mismatches=0
+page.waitForURL: Timeout 30000ms exceeded.
+=========================== logs ===========================
+waiting for navigation to "**/journey?notice=*" until "load"
+============================================================
+    at /tmp/itlr-deploy-e2e-s7rbz0_m/browser.cjs:7:26 {
+  log: [],
+  name: 'TimeoutError'
+}
+Traceback (most recent call last):
+  File "/tmp/itlr-deploy-e2e-s7rbz0_m/gate.py", line 106, in <module>
+    sp.run(['node',str(work/'browser.cjs')],cwd=work,check=True)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trantien/.local/share/uv/python/cpython-3.14.9-linux-x86_64-gnu/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['node', '/tmp/itlr-deploy-e2e-s7rbz0_m/browser.cjs']' returned non-zero exit status 1.

@@ -19,10 +19,27 @@ def client(tmp_path, monkeypatch):
     import numpy as np
     from test_index_probe import _mini_artifacts
     from itlr import config, versioning
+    from itlr.engine import _load_engine
+    from itlr.retrieval import qdrant_index
     from itlr.retrieval.bm25 import BM25Index
     from itlr.core.recommender import build_field_corpus, build_retrieval_model, create_vectorizer
     from fastapi.testclient import TestClient
     from itlr.api import server as srv
+    from collections import defaultdict
+    import httpx
+    from test_qdrant_index import Store
+
+    stores = defaultdict(Store)
+    real_index = qdrant_index.QdrantChunkIndex
+
+    def transport(request):
+        name = request.url.path.split('/')[2]
+        return stores[name].handle(request)
+
+    def open_qdrant(*args, **kwargs):
+        return real_index(*args, **kwargs, transport=httpx.MockTransport(transport))
+
+    monkeypatch.setattr(qdrant_index, 'QdrantChunkIndex', open_qdrant)
 
     # The fixture encoder is a stub; importing the real package would pull torch.
     sentence_transformers = types.ModuleType("sentence_transformers")
@@ -66,6 +83,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.delenv('ITLR_ARTIFACTS_DIR',raising=False)
     versioning.write_manifest(d, {'probe':'ok'})
     versioning.activate(root,'fixture')
+    _load_engine(provision_qdrant=True)
     srv.load_engine.cache_clear()
     try:
         with TestClient(srv.app) as c:
@@ -80,6 +98,20 @@ def test_health(client):
     assert r.json()["status"] == "ok"
 
 
+def test_ready_reports_catalog_from_loaded_items(client):
+    import hashlib
+    import json
+    from itlr.api import server
+    from itlr.catalog_identity import WEB_COLUMNS
+
+    data = client.get('/ready').json()
+    rows = server.load_engine().items.to_dict('records')
+    expected = '\n'.join(json.dumps([str(row.get(k, '')) for k in WEB_COLUMNS],
+                                   separators=(',', ':'), ensure_ascii=False)
+                         for row in sorted(rows, key=lambda r: int(r['item_id'])))
+    assert data['artifacts']['catalog_sha256'] == hashlib.sha256(expected.encode()).hexdigest()
+
+
 def test_search_endpoint(client):
     r = client.post("/api/search", json={"query": "học docker kubernetes cơ bản",
                                          "min_pct": 70})
@@ -89,6 +121,20 @@ def test_search_endpoint(client):
     if data["results"]:
         top = data["results"][0]
         assert "item_id" in top and "title" in top
+
+
+def test_bare_language_aliases_search_the_same_topic(client):
+    from unittest.mock import patch
+    from itlr.api.server import load_engine
+
+    service = load_engine().search_index["retrieval"]
+    with patch.object(service, "search", wraps=service.search) as search:
+        for query in ("python", "py", "Python list comprehension"):
+            assert client.post("/api/search", json={"query": query}).is_success
+    full_name, alias, specific = (call.args[0].casefold() for call in search.call_args_list)
+    assert full_name == alias
+    assert "python" in full_name and "machine learning" not in full_name
+    assert "list comprehension" in specific
 
 
 def test_chat_template_mode_works(client):
@@ -125,7 +171,7 @@ def test_for_you_with_persona(client):
 def test_versioned_chunk_index_loaded(client):
     from itlr.api.server import load_engine
     engine = load_engine()
-    assert engine.search_index['chunks'].ann.ntotal == len(engine.items)
+    assert len(engine.search_index['chunks'].rows) == len(engine.items)
     sources = engine.chatbot._semantic_retrieve('docker', top_k=2)
     assert sources and all(s['chunk_id'].endswith(':0') for s in sources)
 
@@ -179,6 +225,7 @@ def test_isolated_probe_activate_reload_rollback_and_gc(client, monkeypatch):
     import pickle
     from itlr import config, versioning
     from itlr.indexv2 import probe
+    from itlr.engine import _load_engine
     from itlr.api import server
 
     root = config.ARTIFACTS_DIR
@@ -193,6 +240,9 @@ def test_isolated_probe_activate_reload_rollback_and_gc(client, monkeypatch):
             pickle.dump(items, handle)
         ok, report = probe(target, with_engine=False)
         assert ok, report
+        with monkeypatch.context() as stage:
+            stage.setenv('ITLR_ARTIFACTS_DIR', str(target))
+            _load_engine(provision_qdrant=True)
     monkeypatch.setenv('ITLR_ADMIN_TOKEN', 'fixture-lifecycle-token')
     headers = {'X-Admin-Token': 'fixture-lifecycle-token'}
     versioning.activate(root, 'release-two')
@@ -208,3 +258,12 @@ def test_isolated_probe_activate_reload_rollback_and_gc(client, monkeypatch):
     assert versioning.current_dir(root) == original
     assert original.is_dir()
     assert not (root / 'versions' / 'unactivated').exists()
+
+
+def test_serving_digest_canonicalizes_legacy_numeric_id_spelling():
+    import pandas as pd
+    from itlr.catalog_identity import catalog_sha256
+
+    older = pd.DataFrame([{"item_id": "+02", "title": "Second"}, {"item_id": "10", "title": "Tenth"}])
+    imported = older.assign(item_id=[2, 10])
+    assert catalog_sha256(older) == catalog_sha256(imported)

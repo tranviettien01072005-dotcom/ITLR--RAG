@@ -1,0 +1,508 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 /home/trantien/ITLR--RAG/web
+
+ ❯ src/views/views.test.ts (14 tests | 3 failed) 87ms
+   × links roadmap practice to its supported project 29ms
+   × preselects the linked project deploy-app 17ms
+   × preselects the linked project expense-api 6ms
+ ❯ src/routes/journey.routes.test.ts (30 tests | 4 failed) 86ms
+   × validates a project deep link: deploy-app 11ms
+   × validates a project deep link: expense-api 1ms
+   × validates a project deep link: unknown 1ms
+   × validates a project deep link: deploy-app 1ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/routes/journey.routes.test.ts > validates a project deep link: deploy-app
+AssertionError: expected undefined to be 'deploy-app' // Object.is equality
+
+- Expected:
+"deploy-app"
+
++ Received:
+undefined
+
+ ❯ src/routes/journey.routes.test.ts:496:32
+    494|   await handler('/journey')({ user: { id: 7 }, query: { new: '1', proj…
+    495|   const data = res.render.mock.calls[0][1];
+    496|   expect(data.selectedProject).toBe(typeof project === 'string' && ['d…
+       |                                ^
+    497|   expect(data.newPlan).toBe(true);
+    498| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  src/routes/journey.routes.test.ts > validates a project deep link: expense-api
+AssertionError: expected undefined to be 'expense-api' // Object.is equality
+
+- Expected:
+"expense-api"
+
++ Received:
+undefined
+
+ ❯ src/routes/journey.routes.test.ts:496:32
+    494|   await handler('/journey')({ user: { id: 7 }, query: { new: '1', proj…
+    495|   const data = res.render.mock.calls[0][1];
+    496|   expect(data.selectedProject).toBe(typeof project === 'string' && ['d…
+       |                                ^
+    497|   expect(data.newPlan).toBe(true);
+    498| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  src/routes/journey.routes.test.ts > validates a project deep link: unknown
+ FAIL  src/routes/journey.routes.test.ts > validates a project deep link: deploy-app
+AssertionError: expected undefined to be 'auto' // Object.is equality
+
+- Expected:
+"auto"
+
++ Received:
+undefined
+
+ ❯ src/routes/journey.routes.test.ts:496:32
+    494|   await handler('/journey')({ user: { id: 7 }, query: { new: '1', proj…
+    495|   const data = res.render.mock.calls[0][1];
+    496|   expect(data.selectedProject).toBe(typeof project === 'string' && ['d…
+       |                                ^
+    497|   expect(data.newPlan).toBe(true);
+    498| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  src/views/views.test.ts > links roadmap practice to its supported project
+AssertionError: expected '<!DOCTYPE html>\n<html lang="vi">\n<h…' to contain 'href="/journey?new=1&amp;project=depl…'
+
+- Expected
++ Received
+
+- href="/journey?new=1&amp;project=deploy-app"
++ <!DOCTYPE html>
++ <html lang="vi">
++ <head>
++   <meta charset="UTF-8">
++   <meta name="viewport" content="width=device-width, initial-scale=1.0">
++   <title>Learning · IT Learning</title>
++   
++   <link rel="stylesheet" href="/styles.css?v=1">
++   <link rel="icon" href="data:,">
++   <link rel="stylesheet" href="/workspace.css?v=1">
++   <script src="/workspace.js?v=1" defer></script>
++   <script src="/init.js"></script>
++ </head>
++ <body class="app-theme app-workspace page-learning" data-user-id="1">
++
++ <a class="dash-skip" href="#workspace-content">Đến nội dung chính</a>
++ <aside class="dash-sidebar">
++   <a class="dash-brand" href="/" aria-label="ITLR–RAG, trang chủ"><span class="dash-mark" aria-hidden="true">it<span>lr</span></span><span>IT Learning<small>Không gian học tập</small></span></a>
++   <details class="dash-navigation" open>
++     <summary>Điều hướng <span aria-hidden="true">⌄</span></summary>
++     <nav class="nav-links" aria-label="Điều hướng chính">
++       
++       
++       
++       <a href="/dashboard"><span aria-hidden="true">▦</span>Tổng quan</a>
++       
++       
++       <a href="/"><span aria-hidden="true">⌂</span>Trang chủ</a>
++       
++       
++       <a href="/search"><span aria-hidden="true">⌕</span>Khám phá tài nguyên</a>
++       
++       
++       <a href="/learning" class="active" aria-current="page"><span aria-hidden="true">⑂</span>Lộ trình học</a>
++       
++       
++       <a href="/journey"><span aria-hidden="true">◆</span>Dự án</a>
++       
++       
++       <a href="/chat"><span aria-hidden="true">◇</span>Trợ lý CNTT</a>
++       
++       <div class="dash-nav-divider"></div>
++       <a href="/blog"><span aria-hidden="true">▤</span>Cộng đồng</a>
++       
++       
++       <a href="/friends" data-nav="friends"><span aria-hidden="true">♧</span>Bạn bè<span class="nav-badge" hidden>0</span></a>
++       
++       
++       <a href="/messages" data-nav="messages"><span aria-hidden="true">▱</span>Tin nhắn<span class="nav-badge" hidden>0</span></a>
++       
++     </nav>
++   </details>
++   <div class="dash-sidebar-bottom">
++     <a class="dash-profile" href="/account"><span class="dash-avatar">T</span><span><strong>Test</strong><small>Quản lý tài khoản</small></span></a>
++     <form action="/logout" method="post"><input type="hidden" name="_csrf" value="fixture"><button type="submit">Đăng xuất <span aria-hidden="true">↗</span></button></form>
++   </div>
++ </aside>
++
++
++
++ <header class="dash-topbar workspace-topbar">
++   <p>Không gian của bạn <span aria-hidden="true">/</span> <strong>Learning</strong></p>
++   <a href="/search" class="dash-search" aria-label="Tìm tài nguyên học tập"><span aria-hidden="true">⌕</span> Tìm tài nguyên học tập</a>
++ </header>
++
++ <main class="container" id="workspace-content" tabindex="-1">
++
++ <link rel="stylesheet" href="/learning.css?v=1">
++ <div class="learning-intro">
++   <p class="muted">Mục tiêu → Đánh giá → Lộ trình → Thực hành</p>
++   <h1 class="page-title">Lộ trình học của bạn</h1>
++   <p>Chọn hướng đi, kiểm tra kiến thức nền và học với tài nguyên có nguồn thật.</p>
++ </div>
++ <div id="learning-message" role="status" aria-live="polite"></div>
++ <div class="learning-layout">
++   <section class="learning-panel" aria-labelledby="goal-heading">
++     <h2 id="goal-heading">1. Chọn mục tiêu</h2>
++     <form method="get" action="/learning">
++       <label for="track">Hướng học</label>
++       <div class="learning-row"><select id="track" name="track"><option value="devops" selected>DevOps</option></select><button class="btn-ghost" type="submit">Đổi hướng</button></div>
++     </form>
++     <form id="diagnostic-form" data-track="devops" data-version="v2">
++       <input type="hidden" name="_csrf" value="fixture">
++       <label for="goal">Bạn muốn làm được điều gì?</label>
++       <textarea id="goal" name="goal" required minlength="5" maxlength="240" rows="3" placeholder="Ví dụ: tự viết công cụ Python xử lý dữ liệu CSV">Deploy Node.js</textarea>
++       <label for="weekly-minutes">Thời gian học mỗi tuần (phút)</label>
++       <input id="weekly-minutes" name="weekly_minutes" type="number" min="60" max="2400" step="30" required value="300">
++       <h2>2. Tình huống thực tế</h2>
++       <p class="muted">6 tình huống trong khoảng 5–8 phút. Chọn “Chưa biết” nếu chưa từng làm; kết quả giúp tìm chỗ cần học, không phải chứng nhận năng lực. Bạn sẽ xem giải thích sau khi nộp.</p>
++       
++       <button type="submit" class="btn-primary">Đánh giá lại &amp; cập nhật lộ trình</button>
++       <p class="muted">Đánh giá lại thay mục tiêu hiện tại; các tài nguyên và tiến độ đã lưu vẫn được giữ.</p>
++     </form>
++   </section>
++   <section class="learning-roadmap" aria-labelledby="roadmap-heading">
++     <h2 id="roadmap-heading">3. Lộ trình & tiến độ</h2>
++     
++       <div class="learning-summary"><h3>DevOps</h3><p>Deploy Node.js</p><p>Kết quả đầu vào: <strong>0/3 (bộ câu hỏi cũ)</strong> · Bắt đầu từ nền tảng</p><label for="journey-progress">0/0 tài nguyên hoàn thành</label><progress id="journey-progress" max="1" value="0"></progress><p class="muted">Tiến độ do bạn tự cập nhật, đồng bộ với khóa học đã lưu trong tài khoản.</p></div>
++       
++       <ol class="learning-steps"><li>
++         <h3>Chặng 1 · Deploy</h3><p>Deploy</p><p class="muted">Tiên quyết: Docker · Practice</p>
++         <div class="learning-practice"><h4>Thực hành</h4><p>Deploy</p><p><strong>Đầu ra:</strong> README</p><p class="muted">Tuần 1 · khoảng 120 phút. Thời gian là ước lượng.</p></div>
++         <p class="alert">Chưa có tài nguyên nguồn thật phù hợp cho chặng này. <a href="/search?q=Deploy">Tìm thêm tài nguyên</a>.</p>
++         
++       </li></ol>
++       <a href="/chat" class="btn-ghost">Hỏi Trợ lý khi gặp khó</a>
++       <a href="/dashboard" class="btn-ghost">Xem tất cả tài nguyên đã lưu</a>
++     
++   </section>
++ </div>
++ <script src="/learning.js?v=1" defer></script>
++ </main>
++
++ <footer class="footer">
++   ITLR–RAG · Không gian dành cho việc học CNTT.
++ </footer>
++ <script src="/app.js?v=1"></script>
++ </body>
++ </html>
++
++
+
+ ❯ src/views/views.test.ts:74:16
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  src/views/views.test.ts > preselects the linked project deploy-app
+AssertionError: expected '<!DOCTYPE html>\n<html lang="vi">\n<h…' to contain 'value="deploy-app" selected'
+
+- Expected
++ Received
+
+- value="deploy-app" selected
++ <!DOCTYPE html>
++ <html lang="vi">
++ <head>
++   <meta charset="UTF-8">
++   <meta name="viewport" content="width=device-width, initial-scale=1.0">
++   <title>Journey · IT Learning</title>
++   
++   <link rel="stylesheet" href="/styles.css?v=1">
++   <link rel="icon" href="data:,">
++   <link rel="stylesheet" href="/workspace.css?v=1">
++   <script src="/workspace.js?v=1" defer></script>
++   <script src="/init.js"></script>
++ </head>
++ <body class="app-theme app-workspace page-journey" data-user-id="1">
++
++ <a class="dash-skip" href="#workspace-content">Đến nội dung chính</a>
++ <aside class="dash-sidebar">
++   <a class="dash-brand" href="/" aria-label="ITLR–RAG, trang chủ"><span class="dash-mark" aria-hidden="true">it<span>lr</span></span><span>IT Learning<small>Không gian học tập</small></span></a>
++   <details class="dash-navigation" open>
++     <summary>Điều hướng <span aria-hidden="true">⌄</span></summary>
++     <nav class="nav-links" aria-label="Điều hướng chính">
++       
++       
++       
++       <a href="/dashboard"><span aria-hidden="true">▦</span>Tổng quan</a>
++       
++       
++       <a href="/"><span aria-hidden="true">⌂</span>Trang chủ</a>
++       
++       
++       <a href="/search"><span aria-hidden="true">⌕</span>Khám phá tài nguyên</a>
++       
++       
++       <a href="/learning"><span aria-hidden="true">⑂</span>Lộ trình học</a>
++       
++       
++       <a href="/journey" class="active" aria-current="page"><span aria-hidden="true">◆</span>Dự án</a>
++       
++       
++       <a href="/chat"><span aria-hidden="true">◇</span>Trợ lý CNTT</a>
++       
++       <div class="dash-nav-divider"></div>
++       <a href="/blog"><span aria-hidden="true">▤</span>Cộng đồng</a>
++       
++       
++       <a href="/friends" data-nav="friends"><span aria-hidden="true">♧</span>Bạn bè<span class="nav-badge" hidden>0</span></a>
++       
++       
++       <a href="/messages" data-nav="messages"><span aria-hidden="true">▱</span>Tin nhắn<span class="nav-badge" hidden>0</span></a>
++       
++     </nav>
++   </details>
++   <div class="dash-sidebar-bottom">
++     <a class="dash-profile" href="/account"><span class="dash-avatar">T</span><span><strong>Test</strong><small>Quản lý tài khoản</small></span></a>
++     <form action="/logout" method="post"><input type="hidden" name="_csrf" value="fixture"><button type="submit">Đăng xuất <span aria-hidden="true">↗</span></button></form>
++   </div>
++ </aside>
++
++
++
++ <header class="dash-topbar workspace-topbar">
++   <p>Không gian của bạn <span aria-hidden="true">/</span> <strong>Journey</strong></p>
++   <a href="/search" class="dash-search" aria-label="Tìm tài nguyên học tập"><span aria-hidden="true">⌕</span> Tìm tài nguyên học tập</a>
++ </header>
++
++ <main class="container" id="workspace-content" tabindex="-1">
++
++ <link rel="stylesheet" href="/journey.css?v=1">
++ <div class="journey-intro">
++   <p class="muted">Mục tiêu → Kế hoạch → Nhiệm vụ → Nộp bài → Phản hồi → Bước tiếp theo</p>
++   <h1 class="page-title">Dự án thực hành</h1>
++   <p>Chọn thực hành triển khai ứng dụng hoặc xây API quản lý chi tiêu. Đánh giá bài nộp là <strong>review tĩnh</strong>; hệ thống không chạy code của bạn.</p>
++ </div>
++ <div id="journey-message" role="status" aria-live="polite"></div>
++
++
++ <section class="journey-panel" aria-labelledby="start-heading">
++   <h2 id="start-heading">Bắt đầu hành trình</h2>
++   <form id="journey-start-form">
++     <input type="hidden" name="_csrf" value="fixture">
++     <label for="project-slug">Dự án muốn thực hành</label>
++     <select id="project-slug" name="project_slug">
++       <option value="auto">Theo mục tiêu nhập bên dưới</option>
++       <option value="deploy-app">Triển khai ứng dụng có sẵn (Docker / deploy)</option>
++       <option value="expense-api">Xây API quản lý chi tiêu (Python/FastAPI)</option>
++     </select>
++     <p class="muted">Mục tiêu deploy sẽ dùng ứng dụng có sẵn, không yêu cầu viết lại bằng FastAPI.</p>
++     <label for="goal">Bạn muốn hoàn thành điều gì?</label>
++     <textarea id="goal" name="goal" required minlength="5" maxlength="240" rows="3" placeholder="Ví dụ: thực hành deploy ứng dụng có sẵn bằng Docker"></textarea>
++     <label for="weekly_minutes">Thời gian mỗi tuần (phút)</label>
++     <input id="weekly_minutes" name="weekly_minutes" type="number" min="60" max="2400" step="30" required value="300">
++     <label for="experience">Kinh nghiệm hiện có (không bắt buộc)</label>
++     <input id="experience" name="experience" maxlength="500" value="">
++     <fieldset>
++       <legend>Tự đánh giá mức hiện tại</legend>
++       <label class="journey-choice"><input type="radio" name="self_rating" value="0" required> Mới bắt đầu</label>
++       <label class="journey-choice"><input type="radio" name="self_rating" value="1" checked> Đã làm quen</label>
++       <label class="journey-choice"><input type="radio" name="self_rating" value="2"> Khá tự tin</label>
++     </fieldset>
++     <h3>Kiểm tra đầu vào ngắn</h3>
++     <p class="muted">3 câu hỏi, chấm theo quy tắc. Kết quả chỉ điều chỉnh nhịp và độ chi tiết gợi ý, không chứng nhận năng lực.</p>
++     
++     
++       <div data-quiz-track="python" >
++       
++       </div>
++     
++       <div data-quiz-track="devops" hidden>
++       
++       </div>
++     
++     <button type="submit" class="btn-primary">Tạo kế hoạch dự án</button>
++     <p class="muted">Kế hoạch cũ (nếu có) được đánh dấu thay thế, không bị xóa.</p>
++   </form>
++ </section>
++
++
++ <script src="/journey.js?v=1" defer></script>
++ </main>
++
++ <footer class="footer">
++   ITLR–RAG · Không gian dành cho việc học CNTT.
++ </footer>
++ <script src="/app.js?v=1"></script>
++ </body>
++ </html>
++
++
+
+ ❯ src/views/views.test.ts:84:16
+     82|     notice:'', plan:null, profile:null, quiz:[], deploymentQuiz:[], se…
+     83|   }, {filename});
+     84|   expect(html).toContain(`value="${selectedProject}" selected`);
+       |                ^
+     85| });
+     86|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  src/views/views.test.ts > preselects the linked project expense-api
+AssertionError: expected '<!DOCTYPE html>\n<html lang="vi">\n<h…' to contain 'value="expense-api" selected'
+
+- Expected
++ Received
+
+- value="expense-api" selected
++ <!DOCTYPE html>
++ <html lang="vi">
++ <head>
++   <meta charset="UTF-8">
++   <meta name="viewport" content="width=device-width, initial-scale=1.0">
++   <title>Journey · IT Learning</title>
++   
++   <link rel="stylesheet" href="/styles.css?v=1">
++   <link rel="icon" href="data:,">
++   <link rel="stylesheet" href="/workspace.css?v=1">
++   <script src="/workspace.js?v=1" defer></script>
++   <script src="/init.js"></script>
++ </head>
++ <body class="app-theme app-workspace page-journey" data-user-id="1">
++
++ <a class="dash-skip" href="#workspace-content">Đến nội dung chính</a>
++ <aside class="dash-sidebar">
++   <a class="dash-brand" href="/" aria-label="ITLR–RAG, trang chủ"><span class="dash-mark" aria-hidden="true">it<span>lr</span></span><span>IT Learning<small>Không gian học tập</small></span></a>
++   <details class="dash-navigation" open>
++     <summary>Điều hướng <span aria-hidden="true">⌄</span></summary>
++     <nav class="nav-links" aria-label="Điều hướng chính">
++       
++       
++       
++       <a href="/dashboard"><span aria-hidden="true">▦</span>Tổng quan</a>
++       
++       
++       <a href="/"><span aria-hidden="true">⌂</span>Trang chủ</a>
++       
++       
++       <a href="/search"><span aria-hidden="true">⌕</span>Khám phá tài nguyên</a>
++       
++       
++       <a href="/learning"><span aria-hidden="true">⑂</span>Lộ trình học</a>
++       
++       
++       <a href="/journey" class="active" aria-current="page"><span aria-hidden="true">◆</span>Dự án</a>
++       
++       
++       <a href="/chat"><span aria-hidden="true">◇</span>Trợ lý CNTT</a>
++       
++       <div class="dash-nav-divider"></div>
++       <a href="/blog"><span aria-hidden="true">▤</span>Cộng đồng</a>
++       
++       
++       <a href="/friends" data-nav="friends"><span aria-hidden="true">♧</span>Bạn bè<span class="nav-badge" hidden>0</span></a>
++       
++       
++       <a href="/messages" data-nav="messages"><span aria-hidden="true">▱</span>Tin nhắn<span class="nav-badge" hidden>0</span></a>
++       
++     </nav>
++   </details>
++   <div class="dash-sidebar-bottom">
++     <a class="dash-profile" href="/account"><span class="dash-avatar">T</span><span><strong>Test</strong><small>Quản lý tài khoản</small></span></a>
++     <form action="/logout" method="post"><input type="hidden" name="_csrf" value="fixture"><button type="submit">Đăng xuất <span aria-hidden="true">↗</span></button></form>
++   </div>
++ </aside>
++
++
++
++ <header class="dash-topbar workspace-topbar">
++   <p>Không gian của bạn <span aria-hidden="true">/</span> <strong>Journey</strong></p>
++   <a href="/search" class="dash-search" aria-label="Tìm tài nguyên học tập"><span aria-hidden="true">⌕</span> Tìm tài nguyên học tập</a>
++ </header>
++
++ <main class="container" id="workspace-content" tabindex="-1">
++
++ <link rel="stylesheet" href="/journey.css?v=1">
++ <div class="journey-intro">
++   <p class="muted">Mục tiêu → Kế hoạch → Nhiệm vụ → Nộp bài → Phản hồi → Bước tiếp theo</p>
++   <h1 class="page-title">Dự án thực hành</h1>
++   <p>Chọn thực hành triển khai ứng dụng hoặc xây API quản lý chi tiêu. Đánh giá bài nộp là <strong>review tĩnh</strong>; hệ thống không chạy code của bạn.</p>
++ </div>
++ <div id="journey-message" role="status" aria-live="polite"></div>
++
++
++ <section class="journey-panel" aria-labelledby="start-heading">
++   <h2 id="start-heading">Bắt đầu hành trình</h2>
++   <form id="journey-start-form">
++     <input type="hidden" name="_csrf" value="fixture">
++     <label for="project-slug">Dự án muốn thực hành</label>
++     <select id="project-slug" name="project_slug">
++       <option value="auto">Theo mục tiêu nhập bên dưới</option>
++       <option value="deploy-app">Triển khai ứng dụng có sẵn (Docker / deploy)</option>
++       <option value="expense-api">Xây API quản lý chi tiêu (Python/FastAPI)</option>
++     </select>
++     <p class="muted">Mục tiêu deploy sẽ dùng ứng dụng có sẵn, không yêu cầu viết lại bằng FastAPI.</p>
++     <label for="goal">Bạn muốn hoàn thành điều gì?</label>
++     <textarea id="goal" name="goal" required minlength="5" maxlength="240" rows="3" placeholder="Ví dụ: thực hành deploy ứng dụng có sẵn bằng Docker"></textarea>
++     <label for="weekly_minutes">Thời gian mỗi tuần (phút)</label>
++     <input id="weekly_minutes" name="weekly_minutes" type="number" min="60" max="2400" step="30" required value="300">
++     <label for="experience">Kinh nghiệm hiện có (không bắt buộc)</label>
++     <input id="experience" name="experience" maxlength="500" value="">
++     <fieldset>
++       <legend>Tự đánh giá mức hiện tại</legend>
++       <label class="journey-choice"><input type="radio" name="self_rating" value="0" required> Mới bắt đầu</label>
++       <label class="journey-choice"><input type="radio" name="self_rating" value="1" checked> Đã làm quen</label>
++       <label class="journey-choice"><input type="radio" name="self_rating" value="2"> Khá tự tin</label>
++     </fieldset>
++     <h3>Kiểm tra đầu vào ngắn</h3>
++     <p class="muted">3 câu hỏi, chấm theo quy tắc. Kết quả chỉ điều chỉnh nhịp và độ chi tiết gợi ý, không chứng nhận năng lực.</p>
++     
++     
++       <div data-quiz-track="python" >
++       
++       </div>
++     
++       <div data-quiz-track="devops" hidden>
++       
++       </div>
++     
++     <button type="submit" class="btn-primary">Tạo kế hoạch dự án</button>
++     <p class="muted">Kế hoạch cũ (nếu có) được đánh dấu thay thế, không bị xóa.</p>
++   </form>
++ </section>
++
++
++ <script src="/journey.js?v=1" defer></script>
++ </main>
++
++ <footer class="footer">
++   ITLR–RAG · Không gian dành cho việc học CNTT.
++ </footer>
++ <script src="/app.js?v=1"></script>
++ </body>
++ </html>
++
++
+
+ ❯ src/views/views.test.ts:84:16
+     82|     notice:'', plan:null, profile:null, quiz:[], deploymentQuiz:[], se…
+     83|   }, {filename});
+     84|   expect(html).toContain(`value="${selectedProject}" selected`);
+       |                ^
+     85| });
+     86|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  7 failed | 37 passed (44)
+   Start at  07:05:03
+   Duration  883ms (transform 324ms, setup 0ms, import 638ms, tests 173ms, environment 0ms)
+

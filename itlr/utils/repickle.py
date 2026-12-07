@@ -10,7 +10,7 @@ sang `itlr.core.*`, các pickle cũ trỏ tới module CŨ -> ModuleNotFoundErro
 Cách xử lý: tạm ALIAS tên module cũ -> module mới trong sys.modules để nạp được,
 rồi DUMP LẠI. Khi dump, pickle ghi theo `__module__` thật của đối tượng (đã là
 `itlr.core.*`) -> artifact trỏ đường dẫn MỚI, không cần alias ở lần chạy sau, và
-KHÔNG refit/đổi dữ liệu (số hàng giữ nguyên, đồng bộ embeddings/ann).
+KHÔNG refit/đổi dữ liệu (số hàng giữ nguyên, đồng bộ embeddings).
 
 Chạy MỘT lần sau tái cấu trúc:  python -m itlr.utils.repickle
 """
@@ -24,7 +24,6 @@ from pathlib import Path
 from sklearn.exceptions import InconsistentVersionWarning
 
 from itlr import config
-from itlr.core import ann as _ann
 from itlr.core import bm25 as _bm25
 from itlr.core import embeddings as _embeddings
 from itlr.core import rag as _rag
@@ -37,7 +36,6 @@ _ALIASES = {
     "recommender_utils": _recommender,
     "bm25_utils": _bm25,
     "embedding_utils": _embeddings,
-    "ann_utils": _ann,
     "rerank_utils": _rerank,
     "rag_utils": _rag,
     "knowledge_base": _kb,

@@ -16,6 +16,7 @@ Quy tắc:
 
 from __future__ import annotations
 
+import logging
 import hashlib
 import re
 import json
@@ -23,7 +24,7 @@ import os
 import shutil
 import time
 import uuid
-from itlr.locking import artifact_locked
+from itlr.locking import artifact_locked, file_lock
 from pathlib import Path
 
 from itlr import config
@@ -36,10 +37,14 @@ class VersionError(RuntimeError):
     """Lỗi thiết lập/kích hoạt phiên bản index."""
 
 
-def _dir(root: Path, version: str) -> Path:
+def validate_version_id(version: object) -> str:
     if not isinstance(version, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", version):
         raise VersionError("Invalid artifact version identifier")
-    candidate = Path(root) / "versions" / version
+    return version
+
+
+def _dir(root: Path, version: str) -> Path:
+    candidate = Path(root) / "versions" / validate_version_id(version)
     if not candidate.resolve().is_relative_to(Path(root).resolve()):
         raise VersionError("Artifact version escapes trusted root")
     return candidate
@@ -52,7 +57,7 @@ def create_version_dir(root=None, version: str | None = None) -> Path:
     root = Path(root or config.ARTIFACTS_DIR)
     version = version or (_id() + "-" + uuid.uuid4().hex[:12])
     d = _dir(root, version)
-    d.mkdir(parents=True, exist_ok=True)
+    d.mkdir(parents=True)
     return d
 
 
@@ -91,10 +96,14 @@ def artifact_hashes(version_dir) -> dict[str, str]:
 
 def verify_integrity(version_dir, *, required=False) -> None:
     p = Path(version_dir) / MANIFEST
+    if p.is_symlink():
+        raise VersionError("Symlink artifact manifests are not allowed")
     if not p.exists() and not required:
         return  # Legacy local builds; production must require a manifest.
     try:
         manifest = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict):
+            raise VersionError("Invalid artifact integrity manifest")
         if manifest.get("integrity_schema") != 1 or manifest.get("sha256") != artifact_hashes(version_dir):
             raise VersionError("Artifact integrity mismatch; rebuild and probe trusted artifacts")
     except (OSError, ValueError, TypeError) as exc:
@@ -104,10 +113,13 @@ def verify_integrity(version_dir, *, required=False) -> None:
 def probe_ok(version_dir) -> bool:
     """True nếu manifest ghi probe == "ok" (bài kiểm thử index đã đạt)."""
     try:
-        m = json.loads((Path(version_dir) / MANIFEST).read_text(encoding="utf-8"))
-    except Exception:
+        path = Path(version_dir) / MANIFEST
+        if path.is_symlink():
+            return False
+        m = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
         return False
-    return m.get("probe") == PROBE_OK
+    return isinstance(m, dict) and m.get("probe") == PROBE_OK
 
 
 def list_versions(root=None) -> list[str]:
@@ -156,6 +168,10 @@ def _write_pointer(root: Path, version: str, event="activate") -> None:
         handle.flush()
         os.fsync(handle.fileno())
     os.replace(tmp, root / "CURRENT.json")
+    fsync_directory(root)
+
+
+def fsync_directory(root: Path) -> None:
     if hasattr(os, "O_DIRECTORY"):  # Windows cannot fsync a directory; POSIX can
         fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
         try:
@@ -173,22 +189,69 @@ def _append_history(root: Path, event: str, version: str | None) -> None:
 
 
 @artifact_locked
-def activate(root=None, version: str | None = None) -> str:
+def _commit_version(root: Path, version: str, event: str) -> None:
+    if current_version(root) != version:
+        _write_pointer(root, version, event)
+    try:
+        _append_history(root, event, version)
+    except OSError:
+        logging.getLogger(__name__).warning("Committed %s; history mirror unavailable", version)
+
+
+def _deferred_path(root: Path, version: str) -> Path:
+    return root / ".deferred" / _dir(root, version).name
+
+
+@artifact_locked
+def defer_candidate(root, version: str) -> None:
+    """Keep a successfully probed candidate across process exits until its decision."""
+    if not probe_ok(_dir(root, version)):
+        raise VersionError("Only successfully probed candidates may be deferred")
+    marker = _deferred_path(root, version)
+    marker.parent.mkdir(exist_ok=True)
+    marker.touch()
+    fsync_directory(marker.parent)
+    fsync_directory(root)
+
+
+def _clear_deferral(root: Path, version: str) -> None:
+    marker = _deferred_path(root, version)
+    if marker.exists():
+        marker.unlink()
+        fsync_directory(marker.parent)
+
+
+@artifact_locked
+def release_candidate(root, version: str) -> None:
+    """Allow GC to reclaim an explicitly abandoned candidate."""
+    _clear_deferral(root, version)
+
+
+def _publication_lock(root: Path):
+    return file_lock(root / "versions" / ".publication.lock")
+
+
+def activate(root=None, version: str | None = None, *, before_commit=None) -> str:
     """Kích hoạt một phiên bản (đÃ phải probe ok). Con trỏ ghi nguyên tử."""
     root = Path(root or config.ARTIFACTS_DIR)
-    version = version or current_version(root)
-    if not version:
-        raise VersionError("Không xác định được phiên bản để kích hoạt.")
-    d = _dir(root, version)
-    if not d.is_dir():
-        raise VersionError(f"Thư mục phiên bản không tồn tại: {d}")
-    if not probe_ok(d):
-        raise VersionError(
-            f"Phiên bản '{version}' CHỨA MANIFEST probe ok — chạy kiểm thử trước khi kích hoạt.")
-    verify_integrity(d, required=True)
-    _write_pointer(root, version)
-    _append_history(root, "activate", version)
-    return version
+    # Serialize the external publication with other writers. Engine readers
+    # keep using CURRENT until _commit_version takes the separate pointer lock.
+    with _publication_lock(root):
+        version = version or current_version(root)
+        if not version:
+            raise VersionError("Không xác định được phiên bản để kích hoạt.")
+        d = _dir(root, version)
+        if not d.is_dir():
+            raise VersionError(f"Thư mục phiên bản không tồn tại: {d}")
+        if not probe_ok(d):
+            raise VersionError(
+                f"Phiên bản '{version}' CHỨA MANIFEST probe ok — chạy kiểm thử trước khi kích hoạt.")
+        verify_integrity(d, required=True)
+        if before_commit:
+            before_commit(d)
+        _commit_version(root, version, "activate")
+        _clear_deferral(root, version)
+        return version
 
 
 def history_prev_version(root=None):
@@ -203,21 +266,22 @@ def history_prev_version(root=None):
     return None
 
 
-@artifact_locked
-def rollback(root=None) -> bool:
+def rollback(root=None, *, before_commit=None) -> bool:
     """Quay về phiên bản activate trước — trả True nếu có và đã quay thành công."""
     root = Path(root or config.ARTIFACTS_DIR)
-    prev = history_prev_version(root)
-    if not prev:
-        return False
-    d = _dir(root, prev)
-    if not probe_ok(d):
-        raise VersionError("Previous artifact version has no successful probe")
-    verify_integrity(d, required=True)
-    cur = current_version(root)
-    _write_pointer(root, prev, "rollback" if cur else "activate")
-    _append_history(root, "rollback" if cur else "activate", prev)
-    return True
+    with _publication_lock(root):
+        prev = history_prev_version(root)
+        if not prev:
+            return False
+        d = _dir(root, prev)
+        if not probe_ok(d):
+            raise VersionError("Previous artifact version has no successful probe")
+        verify_integrity(d, required=True)
+        if before_commit:
+            before_commit(d)
+        cur = current_version(root)
+        _commit_version(root, prev, "rollback" if cur else "activate")
+        return True
 
 
 def read_history(root=None) -> list[dict]:
@@ -240,14 +304,24 @@ def read_history(root=None) -> list[dict]:
         raise VersionError("Invalid legacy artifact history") from exc
 
 
-@artifact_locked
+def candidate_lock(root: Path):
+    # Keep coordination files out of the manifest inventory of legacy flat engines.
+    return file_lock(root / "versions" / ".candidate.lock")
+
+
 def garbage_collect(root=None, keep: int = 3) -> None:
-    """Giới hạn số phiên bản lưu trữ để tiết kiệm ổ cứng (mặc định giữ 3 gần nhất)."""
+    """Retain recent releases, rollback and explicitly deferred candidates."""
     root = Path(root or config.ARTIFACTS_DIR)
-    cur = current_version(root)
-    previous = history_prev_version(root)
+    # Wait for the builder to hand off a successful probe. Engine loads only
+    # acquire the activation lock, so they can continue during that probe.
+    with candidate_lock(root), _publication_lock(root):
+        _collect_versions(root, keep)
+
+
+@artifact_locked
+def _collect_versions(root: Path, keep: int) -> None:
     versions = [v for v in list_versions(root) if probe_ok(_dir(root, v))]
-    for name in versions[keep:]:
-        if name in {cur, previous}:
-            continue  # không thể xóa phiên bản đang chạy
-        shutil.rmtree(_dir(root, name), ignore_errors=True)
+    retained = {current_version(root), history_prev_version(root)}
+    for name in versions[max(keep, 0):]:
+        if name not in retained and not _deferred_path(root, name).exists():
+            shutil.rmtree(_dir(root, name))

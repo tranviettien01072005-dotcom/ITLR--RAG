@@ -1,5 +1,155 @@
 # ITLR–RAG | Intelligent IT Learning Platform — Changelog
 
+## Unreleased
+
+- Discovery tìm thêm theo hai vế của truy vấn tuần tự khi câu đầy đủ có kết quả;
+  mỗi lượt giữ ngưỡng cosine và bộ lọc loại. Benchmark có đối chứng một lượt
+  (`--single-query`) và cặp câu cùng split (`--sequence-cases`).
+- Policy Jev từ chối nhãn xếp sau trong phản hồi gần hòa. Harness chat đo hiệu quả
+  định tuyến qua policy, slot và intent cuối trên từng split C/D/H.
+
+- Compose production gắn root filesystem của API ở chế độ chỉ đọc, dùng tmpfs
+  cho `/tmp` và volume `/app/var` cho dữ liệu. CI kiểm cấu hình Compose đã resolve.
+
+- Tìm theo tên chủ đề trong catalog hoặc bí danh (ví dụ `Python`, `py`) dùng cùng truy vấn tài liệu nhập môn. Với tên chung như `Token`, search vẫn dùng chủ đề trong glossary để xác định ngữ cảnh.
+- BM25 đếm tần suất tài liệu theo thứ tự xuất hiện của từ. Hai lần build lexical trên 283 tài liệu với Python hash seed khác nhau cho bốn pickle giống nhau từng byte.
+
+- Lộ trình gắn kỹ năng yếu vào đúng chặng diagnostic. Browser gate hoàn thành cả sáu câu, kiểm final/done, nội dung chat sau reload và route được bảo vệ sau logout. Web tính version cache từ nội dung assets.
+- Builder và engine dùng cùng revision encoder và cache model. V2 bổ sung mô tả ngắn vào vector discovery. Search bỏ bộ lọc toàn catalog trên truy vấn không giới hạn loại và chỉ tính lại cosine cho các ứng viên cần dùng.
+- Coach giữ định danh đoạn từ retrieval khi kiểm citation. Plan/evaluate/coach có counter kết quả và alert lỗi riêng.
+- Bridge Parquet và Bronze ITLR chọn cột tường minh. Docker/CI kiểm SHA-256 của wheel Torch CPU cho Linux x86-64 CPython 3.12. Ghim digest base image API/Web và commit của GitHub Actions.
+- Image API/Web cài bản vá hệ điều hành từ chỉ mục Debian Security đã ghim SHA-256. Compose production ghim digest Caddy, PostgreSQL và Qdrant. Báo cáo Chromium ghi nguồn catalog thực tế của ca search.
+- CrossEncoder BGE mặc định dùng commit đã đối chứng. Client Jev khởi tạo trust store một lần để việc đọc CA nằm ngoài deadline inference.
+
+- Bỏ FAISS và ANN cục bộ khỏi runtime, builder, dependency và benchmark hiện hành. Qdrant là vector backend duy nhất. Build V2 probe Qdrant trước khi publish release.
+
+- Nối Qdrant vào engine và quy trình build/probe theo phiên bản. BM25 chạy đồng thời với nhánh dense và hợp nhất qua RRF. Readiness báo 503 khi Qdrant mất khả dụng.
+- Chunk mới mang tiêu đề, mục và URL, giữ định dạng code sau crawl và gộp đoạn trùng trong tài liệu. Metadata-only không được chọn làm bằng chứng.
+
+- Giao diện học dùng nền xanh dịu, điều hướng sáng, chữ dễ đọc và đáp án có vùng bấm lớn; dashboard thêm lối vào lộ trình/dự án/trợ lý. Làm rõ hướng dẫn và trạng thái trên mobile, giữ API và tiến độ.
+
+- Nối bài thực hành trong lộ trình với dự án Journey tương ứng; xác thực project trong deep link, chọn sẵn đúng mẫu và giữ kế hoạch hiện tại cho tới khi người dùng tạo kế hoạch mới.
+
+- Sửa Dự án bỏ qua mục tiêu deploy: thêm lộ trình ứng dụng có sẵn/Docker, chọn dự án, quiz DevOps, bài nộp text/runbook và lưu đúng project/track. Mở rộng CHECK database để nhận deploy-app, giữ kế hoạch cũ.
+- Rubric deploy chỉ review tài liệu tĩnh; kiểm USER cuối stage cuối của Dockerfile, không suy ra đã triển khai thành công.
+
+- Coach escape nội dung không tin cậy trong các vùng prompt, ngăn chèn thẻ đóng giả.
+- DeepSeek chat/stream đặt thinking=disabled mặc định để dành token cho phản hồi; cấu hình DEEPSEEK_THINKING cho phép opt-in enabled và từ chối giá trị sai.
+
+- Refresh phát hiện category nguồn thay đổi dù crawl không có tài liệu mới; thay giới hạn crawl không kích hoạt rebuild thừa.
+- BM25 bỏ các từ chức năng tiếng Việt có dấu ở query, giữ vocabulary và khả năng đọc pickle cũ.
+- Import snapshot offline giữ platform, loại, cấp độ và category theo cấu hình nguồn.
+- Probe engine tìm tài liệu thuộc candidate và kiểm đúng ID, thay truy vấn cố định Kubernetes.
+- Search cộng điểm RRF theo tài nguyên trong chế độ discovery. Chat tiếp tục gộp theo đoạn nguồn. Nếu reranker tạm thời không khả dụng, dùng thứ tự RRF đã qua ngưỡng cosine.
+- Chat kiểm các identifier viết hoa/số trong yêu cầu gốc với các đoạn nguồn trước khi trích hoặc sinh câu trả lời. Cross-encoder hiểu `DISABLE_RERANKER=0` là bật. Ví dụ cấu hình CPU chọn `1` theo [đối chứng](reports/engineering-20261207/rag/RESULTS.md).
+
+- Làm rõ evaluation agent luôn `runtime_verified=false` và giữ semantics “đạt review tĩnh”.
+- Coach loại bỏ phản hồi LLM có citation không hợp lệ thay vì chỉ xóa marker citation.
+- Chatbot expose `answer_provenance=curated_knowledge|catalog|template` cho final response.
+
+## 2026-12-07 — Sửa HTTP 500 của coach
+
+- Coach đọc đúng kết quả retrieval gồm nhóm tài liệu và trạng thái, kể cả khi không tìm thấy nguồn.
+
+## 2026-12-06 — Chẩn đoán 404 và bài áp dụng ISBN
+
+- Kế hoạch mới ghi lý do và khoảng tuần của từng mốc. Review nêu tiêu chí ưu tiên
+  và dòng bằng chứng khi có. Coach chọn bài luyện theo câu trả lời chẩn đoán 404.
+- Sau khi rubric đạt, Journey mở bài ISBN và lưu kết quả trắc nghiệm riêng.
+- Benchmark Laya bổ sung breakdown theo nhãn chuẩn trên các câu rule bỏ sót.
+
+## 2026-12-06 — Luyện xử lý 404 theo kết quả review
+
+- Nhiệm vụ lỗi HTTP đề xuất bài luyện khi tiêu chí 404 chưa đạt hoặc thiếu bằng chứng.
+- Coach có bài luyện mã HTTP, luồng return và bài áp dụng ISBN theo mẫu tất định.
+
+## 2026-12-06 — Mở rộng corpus CI/CD và ML
+
+- Crawl bounded thêm 22 trang official: GitHub Actions (CC BY 4.0), GitLab CI/CD
+  (CC BY-SA 4.0), scikit-learn và PyTorch tutorials (BSD-3-Clause). Lượt crawl
+  294/294 trang thành công; catalog real-only có 283 tài liệu thật.
+- Phân loại lại: OWASP/FastAPI security vào An ninh mạng; CI/CD vào DevOps; ML vào
+  Trí tuệ nhân tạo. Thêm platform/level hiển thị và license attribution trong
+  `data/licenses/`.
+- Concept evidence gate vẫn giữ: query CI/CD chỉ trả tài liệu CI/CD thật; nếu corpus
+  thiếu thì trả rỗng kèm ghi chú, không trả Docker/Kubernetes lan man.
+
+## 2026-12-06 — Sửa tìm kiếm theo chủ đề và layout chat
+
+- `engine.search` bỏ các cụm chung ("lộ trình học", "từ cơ bản đến nâng cao",
+  "khóa học", "tài liệu"...) trước khi retrieval. Query dài
+  "Lộ trình học An ninh mạng từ cơ bản đến nâng cao" nay trả tài liệu OWASP thay vì
+  Kubernetes.
+- `.chatlog` dùng `max-height` + `overflow-y`; chip gợi ý không còn chồng lên ô nhập
+  và dòng lưu ý ở trang chat.
+- Concept evidence gate: kết quả phải chứa thuật ngữ của concept trong title/topics.
+  Query CI/CD khi corpus chưa có tài liệu trực tiếp trả rỗng kèm ghi chú thay vì
+  Docker/Kubernetes lan man.
+
+## 2026-12-06 — Phase 2: catalog P1, deep-module refactor và runtime deps
+
+- Xác minh runtime catalog local: artifact đang active có 5.261 item (5.000
+  `legacy:synthetic` + 261 crawl, digest `47d719…`), trong khi PostgreSQL/Web canonical có
+  261 crawl (digest `47648d…`). Web `/ready` sẽ 503 và search đang trả item synthetic.
+  Code hiện tại đã chặn tái diễn (`real_only`, `--include-legacy` cần `--no-activate`,
+  verifier chỉ nhận crawl). Build real-only cho đúng 261 item, digest `47648d…`.
+  **Không rebuild/activate artifact đang phục vụ**; cần phê duyệt vận hành.
+- Refactor 5 hàm complexity cao: `code_review._python_facts` F66→A5,
+  `_function_facts` F51→A1, `decision.parse_decision` E32→A2,
+  `presentation.synthesize_answer` E31→A2, `refresh_pipeline.main` F54→E33.
+  Rubric characterization 931 tiêu chí giữ nguyên SHA-256; 5 mode presentation giữ
+  nguyên SHA-256.
+- Thêm `synthetic_items`/`catalog_mode` vào artifact fingerprint (`/health`) và test
+  chặn candidate synthetic hoặc build real-only lẫn legacy.
+- Tách `requirements-runtime.txt` (runtime + ingest) và `requirements-eval.txt`. API image
+  chỉ cài runtime với `-c requirements-cpu-py312.lock`; bỏ lightgbm/shap/matplotlib/pytest
+  (eval trong image vốn không import được vì thiếu `libgomp`). `requirements.txt` vẫn đầy
+  đủ cho dev/CI/eval.
+
+## 2026-12-06 — Dọn dead code và giảm complexity rubric
+
+- Gỡ module wrapper CLI `itlr/chatbot/opencode_client.py` (không caller), các hàm item-retrieval
+  legacy trong `itlr/core/recommender.py`, helper không dùng trong coach/extract/plan/store
+  và hai hằng cấu hình thừa. Không đổi REST/SSE/CLI/schema hay artifact.
+- Tách `rubric._status_for` (radon F 97) thành evaluator theo `kind`; hàm điều phối còn
+  A (5). Thông điệp, thứ tự tiêu chí và evidence giữ nguyên.
+- Ignore `.claude/worktrees/`: workspace tạm ~108 MB, không phải source của repository.
+
+## 2026-12-06 — Refactor catalog, embedding và HTTP client
+
+- Exporter và verifier dùng chung quy tắc ID và URL crawl. Verifier dùng lại ID đã đọc
+  khi so sánh metadata của từng hàng, kể cả khi nguồn có ID trùng.
+- Builder legacy và V2 dùng chung char TF-IDF. Builder V2 và evaluator dùng
+  `hashlib.file_digest` để đọc hash theo luồng. Rubric gom kiểm tra model đầu vào và
+  xử lý bằng chứng thiếu cho kiểu trả về `list` hoặc `record`.
+- Web đóng body upstream còn mở sau HTTP 503. JSON, agent và SSE dùng chung cơ chế
+  dọn timer và listener khi request kết thúc. Gỡ cấu hình nodemon cũ của Web.
+
+## 2026-12-06 — Đồng bộ catalog và phục hồi release
+
+- Builder, exporter và PostgreSQL dùng cùng catalog đã probe. Search có thể bổ sung
+  kết quả từ metadata đạt ngưỡng cosine. Chat tiếp tục trích dẫn các chunk nguồn.
+- Builder xử lý được catalog nhỏ có trường TF-IDF phụ rỗng sau lọc. Refresh kiểm
+  tên version và SHA-256 trong receipt mới trước khi ghi trạng thái chờ publish.
+- Catalog giữ identity hai chiều cho tài nguyên crawl. Web giữ enrollment, ID nguồn
+  cộng đồng và tombstone qua đồng bộ, retry và khởi động lại.
+  CSV cũ nhập trực tiếp sau release đầu tiên bị từ chối nếu thay đổi dữ liệu crawl.
+- CSV và snapshot dùng chung một pointer. Release coordinator ghi receipt bền vững,
+  đồng bộ PostgreSQL trước activate, hỗ trợ retry, rollback và công bố lại version hiện tại.
+- Web readiness đối chiếu catalog với engine. Video, Parquet và SSE xử lý dữ liệu theo
+  lô hoặc theo tốc độ đọc của client. Reset mật khẩu đồng thời chỉ để lại một token hiệu lực.
+- Rubric giới hạn bằng chứng theo handler, test và helper liên quan. Journey giữ được
+  bằng chứng của task đã pass khi lịch sử phân trang. Sidecar kiểm dữ liệu và deadline.
+- CI kiểm PostgreSQL, DataLake và bộ dependency Python CPU đã ghim phiên bản.
+
+## 2026-12-06 — Kiểm tra tính nhất quán catalog và RAG
+
+- Từ chối ID trùng theo kiểu INTEGER của PostgreSQL trước khi ghi catalog CSV.
+- Giữ sàn ID SQLite tăng đơn điệu và từ chối va chạm với mapping đã cấp.
+- Với refresh `--sync-web`, chỉ activate sau khi export, verify và đồng bộ PostgreSQL thành công. Xác nhận version khi reload.
+- Áp deadline generation từ bước discovery cho chat và stream. Từ chối sự kiện đến sau tín hiệu kết thúc của provider.
+- Từ chối artifact manifest là symlink hoặc JSON sai kiểu.
+
 ## 2026-12-06 — Cleanup và chuẩn hóa quy trình
 
 - Tách bước publish catalog khỏi luồng điều phối refresh. Đồng bộ runbook Docker, DataLake và lệnh audit dependency với đường chạy hiện tại.

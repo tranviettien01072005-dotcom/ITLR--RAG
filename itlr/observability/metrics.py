@@ -29,6 +29,8 @@ LLM_TOKENS = Counter(
     "itlr_llm_tokens", "Provider-reported tokens (never content)", ["provider", "kind"])
 GENERATION_MODES = Counter(
     "itlr_generation_modes", "Final generation mode", ["mode"])
+AGENT_RUNS = Counter(
+    "itlr_agent_runs", "Agent runs by operation and terminal outcome", ["operation", "outcome"])
 CITATION_STATUS = Counter(
     "itlr_citation_status", "citation_validation status of final answers", ["status"])
 SSE_STREAMS = Counter(

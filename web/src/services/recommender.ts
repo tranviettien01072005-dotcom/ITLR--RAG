@@ -1,3 +1,4 @@
+import { addAbortListener } from "node:events";
 import { env } from "../config/env";
 import { readChatEvents } from "./chat-stream";
 
@@ -76,18 +77,28 @@ function forwarded(clientIp?: string): Record<string, string> {
   return clientIp ? { "X-Forwarded-For": clientIp } : {};
 }
 
-async function call<T>(path: string, init?: RequestInit, timeoutMs = DEFAULT_TIMEOUT, signal?: AbortSignal, clientIp?: string): Promise<T> {
-  const ctrl = new AbortController();
-  const abort = () => ctrl.abort();
-  if (signal) {
-    if (signal.aborted) ctrl.abort();
-    else signal.addEventListener("abort", abort, { once: true });
-  }
+function requestDeadline(timeoutMs: number, parent?: AbortSignal) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (parent?.aborted) abort();
+  const listener = parent && !parent.aborted ? addAbortListener(parent, abort) : undefined;
   const timer = setTimeout(abort, timeoutMs);
+  return {
+    signal: controller.signal,
+    close() {
+      clearTimeout(timer);
+      listener?.[Symbol.dispose]();
+      abort();
+    },
+  };
+}
+
+async function call<T>(path: string, init?: RequestInit, timeoutMs = DEFAULT_TIMEOUT, signal?: AbortSignal, clientIp?: string): Promise<T> {
+  const request = requestDeadline(timeoutMs, signal);
   try {
     const res = await fetch(`${env.recommenderUrl}${path}`, {
       ...init,
-      signal: ctrl.signal,
+      signal: request.signal,
       headers: { "Content-Type": "application/json", ...forwarded(clientIp), ...(init?.headers || {}) },
     });
     if (!res.ok) {
@@ -95,8 +106,7 @@ async function call<T>(path: string, init?: RequestInit, timeoutMs = DEFAULT_TIM
     }
     return (await res.json()) as T;
   } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener("abort", abort);
+    request.close();
   }
 }
 
@@ -105,18 +115,12 @@ function post<T>(path: string, body: unknown, timeoutMs = DEFAULT_TIMEOUT, signa
 }
 
 async function agentPost<T>(path: string, body: unknown, signal?: AbortSignal, clientIp?: string): Promise<AgentEnvelope<T>> {
-  const ctrl = new AbortController();
-  const abort = () => ctrl.abort();
-  if (signal) {
-    if (signal.aborted) ctrl.abort();
-    else signal.addEventListener("abort", abort, { once: true });
-  }
-  const timer = setTimeout(abort, AGENT_TIMEOUT);
+  const request = requestDeadline(AGENT_TIMEOUT, signal);
   try {
     const res = await fetch(`${env.recommenderUrl}${path}`, {
       method: "POST",
       body: JSON.stringify(body),
-      signal: ctrl.signal,
+      signal: request.signal,
       headers: { "Content-Type": "application/json", ...forwarded(clientIp) },
     });
     const data = (await res.json().catch(() => null)) as AgentEnvelope<T> | { detail?: unknown } | null;
@@ -136,13 +140,15 @@ async function agentPost<T>(path: string, body: unknown, signal?: AbortSignal, c
     }
     return data as AgentEnvelope<T>;
   } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener("abort", abort);
-    ctrl.abort();
+    request.close();
   }
 }
 
 export const recommender = {
+  ready() {
+    return call<{ status: string; engine: string; items: number;
+      artifacts?: { version?: string; manifest_sha256?: string; catalog_sha256?: string } }>("/ready", undefined, 2000);
+  },
   search(query: string, type?: string | null, minPct = DEFAULT_SEARCH_MIN_PCT, clientIp?: string): Promise<SearchResult> {
     return post<SearchResult>("/api/search", { query, type: type || null, min_pct: minPct }, DEFAULT_TIMEOUT, undefined, clientIp);
   },
@@ -150,24 +156,18 @@ export const recommender = {
     return post<ChatResult>("/api/chat", { message, history }, CHAT_TIMEOUT, signal, clientIp);
   },
   async *chatStream(message: string, history: { role: string; content: string }[], signal: AbortSignal, clientIp?: string) {
-    const controller = new AbortController();
-    const abort = () => controller.abort();
-    signal.addEventListener("abort", abort, { once: true });
-    if (signal.aborted) controller.abort();
-    const timer = setTimeout(abort, CHAT_TIMEOUT);
+    const request = requestDeadline(CHAT_TIMEOUT, signal);
     try {
       const response = await fetch(`${env.recommenderUrl}/api/chat/stream`, {
         method: "POST", headers: { "Content-Type": "application/json", Accept: "text/event-stream", ...forwarded(clientIp) },
-        body: JSON.stringify({ message, history }), signal: controller.signal,
+        body: JSON.stringify({ message, history }), signal: request.signal,
       });
       if (!response.ok || !response.body || !response.headers.get("content-type")?.includes("text/event-stream")) {
         throw new Error("Invalid chat stream response");
       }
       yield* readChatEvents(response.body);
     } finally {
-      clearTimeout(timer);
-      signal.removeEventListener("abort", abort);
-      controller.abort();
+      request.close();
     }
   },
   personas(signal?: AbortSignal, clientIp?: string): Promise<Persona[]> {

@@ -16,6 +16,7 @@ Không in raw query ra metric/log. Kết quả chỉ chứa id + nhãn/xác su�
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -37,8 +38,11 @@ SAFETY = ("off_topic", "clarify", "injection")
 
 
 def load_cases() -> list[dict]:
-    return [json.loads(line) for line in CASES.read_text(encoding="utf-8").splitlines()
-            if line.strip()]
+    payload = CASES.read_bytes()
+    expected = json.loads(MANIFEST.read_text(encoding="utf-8"))["sha256"]
+    if hashlib.sha256(payload).hexdigest() != expected:
+        raise ValueError("Decision benchmark checksum differs from frozen manifest")
+    return [json.loads(line) for line in payload.splitlines() if line.strip()]
 
 
 def load_calibration() -> dict:
@@ -47,19 +51,21 @@ def load_calibration() -> dict:
 
 def _config(calibration: dict, *, cache: bool, timeout_ms: int = 350,
             queue_wait_ms: int = 50):
-    from itlr.decision.contracts import DecisionConfig, QUESTION_VERSION
+    from eval.legacy_laya.contracts import DecisionConfig, QUESTION_VERSION
+    from eval.legacy_laya.runtime import calibration_identity
+    model, digest, version = calibration_identity(calibration)
     return DecisionConfig(
         mode="shadow",
         base_url=os.environ.get("ITLR_DECISION_URL", "http://127.0.0.1:11435"),
-        model=os.environ.get("ITLR_DECISION_MODEL", calibration["model"]),
-        model_digest=os.environ.get("ITLR_DECISION_DIGEST", calibration["model_digest"]),
+        model=model,
+        model_digest=digest,
         api_key=os.environ.get("ITLR_DECISION_API_KEY", ""),
         timeout_ms=timeout_ms,
         queue_wait_ms=queue_wait_ms,
         cache_size=256 if cache else 0,
         cache_ttl_s=300.0 if cache else 0.0,
         question_version=QUESTION_VERSION,
-        calibration_version=calibration["version"],
+        calibration_version=version,
         temperature=float(calibration.get("temperature", 1.0)),
         thresholds={k: float(v) for k, v in calibration["thresholds"].items()},
         min_margin=float(calibration.get("min_margin", 0.05)),
@@ -70,7 +76,7 @@ def _config(calibration: dict, *, cache: bool, timeout_ms: int = 350,
 
 class Client:
     def __init__(self, cfg):
-        from itlr.decision.client import DecisionClient
+        from eval.legacy_laya.client import DecisionClient
         self.inner = DecisionClient(cfg)
 
     def decide(self, text: str):
@@ -171,7 +177,7 @@ def _arm_from_decisions(cases: list[dict], decisions: list[dict], base: list[dic
     return out
 
 
-def macro_f1(gold: list[str], pred: list[str], labels=ROUTABLE) -> dict:
+def macro_f1(gold: list[str], pred: list[str | None], labels=ROUTABLE) -> dict:
     per = {}
     f1s = []
     for label in labels:
@@ -224,13 +230,11 @@ def brier_nll(probs: list[np.ndarray], gold_idx: list[int]) -> tuple[float, floa
 def summarize(cases: list[dict], arm: list[dict], name: str) -> dict:
     routable = [(c, r) for c, r in zip(cases, arm) if c["label"] in ROUTABLE]
     gold = [c["label"] for c, _ in routable]
-    pred = [("other" if r["pred"] in (None, "fallback", "abstain") else r["pred"])
-            for _, r in routable]
+    pred = [r["pred"] for _, r in routable]
     correct = [g == p for g, p in zip(gold, pred)]
     unresolved = [(c, r) for c, r in routable if r.get("baseline_pred") is None]
     u_gold = [c["label"] for c, _ in unresolved]
-    u_pred = [("other" if r["pred"] in (None, "fallback", "abstain") else r["pred"])
-              for _, r in unresolved]
+    u_pred = [r["pred"] for _, r in unresolved]
     u_correct = [g == p for g, p in zip(u_gold, u_pred)]
 
     accepted = [(c, r) for c, r in routable
@@ -247,6 +251,9 @@ def summarize(cases: list[dict], arm: list[dict], name: str) -> dict:
                if r.get("ms", r.get("rule_ms")) is not None]
     decision_lat = [r["ms"] for _, r in routable
                     if r.get("baseline_pred") is None and r.get("ms") is not None]
+
+    model_lat = [r["ms"] for _, r in unresolved
+                 if r.get("ms") is not None and r.get("label") is not None]
 
     probs = []
     gold_idx = []
@@ -291,6 +298,8 @@ def summarize(cases: list[dict], arm: list[dict], name: str) -> dict:
         },
         "decision_latency_ms": {
             "n": len(decision_lat),
+            "responses": len(model_lat),
+            "response_p95": float(np.percentile(model_lat, 95)) if model_lat else None,
             "p50": float(np.percentile(decision_lat, 50)) if decision_lat else None,
             "p95": float(np.percentile(decision_lat, 95)) if decision_lat else None,
         },
@@ -387,7 +396,7 @@ def runner_rss_mb() -> float | None:
 def label_order_sensitivity(cases: list[dict], cfg, sample: int = 20) -> dict:
     """Gửi cùng câu hỏi với thứ tự criteria đảo ngược; đo agreement với thứ tự pin."""
     import httpx
-    from itlr.decision.contracts import QUESTION
+    from eval.legacy_laya.contracts import QUESTION
     reversed_q = {"intent": {**QUESTION["intent"],
                              "criteria": dict(reversed(list(QUESTION["intent"]["criteria"].items())))}}
     client = Client(cfg)
@@ -456,6 +465,28 @@ def embedding_arm(cases: list[dict]) -> dict:
     }
 
 
+def unresolved_by_intent(rows: list[dict]) -> dict:
+    """Group rule misses by gold intent. Historical rows may lack raw predictions."""
+    breakdown = {}
+    for label in ROUTABLE:
+        group = [r for r in rows if r["gold"] == label and r["source"] in {"laya", "fallback"}]
+        if not group:
+            continue
+        accepted = [r for r in group if r["source"] == "laya"]
+        latency = [r["ms"] for r in group if r.get("ms") is not None]
+        breakdown[label] = {
+            "n": len(group),
+            "assist_correct_n": sum(r["pred"] == label for r in accepted),
+            "laya_correct_n": (sum(r["laya_pred"] == label for r in group)
+                               if all("laya_pred" in r for r in group) else None),
+            "accepted_n": len(accepted),
+            "acceptance_rate": len(accepted) / len(group),
+            "decision_p50_ms": float(np.percentile(latency, 50)) if latency else None,
+            "decision_p95_ms": float(np.percentile(latency, 95)) if latency else None,
+        }
+    return breakdown
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", choices=["C", "D", "H", "calibration", "dev", "holdout", "all"],
@@ -467,7 +498,14 @@ def main() -> int:
     ap.add_argument("--timeout-ms", type=int, default=350)
     ap.add_argument("--label-order", action="store_true")
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--summarize-saved", type=Path, help="Read a prior report without contacting Laya.")
     args = ap.parse_args()
+
+    if args.summarize_saved:
+        saved = json.loads(args.summarize_saved.read_text(encoding="utf-8"))
+        print(json.dumps({"split": saved["split"], "unresolved_by_gold_intent":
+                          unresolved_by_intent(saved["cases"])}, ensure_ascii=False, indent=2))
+        return 0
 
     split_map = {"C": "C", "D": "D", "H": "H", "calibration": "C", "dev": "D", "holdout": "H"}
     cases = load_cases()
@@ -497,7 +535,7 @@ def main() -> int:
     arms = {
         "baseline": summarize(selected, [{**b, "baseline_pred": b["raw_pred"]}
                                          for b in base], "baseline"),
-        "laya": summarize(selected, [{**d, "pred": d["label"] or "other",
+        "laya": summarize(selected, [{**d, "pred": d["label"],
                                       "baseline_pred": next(
                                           b["raw_pred"] for b in base if b["id"] == d["id"])}
                                      for d in decisions], "laya"),
@@ -516,20 +554,21 @@ def main() -> int:
             "first_call_ms": run_stats["first_ms"],
             "rss_mb": run_stats["rss_mb"],
         },
-        "cases": [{"id": r["id"], "gold": r["gold"], "pred": r["pred"],
+        "cases": [{"id": r["id"], "gold": r["gold"], "pred": r["pred"], "laya_pred": r["label"],
                    "source": r["source"], "accepted": r.get("accepted"),
                    "reason": r.get("reason"), "p_max": r.get("p_max"),
                    "ms": round(r.get("ms", 0.0), 2)} for r in assist],
     }
+    report["unresolved_by_gold_intent"] = unresolved_by_intent(report["cases"])
     if args.label_order:
         report["label_order"] = label_order_sensitivity(selected, cfg)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
                             encoding="utf-8")
-    print(json.dumps({k: report[k] for k in ("split", "n_cases", "cache", "arms")},
+    print(json.dumps({k: report[k] for k in ("split", "n_cases", "cache", "arms", "unresolved_by_gold_intent")},
                      ensure_ascii=False, indent=2))
-    return 0
+    return 0 if any(row["label"] is not None for row in decisions) else 1
 
 
 if __name__ == "__main__":

@@ -166,6 +166,38 @@ def safe_concepts(query, limit=4):
     return out
 
 
+def concept_evidence_terms(concept):
+    """Thuật ngữ đủ đặc trưng để chứng minh kết quả đúng concept.
+
+    Bỏ topic trùng category (ví dụ "DevOps" của concept CI/CD) để không nhận
+    nhầm mọi tài liệu DevOps là tài liệu CI/CD.
+    """
+    category = _key(concept.get("category", ""))
+    terms = {concept.get("name", ""), *concept.get("aliases", [])}
+    for topic in concept.get("topics", []):
+        if _key(topic) != category:
+            terms.add(topic)
+    return {_key(term) for term in terms if _key(term)}
+
+
+def result_mentions_concept(result, concept) -> bool:
+    """True khi title/topics của kết quả chứa thuật ngữ concept.
+
+    Không tính description: một tài liệu Docker nhắc "CI/CD system" trong đoạn mô tả
+    không phải là tài liệu hướng dẫn CI/CD.
+    """
+    text = _key(" ".join(str(result.get(field, ""))
+                        for field in ("title", "topics")))
+    tokens = set(text.split())
+    for term in concept_evidence_terms(concept):
+        if len(term) <= 2 and " " not in term:
+            if term in tokens:
+                return True
+        elif term in text:
+            return True
+    return False
+
+
 def safe_concept_match(query):
     """Khái niệm khớp truy vấn AN TOÀN (1 key tốt nhất) — bọc safe_concepts. Trả key hoặc None."""
     keys = safe_concepts(query, limit=1)

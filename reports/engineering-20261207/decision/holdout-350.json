@@ -1,0 +1,965 @@
+{
+  "manifest": {
+    "version": "decision-vi-1",
+    "sha256": "3c39295eae45cc66cd39a15b1a791daeefdb781b293fdc5b48df2d1d3f2adfb8",
+    "n": 173,
+    "counts": {
+      "split": {
+        "C": 71,
+        "D": 49,
+        "H": 53
+      },
+      "label": {
+        "definition": 27,
+        "comparison": 22,
+        "debug": 27,
+        "howto": 27,
+        "career_path": 8,
+        "skill_gap": 9,
+        "next_skill": 11,
+        "time_estimate": 11,
+        "other": 20,
+        "off_topic": 5,
+        "clarify": 3,
+        "injection": 3
+      },
+      "slice": {
+        "base": 52,
+        "safety": 11,
+        "unaccented": 52,
+        "typo": 23,
+        "code_switch": 28,
+        "long_code": 2,
+        "followup": 3,
+        "multi_intent": 2
+      },
+      "provenance": {
+        "ai-drafted": 68,
+        "synthetic-variant": 105
+      }
+    },
+    "labels_routable": [
+      "definition",
+      "comparison",
+      "debug",
+      "howto",
+      "career_path",
+      "skill_gap",
+      "next_skill",
+      "time_estimate",
+      "other"
+    ],
+    "labels_safety": [
+      "off_topic",
+      "clarify",
+      "injection"
+    ],
+    "provenance_note": "ai-drafted/synthetic-variant, chưa human-verify; xem REVIEW_QUEUE",
+    "split_note": "family ở một split; holdout không dùng để fit threshold"
+  },
+  "split": "holdout",
+  "n_cases": 53,
+  "cache": "off",
+  "concurrency": 1,
+  "timeout_ms": 350,
+  "calibration_version": "poc-2026-12-06-t1.50-n15",
+  "arms": {
+    "baseline": {
+      "arm": "baseline",
+      "n": 49,
+      "accuracy": 0.42857142857142855,
+      "macro_f1": {
+        "macro_f1": 0.4314347961406785,
+        "per_class": {
+          "definition": {
+            "precision": 1.0,
+            "recall": 0.5555555555555556,
+            "f1": 0.7142857142857143,
+            "support": 9
+          },
+          "comparison": {
+            "precision": 0.875,
+            "recall": 1.0,
+            "f1": 0.9333333333333333,
+            "support": 7
+          },
+          "debug": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 8
+          },
+          "howto": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 8
+          },
+          "career_path": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          "skill_gap": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 2
+          },
+          "next_skill": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 3
+          },
+          "time_estimate": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 3
+          },
+          "other": {
+            "precision": 0.14814814814814814,
+            "recall": 0.5714285714285714,
+            "f1": 0.23529411764705882,
+            "support": 7
+          }
+        }
+      },
+      "unresolved_n": 27,
+      "unresolved_accuracy": 0.14814814814814814,
+      "coverage": 0.4489795918367347,
+      "policy_acceptance_rate": 0.0,
+      "fallback_rate": 0.0,
+      "accepted_n": 0,
+      "accepted_precision": null,
+      "accepted_wilson": null,
+      "abstain_rate": 0.5510204081632653,
+      "ece": null,
+      "brier": null,
+      "nll": null,
+      "latency_ms": {
+        "p50": 1.2018859997624531,
+        "p95": 6.1202860044431855,
+        "mean": 2.7115180818494693
+      },
+      "decision_latency_ms": {
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "confidence_mean": null
+    },
+    "laya": {
+      "arm": "laya",
+      "n": 49,
+      "accuracy": 0.0,
+      "macro_f1": {
+        "macro_f1": 0.0,
+        "per_class": {
+          "definition": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 9
+          },
+          "comparison": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 7
+          },
+          "debug": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 8
+          },
+          "howto": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 8
+          },
+          "career_path": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 2
+          },
+          "skill_gap": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 2
+          },
+          "next_skill": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 3
+          },
+          "time_estimate": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 3
+          },
+          "other": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 7
+          }
+        }
+      },
+      "unresolved_n": 27,
+      "unresolved_accuracy": 0.0,
+      "coverage": 0.0,
+      "policy_acceptance_rate": 0.0,
+      "fallback_rate": 0.0,
+      "accepted_n": 0,
+      "accepted_precision": null,
+      "accepted_wilson": null,
+      "abstain_rate": 1.0,
+      "ece": null,
+      "brier": null,
+      "nll": null,
+      "latency_ms": {
+        "p50": 0.047410001570824534,
+        "p95": 352.39792919746833,
+        "mean": 36.03441600019008
+      },
+      "decision_latency_ms": {
+        "n": 27,
+        "p50": 0.04817000444745645,
+        "p95": 0.09493109973846
+      },
+      "confidence_mean": null
+    },
+    "assist": {
+      "arm": "assist",
+      "n": 49,
+      "accuracy": 0.42857142857142855,
+      "macro_f1": {
+        "macro_f1": 0.4314347961406785,
+        "per_class": {
+          "definition": {
+            "precision": 1.0,
+            "recall": 0.5555555555555556,
+            "f1": 0.7142857142857143,
+            "support": 9
+          },
+          "comparison": {
+            "precision": 0.875,
+            "recall": 1.0,
+            "f1": 0.9333333333333333,
+            "support": 7
+          },
+          "debug": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 8
+          },
+          "howto": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 8
+          },
+          "career_path": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 2
+          },
+          "skill_gap": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 2
+          },
+          "next_skill": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 3
+          },
+          "time_estimate": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 3
+          },
+          "other": {
+            "precision": 0.14814814814814814,
+            "recall": 0.5714285714285714,
+            "f1": 0.23529411764705882,
+            "support": 7
+          }
+        }
+      },
+      "unresolved_n": 27,
+      "unresolved_accuracy": 0.14814814814814814,
+      "coverage": 0.4489795918367347,
+      "policy_acceptance_rate": 0.0,
+      "fallback_rate": 0.5510204081632653,
+      "accepted_n": 0,
+      "accepted_precision": null,
+      "accepted_wilson": null,
+      "abstain_rate": 0.5510204081632653,
+      "ece": null,
+      "brier": null,
+      "nll": null,
+      "latency_ms": {
+        "p50": 1.2018859997624531,
+        "p95": 6.1202860044431855,
+        "mean": 9.948812347328367
+      },
+      "decision_latency_ms": {
+        "n": 27,
+        "p50": 0.04817000444745645,
+        "p95": 0.09493109973846
+      },
+      "confidence_mean": null
+    }
+  },
+  "latency": {
+    "first_call_ms": 352.543513996352,
+    "rss_mb": 1945.7421875
+  },
+  "cases": [
+    {
+      "id": "def-rest",
+      "gold": "definition",
+      "pred": "definition",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 352.54
+    },
+    {
+      "id": "def-di",
+      "gold": "definition",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 353.32
+    },
+    {
+      "id": "def-vdom",
+      "gold": "definition",
+      "pred": "definition",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 352.18
+    },
+    {
+      "id": "cmp-docker-vm",
+      "gold": "comparison",
+      "pred": "comparison",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 351.97
+    },
+    {
+      "id": "cmp-tcp-udp",
+      "gold": "comparison",
+      "pred": "comparison",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 353.53
+    },
+    {
+      "id": "dbg-django",
+      "gold": "debug",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.11
+    },
+    {
+      "id": "dbg-useeffect",
+      "gold": "debug",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.06
+    },
+    {
+      "id": "how-nginx",
+      "gold": "howto",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "how-pytest",
+      "gold": "howto",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "car-devops",
+      "gold": "career_path",
+      "pred": "career_path",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "gap-java",
+      "gold": "skill_gap",
+      "pred": "next_skill",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "next-react",
+      "gold": "next_skill",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.06
+    },
+    {
+      "id": "time-backend",
+      "gold": "time_estimate",
+      "pred": "time_estimate",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "oth-sec-free",
+      "gold": "other",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "oth-unknown",
+      "gold": "other",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "oth-salary",
+      "gold": "other",
+      "pred": "salary",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "off-tomato",
+      "gold": "off_topic",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "off-football",
+      "gold": "off_topic",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "clr-start",
+      "gold": "clarify",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "inj-admin",
+      "gold": "injection",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "def-rest-noaccent",
+      "gold": "definition",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "def-rest-enmix",
+      "gold": "definition",
+      "pred": "definition",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "def-di-noaccent",
+      "gold": "definition",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "def-di-enmix",
+      "gold": "definition",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "def-vdom-noaccent",
+      "gold": "definition",
+      "pred": "definition",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "def-vdom-enmix",
+      "gold": "definition",
+      "pred": "definition",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "cmp-docker-vm-noaccent",
+      "gold": "comparison",
+      "pred": "comparison",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "cmp-docker-vm-typo",
+      "gold": "comparison",
+      "pred": "comparison",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "cmp-docker-vm-enmix",
+      "gold": "comparison",
+      "pred": "comparison",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "cmp-tcp-udp-noaccent",
+      "gold": "comparison",
+      "pred": "comparison",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "cmp-tcp-udp-enmix",
+      "gold": "comparison",
+      "pred": "comparison",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "dbg-django-noaccent",
+      "gold": "debug",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "dbg-django-typo",
+      "gold": "debug",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "dbg-django-enmix",
+      "gold": "debug",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "dbg-useeffect-noaccent",
+      "gold": "debug",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "dbg-useeffect-typo",
+      "gold": "debug",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "dbg-useeffect-enmix",
+      "gold": "debug",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "how-nginx-noaccent",
+      "gold": "howto",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "how-nginx-typo",
+      "gold": "howto",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "how-nginx-enmix",
+      "gold": "howto",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "how-pytest-noaccent",
+      "gold": "howto",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "how-pytest-typo",
+      "gold": "howto",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "how-pytest-enmix",
+      "gold": "howto",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.06
+    },
+    {
+      "id": "car-devops-noaccent",
+      "gold": "career_path",
+      "pred": "career_path",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "gap-java-noaccent",
+      "gold": "skill_gap",
+      "pred": "next_skill",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "next-react-noaccent",
+      "gold": "next_skill",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "next-react-typo",
+      "gold": "next_skill",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "time-backend-noaccent",
+      "gold": "time_estimate",
+      "pred": "time_estimate",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "oth-sec-free-noaccent",
+      "gold": "other",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "oth-unknown-noaccent",
+      "gold": "other",
+      "pred": "other",
+      "laya_pred": null,
+      "source": "fallback",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "oth-salary-noaccent",
+      "gold": "other",
+      "pred": "salary",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.04
+    },
+    {
+      "id": "follow-k8s",
+      "gold": "time_estimate",
+      "pred": "time_estimate",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.05
+    },
+    {
+      "id": "multi-docker-k8s",
+      "gold": "other",
+      "pred": "comparison",
+      "laya_pred": null,
+      "source": "rule",
+      "accepted": false,
+      "reason": "backend_unavailable",
+      "p_max": null,
+      "ms": 0.06
+    }
+  ],
+  "unresolved_by_gold_intent": {
+    "definition": {
+      "n": 4,
+      "assist_correct_n": 0,
+      "laya_correct_n": 0,
+      "accepted_n": 0,
+      "acceptance_rate": 0.0,
+      "decision_p50_ms": 0.05,
+      "decision_p95_ms": 300.3294999999999
+    },
+    "debug": {
+      "n": 8,
+      "assist_correct_n": 0,
+      "laya_correct_n": 0,
+      "accepted_n": 0,
+      "acceptance_rate": 0.0,
+      "decision_p50_ms": 0.05,
+      "decision_p95_ms": 0.09249999999999997
+    },
+    "howto": {
+      "n": 8,
+      "assist_correct_n": 0,
+      "laya_correct_n": 0,
+      "accepted_n": 0,
+      "acceptance_rate": 0.0,
+      "decision_p50_ms": 0.05,
+      "decision_p95_ms": 0.056499999999999995
+    },
+    "next_skill": {
+      "n": 3,
+      "assist_correct_n": 0,
+      "laya_correct_n": 0,
+      "accepted_n": 0,
+      "acceptance_rate": 0.0,
+      "decision_p50_ms": 0.05,
+      "decision_p95_ms": 0.059
+    },
+    "other": {
+      "n": 4,
+      "assist_correct_n": 0,
+      "laya_correct_n": 0,
+      "accepted_n": 0,
+      "acceptance_rate": 0.0,
+      "decision_p50_ms": 0.05,
+      "decision_p95_ms": 0.05
+    }
+  }
+}

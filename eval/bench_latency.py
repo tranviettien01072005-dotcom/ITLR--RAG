@@ -1,7 +1,7 @@
 """Benchmark độ trễ & khả năng mở rộng phục vụ.
 
 Đo p50/p95/p99 + QPS cho TỪNG tầng của phễu (Candidate Gen / L1 / L2 rerank / MMR / Full),
-so FAISS ANN vs brute-force (recall–latency tradeoff), và in dấu chân bộ nhớ các artifact.
+và in dấu chân bộ nhớ các artifact.
 
 Cách chạy:
     python scripts/eval/bench_latency.py
@@ -60,7 +60,7 @@ def stage_latencies(ctx, queries, repeats, warmup):
     base_cache = {q: P._base_scores(ctx, q, "embedding") for q in queries}
 
     out = {}
-    out["Stage0 Candidate Gen (embedding+ANN)"] = time_calls(
+    out["Stage0 Candidate Gen (embedding)"] = time_calls(
         lambda q: P.candidate_generation(ctx, q, emb_cfg), queries, repeats, warmup)
 
     l1cfg = P.StageConfig(l1_signals=l1_signals)
@@ -94,22 +94,6 @@ def stage_latencies(ctx, queries, repeats, warmup):
     return out
 
 
-def faiss_vs_brute(ctx, queries, repeats, warmup):
-    """So embedding candidate-gen có FAISS ANN vs brute-force (matmul đầy đủ)."""
-    saved = ctx.ann
-    res = {}
-    cfg = P.StageConfig(candidate_source="embedding", candidate_k=600)
-    if saved is not None:
-        ctx.ann = saved
-        res["FAISS ANN"] = time_calls(lambda q: P.candidate_generation(ctx, q, cfg),
-                                      queries, repeats, warmup)
-    ctx.ann = None
-    res["Brute-force (matmul)"] = time_calls(lambda q: P.candidate_generation(ctx, q, cfg),
-                                             queries, repeats, warmup)
-    ctx.ann = saved
-    return res
-
-
 def memory_footprint(ctx):
     rows = []
     emb = ctx.embeddings
@@ -118,7 +102,7 @@ def memory_footprint(ctx):
         cm = ctx.char_matrix
         nbytes = getattr(cm, "data", np.array([])).nbytes + getattr(cm, "indices", np.array([])).nbytes
         rows.append(("char n-gram matrix (sparse)", nbytes / 1e6, f"{cm.shape}"))
-    for fn in ["ann_index.faiss", "retrieval_model.pkl", "embeddings.pkl"]:
+    for fn in ["retrieval_model.pkl", "embeddings.pkl"]:
         path = config.artifact(fn)
         if os.path.exists(path):
             rows.append((fn + " (on disk)", os.path.getsize(path) / 1e6, ""))
@@ -151,13 +135,11 @@ def main():
     print("Nạp artifacts...")
     t0 = time.time()
     ctx = build_rank_context()
-    print(f"  xong {time.time()-t0:.1f}s | ANN={'có' if ctx.ann is not None else 'không'}"
+    print(f"  xong {time.time()-t0:.1f}s"
           f" | reranker={'có' if ctx.reranker is not None else 'không'}")
 
     print("Đo độ trễ từng tầng...")
     stages = stage_latencies(ctx, QUERIES, args.repeats, args.warmup)
-    print("So FAISS vs brute-force...")
-    fvb = faiss_vs_brute(ctx, QUERIES, args.repeats, args.warmup)
     mem = memory_footprint(ctx)
 
     lines = ["# Benchmark độ trễ & mở rộng\n",
@@ -165,16 +147,6 @@ def main():
              f"Đo bằng time.perf_counter().*\n"]
     lines += fmt_table("Độ trễ từng tầng của phễu", stages)
     lines.append("")
-    lines += fmt_table("FAISS ANN vs Brute-force (Stage-0)", fvb)
-    if "FAISS ANN" in fvb and "Brute-force (matmul)" in fvb:
-        sp = np.mean(fvb["Brute-force (matmul)"]) / max(np.mean(fvb["FAISS ANN"]), 1e-9)
-        n_items = int(getattr(ctx, "embeddings", np.zeros((0, 0))).shape[0]) or len(getattr(ctx, "item_list", []))
-        scale = f"{n_items/1000:.0f}k" if n_items >= 1000 else f"{n_items}"
-        lines.append(f"\n> Ở quy mô {scale}×384 trên CPU, Stage-0 bị **chi phí ENCODE truy vấn "
-                     f"(SentenceTransformer ~200ms) chi phối**, nên FAISS ANN vs brute-force gần "
-                     f"ngang nhau (~**{sp:.2f}×**): matmul {scale} vector vẫn rẻ. Lợi thế ANN (sublinear) "
-                     f"chỉ bộc lộ khi N lớn hơn nhiều (hàng triệu) — đây là kết luận trung thực về "
-                     f"tradeoff recall–latency ở quy mô hiện tại.")
     if _CE_KEY in stages and \
        _LTR_KEY in stages:
         ce = np.median(stages[_CE_KEY])
@@ -198,9 +170,6 @@ def main():
     print("\n== Độ trễ từng tầng (p50 / p95 / p99 ms) ==")
     for k, lat in stages.items():
         print(f"  {k}: {pct(lat,50):.2f} / {pct(lat,95):.2f} / {pct(lat,99):.2f}")
-    print("== FAISS vs brute (mean ms) ==")
-    for k, lat in fvb.items():
-        print(f"  {k}: {np.mean(lat):.2f}")
     print("\n-> reports/latency.md")
 
 

@@ -168,10 +168,6 @@ def build_field_corpus(items, field):
     return corpus
 
 
-def tags_to_corpus(items):
-    return build_field_corpus(items, "full")
-
-
 def create_vectorizer():
     return TfidfVectorizer(
         analyzer=tokenize,
@@ -181,10 +177,6 @@ def create_vectorizer():
         sublinear_tf=True,
         norm="l2",
     )
-
-
-def compute_similarity(tfidf_matrix):
-    return cosine_similarity(tfidf_matrix)
 
 
 def parse_topics(topics_str):
@@ -233,17 +225,6 @@ def category_bonus(cat_a, cat_b):
     return 0.0
 
 
-def hybrid_score(cosine, same_category, topics_a, topics_b):
-    """Legacy hybrid score — delegates to v2."""
-    cat_score = 1.0 if same_category else 0.0
-    return hybrid_score_v2(
-        cosine=cosine,
-        category_score=cat_score,
-        topics_a=topics_a,
-        topics_b=topics_b,
-    )
-
-
 def hybrid_score_v2(
     cosine,
     category_score=0.0,
@@ -267,42 +248,6 @@ def hybrid_score_v2(
         + w["topic_contain"] * contain
         + w["type_match"] * type_match
         + w["title_overlap"] * title_overlap
-    )
-    return min(score, 1.0)
-
-
-def query_item_score(
-    tfidf_score,
-    bm25_score,
-    query,
-    row,
-    item_type_filter=None,
-):
-    """Tuned multi-signal score for query → item retrieval."""
-    q_topics = set(extract_query_tokens(query))
-    row_topics = parse_topics(row["topics"])
-    cat = category_bonus(
-        detect_category_from_query(query, [row["category"]]) or "",
-        row["category"],
-    ) if detect_category_from_query(query, [row["category"]]) else 0.0
-
-    type_match = 0.0
-    if item_type_filter and row["type"] == item_type_filter:
-        type_match = 1.0
-
-    title_ov = title_keyword_overlap(query, row["title"])
-    jaccard = topic_jaccard(q_topics, row_topics)
-    contain = topic_containment(q_topics, row_topics)
-
-    w = SCORE_WEIGHTS
-    score = (
-        w["tfidf"] * tfidf_score
-        + w["bm25"] * bm25_score
-        + w["category"] * cat
-        + w["topic_jaccard"] * jaccard
-        + w["topic_contain"] * contain
-        + w["title_overlap"] * title_ov
-        + w["type_match"] * type_match
     )
     return min(score, 1.0)
 
@@ -558,70 +503,6 @@ def search_by_query(
     return results
 
 
-def recommend_by_query(item_list, retrieval_model, query, top_n=5):
-    """Query-based seed finding + hybrid similar-item recommendations."""
-    search_results = search_by_query(
-        item_list, retrieval_model, query, top_n=3, use_mmr=False
-    )
-    if not search_results:
-        return {"seed": None, "recommendations": []}
-
-    seed = search_results[0]
-    seed_rows = item_list[item_list["item_id"] == seed["item_id"]]
-    seed_index = seed_rows.index[0]
-    seed_row = seed_rows.iloc[0]
-    seed_topics = parse_topics(seed_row["topics"])
-    seed_category = seed_row["category"]
-    matrices = retrieval_model["matrices"]
-    seed_sim = cosine_similarity(matrices["full"][seed_index], matrices["full"]).flatten()
-    q_topics = set(extract_query_tokens(query))
-
-    candidates = []
-    for i, cosine in enumerate(seed_sim):
-        if i == seed_index:
-            continue
-        row = item_list.iloc[i]
-        score = hybrid_score_v2(
-            cosine=cosine,
-            category_score=category_bonus(seed_category, row["category"]),
-            topics_a=seed_topics,
-            topics_b=parse_topics(row["topics"]),
-            type_match=1.0 if row["type"] == seed_row["type"] else 0.0,
-            title_overlap=title_keyword_overlap(query, row["title"]),
-            query_topics=q_topics,
-        )
-        candidates.append((i, score, cosine))
-
-    candidates.sort(key=lambda x: x[1], reverse=True)
-    recommendations = [
-        row_to_dict(item_list.iloc[i], score=score, tfidf_score=cosine)
-        for i, score, cosine in candidates[:top_n]
-    ]
-
-    return {"seed": seed, "recommendations": recommendations}
-
-
-def recommend(item_list, similarity, title, top_n=5):
-    """Item-to-item recommendations cho tab "Gợi ý theo mục".
-
-    `similarity` là ma trận relevance đã hiệu chỉnh sẵn (embeddings ngữ nghĩa +
-    topic/category boost + calibration, sinh bởi build_embeddings.py), nên hiển thị
-    trực tiếp — KHÔNG áp lại hybrid_score_v2 để tránh xử lý hai lần.
-    """
-    index = item_list[item_list["title"] == title].index[0]
-
-    candidates = [
-        (i, float(similarity[index][i]))
-        for i in range(len(item_list))
-        if i != index
-    ]
-    candidates.sort(key=lambda x: x[1], reverse=True)
-    return [
-        row_to_dict(item_list.iloc[i], score=score)
-        for i, score in candidates[:top_n]
-    ]
-
-
 RERANK_POOL = 32
 
 
@@ -634,29 +515,12 @@ def _rerank_doc(row):
 
 
 def _combined_scores(query, item_list, model, embeddings,
-                     char_vectorizer, char_matrix, query_prefix, ann, exact=False):
-    """Điểm hybrid mỗi item = max(kênh ngữ nghĩa, kênh ký tự). Trả (score[n], smax).
-
-    exact=True dùng chấm điểm đầy đủ thay vì ANN: bộ lọc item_type áp SAU khi lấy
-    top-N ANN nên một item hợp lệ nằm ngoài top-N có thể bị bỏ sót (false negative).
-    """
+                     char_vectorizer, char_matrix, query_prefix):
+    """Score item vectors and character n-grams for item-level evaluation."""
     q_emb = model.encode(
         [f"{query_prefix}{query.lower()}"], normalize_embeddings=True, convert_to_numpy=True
     )[0]
-    n = len(item_list)
-    if ann is not None and not exact:
-        from itlr.core.ann import ann_search
-
-        hit = ann_search(ann, q_emb, top_n=min(RERANK_POOL * 4, n))
-        if hit is not None:
-            idx, sims = hit
-            score = np.full(n, -1.0, dtype="float64")
-            valid = (idx >= 0) & (idx < n)
-            score[idx[valid]] = sims[valid]
-        else:
-            score = embeddings @ q_emb
-    else:
-        score = embeddings @ q_emb
+    score = embeddings @ q_emb
 
     if char_vectorizer is not None and char_matrix is not None:
         q_char = char_vectorizer.transform([strip_accents(query)])
@@ -729,18 +593,16 @@ def search_by_embedding(
     item_type=None,
     min_relevance=0.0,
     query_prefix="",
-    ann=None,
     reranker=None,
 ):
     """Tìm kiếm HYBRID 2 TẦNG, chịu lỗi chính tả / thiếu dấu / thiếu từ.
 
-    TẦNG 1 (recall): max(embeddings ngữ nghĩa [ANN/FAISS nếu có], char n-gram bỏ dấu).
+    TẦNG 1 (recall): max(embeddings ngữ nghĩa, char n-gram bỏ dấu).
     TẦNG 2 (precision): cross-encoder rerank top ứng viên (nếu khả dụng).
     Cổng tuyệt đối off-topic và dải hiển thị 90-100% giữ nguyên.
     """
     score, smax = _combined_scores(
-        query, item_list, model, embeddings, char_vectorizer, char_matrix, query_prefix, ann,
-        exact=bool(item_type),
+        query, item_list, model, embeddings, char_vectorizer, char_matrix, query_prefix,
     )
     if smax < ABS_RELEVANCE_GATE:
         return []
@@ -763,7 +625,6 @@ def multi_query_search(
     char_matrix=None,
     item_type=None,
     query_prefix="",
-    ann=None,
     reranker=None,
     top_k=8,
     use_mmr=True,
@@ -792,7 +653,7 @@ def multi_query_search(
 
     gate_src = gate_query if gate_query and gate_query.strip() else qs[0]
     _, gate_smax = _combined_scores(
-        gate_src, item_list, model, embeddings, char_vectorizer, char_matrix, query_prefix, ann
+        gate_src, item_list, model, embeddings, char_vectorizer, char_matrix, query_prefix
     )
     if gate_smax < ABS_RELEVANCE_GATE:
         return []
@@ -800,8 +661,7 @@ def multi_query_search(
     rankings = []
     for q in qs:
         score, _ = _combined_scores(
-            q, item_list, model, embeddings, char_vectorizer, char_matrix, query_prefix, ann,
-            exact=bool(item_type),
+            q, item_list, model, embeddings, char_vectorizer, char_matrix, query_prefix,
         )
         rankings.append([i for i, _ in _gather_candidates(score, item_list, item_type, limit=RERANK_POOL)])
 
@@ -820,7 +680,7 @@ def multi_query_search(
 
 
 def query_relevance_max(query, item_list, model, embeddings,
-                        char_vectorizer=None, char_matrix=None, query_prefix="", ann=None):
+                        char_vectorizer=None, char_matrix=None, query_prefix=""):
     """Điểm tương đồng CAO NHẤT của truy vấn so với toàn catalog (max kênh ngữ nghĩa/ký tự).
 
     Dùng làm CỔNG off-topic ở mức truy vấn: smax thấp -> không có mục nào thực sự liên
@@ -828,7 +688,7 @@ def query_relevance_max(query, item_list, model, embeddings,
     khai của tín hiệu mà `search_by_embedding`/`multi_query_search` dùng nội bộ để chặn.
     """
     _, smax = _combined_scores(
-        query, item_list, model, embeddings, char_vectorizer, char_matrix, query_prefix, ann
+        query, item_list, model, embeddings, char_vectorizer, char_matrix, query_prefix
     )
     return smax
 

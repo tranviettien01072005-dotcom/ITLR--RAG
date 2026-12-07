@@ -73,6 +73,9 @@ def test_plan_pace_changes_but_acceptance_bar_stays():
     fast = build_plan(plan_request(weekly_minutes=1200))
     slow = build_plan(plan_request(weekly_minutes=120))
     assert fast.estimated_weeks < slow.estimated_weeks
+    assert "Dự kiến tuần 1 (" in fast.milestones[-1].outcome
+    assert f"–{slow.estimated_weeks} (" in slow.milestones[-1].outcome
+    assert all("Vì sao:" in m.outcome for m in slow.milestones)
     assert [t.slug for t in all_tasks(fast)] == [t.slug for t in all_tasks(slow)]
 
 
@@ -94,6 +97,12 @@ def test_reference_solutions_pass_their_own_rubric():
         assert result.execution == "not_run"
         assert result.analysis_mode == "static_ast"
         assert result.feedback_mode == "rule_based"
+
+
+def test_every_code_kind_has_an_evaluator():
+    from itlr.agent.rubric import _CODE_KINDS, _KIND_EVALUATORS
+
+    assert _CODE_KINDS <= set(_KIND_EVALUATORS)
 
 
 def test_broken_syntax_fails_with_line_evidence():
@@ -226,6 +235,22 @@ def test_model_must_be_used_by_the_endpoint_not_merely_defined():
     assert _ids(result)["required-fields"] == "fail"
 
 
+@pytest.mark.parametrize(('bad_handler', 'error'), [
+    ({}, KeyError), ({'param_models': [('incomplete',)]}, ValueError),
+])
+def test_model_usage_rejects_incomplete_facts_after_a_valid_match(bad_handler, error):
+    task = next(t for t in all_tasks(build_plan(plan_request())) if t.slug == "expense-schema")
+    criterion = next(c for c in task.criteria if c.target == "pydantic_model_used")
+    req = EvaluationRequest(goal="Kiểm tra schema", level="beginner",
+                            task=task.model_copy(update={"criteria": [criterion]}),
+                            content=SOLUTIONS[task.slug], language="python", attempt=1)
+    facts = analyze_submission(req.content)
+    assert evaluate(req, facts).outcome == "passed"
+    facts.handlers.append(bad_handler)
+    with pytest.raises(error):
+        evaluate(req, facts)
+
+
 def test_errors_outside_the_handler_do_not_satisfy_error_criteria():
     task = next(t for t in all_tasks(build_plan(plan_request())) if t.slug == "http-errors")
     code = (
@@ -240,6 +265,7 @@ def test_errors_outside_the_handler_do_not_satisfy_error_criteria():
     assert result.outcome == "needs_revision"
     assert _ids(result)["error-404"] == "fail"
     assert _ids(result)["error-400"] == "fail"
+    assert result.next_step.title == "Luyện xử lý 404 rồi nộp lại"
 
 
 def test_storage_outside_the_handler_does_not_satisfy_storage_criteria():
@@ -349,12 +375,42 @@ def test_coach_refuses_prompt_injection_without_llm():
     assert response.citations == []
 
 
+@pytest.mark.parametrize(("message", "expected"), [
+    ("Luyện 404", "vòng lặp sẽ kết thúc"),
+    ("Chẩn đoán: hết danh sách, trả 422", "404 hoặc 422"),
+    ("Chẩn đoán: gặp mục đầu không khớp, trả 404", "vị trí thứ hai"),
+    ("Luyện mã HTTP", "404 hoặc 422"),
+    ("Luyện luồng return", "vị trí thứ hai"),
+    ("Bài áp dụng ISBN", "mở khi review tĩnh"),
+])
+def test_coach_404_exercises_use_task_template(message, expected):
+    task = next(t for t in all_tasks(build_plan(plan_request())) if t.slug == "http-errors")
+    result = asyncio.run(coach.answer(coach_request(message, task=task), [], llm_enabled=True))
+    assert expected in result.answer
+    assert result.mode == "template"
+    assert result.evidence_status == "none"
+
+
 def test_coach_solution_is_labelled_reference_not_verification():
     response = asyncio.run(coach.answer(
         coach_request("Cho mình lời giải đầy đủ"), [], llm_enabled=False))
     assert "def " in response.answer
     assert response.mode == "template"
     assert any("không phải kết quả kiểm chứng" in line for line in response.limits)
+
+
+def test_coach_fails_closed_on_invalid_llm_citation(monkeypatch):
+    async def fake_achat(*_args, **_kwargs):
+        return type("Result", (), {"text": "Hãy làm theo nguồn giả [item_id:999]."})()
+
+    monkeypatch.setattr(coach.llm_client, "achat", fake_achat)
+    source = ResourceRef(item_id=7, title="FastAPI docs", url="https://example.org/docs",
+                        origin="crawl:example", chunk_id="7:0", excerpt="Nguồn hợp lệ.")
+    response = asyncio.run(coach.answer(coach_request("Giúp mình bắt đầu"), [source], llm_enabled=True))
+    assert response.mode == "template"
+    assert response.citation_status == "not_applicable"
+    assert "citation không thuộc nguồn" in " ".join(response.limits)
+    assert "nguồn giả" not in response.answer
 
 
 def test_coach_hint_levels_and_contextual_offtopic_redirect():
@@ -382,6 +438,7 @@ def test_run_evaluation_envelope_records_steps():
     envelope = asyncio.run(run_evaluation(req))
     assert envelope["ok"] is True
     assert envelope["result"]["outcome"] == "passed"
+    assert envelope["result"]["runtime_verified"] is False
     assert [s["tool"] for s in envelope["steps"]] == ["analyze_submission", "evaluate_rubric"]
 
 
@@ -575,6 +632,26 @@ def test_tool_busy_maps_to_retryable_http_429():
     assert response.headers["retry-after"] == "5"
 
 
+def test_plan_failure_records_error_metric(monkeypatch):
+    from itlr.api import agent_routes
+    from itlr.api.server import app
+
+    async def fail(*_):
+        raise RunFailure("tool_timeout", "fixture", [], retryable=True)
+
+    async def no_engine():
+        return None
+
+    monkeypatch.setattr(agent_routes, "run_plan", fail)
+    monkeypatch.setattr(agent_routes, "_engine", no_engine)
+    from prometheus_client import REGISTRY
+    labels = {"operation": "plan", "outcome": "error"}
+    before = REGISTRY.get_sample_value("itlr_agent_runs_total", labels) or 0
+    response = TestClient(app).post("/api/agent/plan", json=plan_request().model_dump())
+    assert response.status_code == 504
+    assert REGISTRY.get_sample_value("itlr_agent_runs_total", labels) == before + 1
+
+
 def test_search_resources_rejects_synthetic_rows(monkeypatch):
     class Engine:
         def search(self, query, min_pct=0):
@@ -594,6 +671,10 @@ def test_agent_api_capabilities_and_evaluation_envelope():
     caps = client.get("/api/agent/capabilities")
     assert caps.status_code == 200
     assert caps.json()["execution"] == "disabled"
+    from prometheus_client import REGISTRY
+    labels = {"operation": "evaluate", "outcome": "passed"}
+    runs = REGISTRY.get_sample_value("itlr_agent_runs_total", labels) or 0
+    citations = REGISTRY.get_sample_value("itlr_citation_status_total", {"status": "passed"})
     task = all_tasks(build_plan(plan_request()))[0]
     response = client.post("/api/agent/evaluate", json={
         "goal": "Tự xây API quản lý chi tiêu", "level": "beginner",
@@ -603,6 +684,33 @@ def test_agent_api_capabilities_and_evaluation_envelope():
     assert response.status_code == 200
     body = response.json()
     assert body["ok"] is True and body["result"]["outcome"] == "passed"
+    assert REGISTRY.get_sample_value("itlr_agent_runs_total", labels) == runs + 1
+    assert REGISTRY.get_sample_value("itlr_citation_status_total", {"status": "passed"}) == citations
+
+
+@pytest.mark.parametrize("has_sources", [False, True])
+def test_agent_coach_api_with_live_retrieval_contract(monkeypatch, has_sources):
+    class Engine:
+        def search(self, query, min_pct):
+            return {"results": [{
+                "item_id": 7, "title": "FastAPI docs", "link": "https://fastapi.tiangolo.com/",
+                "origin": "crawl:fastapi",
+            }] if has_sources else []}
+
+    monkeypatch.setattr("itlr.api.agent_routes.load_engine", Engine)
+    monkeypatch.setenv("ITLR_AGENT_LLM", "0")
+    original_answer = coach.answer
+
+    async def check_sources(req, sources, llm_enabled=True):
+        assert [source.item_id for source in sources] == ([7] if has_sources else [])
+        return await original_answer(req, sources, llm_enabled)
+
+    monkeypatch.setattr("itlr.agent.orchestrator.coach.answer", check_sources)
+    response = TestClient(app, raise_server_exceptions=False).post(
+        "/api/agent/coach", json=coach_request("Giúp mình bắt đầu").model_dump(mode="json"),
+    )
+    assert response.status_code == 200
+    assert response.json()["result"]["mode"] == "template"
 
 
 def test_agent_api_rejects_unbounded_submission():
@@ -613,3 +721,112 @@ def test_agent_api_rejects_unbounded_submission():
         "content": "x" * 50_001, "language": "python", "attempt": 1,
     })
     assert response.status_code == 422
+
+
+def test_no_stub_scope_uses_task_handler_and_reachable_helpers():
+    task = all_tasks(build_plan(plan_request()))[0]
+    code = (
+        "from fastapi import FastAPI\napp = FastAPI()\n"
+        "@app.get('/later')\ndef later():\n    pass  # TODO\n"
+        "def build():\n    return {'id': 1}\n"
+        "@app.post('/expenses')\ndef create():\n    build()\n    return {'id': 1}\n"
+    )
+    assert _ids(evaluate_code(task, code))["no-stub"] == "pass"
+    broken = code.replace("return {'id': 1}", "raise NotImplementedError()", 1)
+    result = next(c for c in evaluate_code(task, broken).criteria if c.id == "no-stub")
+    assert result.status == "fail"
+    assert [ev.line for ev in result.evidence] == [7]
+
+
+def test_no_stub_test_task_ignores_unrelated_functions():
+    task = next(t for t in all_tasks(build_plan(plan_request())) if t.slug == "endpoint-tests")
+    code = SOLUTIONS[task.slug] + "\ndef not_used():\n    pass  # TODO\n"
+    assert _ids(evaluate_code(task, code))["no-stub"] == "pass"
+
+
+def test_stub_scope_tracks_nested_functions_and_trailing_comments():
+    task = all_tasks(build_plan(plan_request()))[0]
+    code = (
+        "from fastapi import FastAPI\napp = FastAPI()\n"
+        "@app.post('/expenses')\ndef create():\n"
+        "    def unused():\n        raise NotImplementedError()\n"
+        "    return {'id': 1}\n"
+    )
+    assert _ids(evaluate_code(task, code))["no-stub"] == "pass"
+    result = evaluate_code(task, code + "    # TODO add missing fields\n")
+    criterion = next(c for c in result.criteria if c.id == "no-stub")
+    assert criterion.status == "fail"
+    assert [ev.line for ev in criterion.evidence] == [8]
+
+
+def test_no_stub_scope_checks_helpers_called_by_tests():
+    task = next(t for t in all_tasks(build_plan(plan_request())) if t.slug == "endpoint-tests")
+    code = "def verify():\n    raise NotImplementedError\ndef test_endpoint():\n    verify()\n"
+    result = next(c for c in evaluate_code(task, code).criteria if c.id == "no-stub")
+    assert result.status == "fail"
+    assert [ev.line for ev in result.evidence] == [2]
+
+
+def test_method_call_cannot_borrow_an_unrelated_module_helpers_stub():
+    task = all_tasks(build_plan(plan_request()))[0]
+    code = (
+        "from fastapi import FastAPI\napp = FastAPI()\n"
+        "def get(key):\n    raise NotImplementedError\n"
+        "@app.post('/expenses')\ndef create():\n"
+        "    return {'id': {}.get('id', 1)}\n"
+    )
+    assert _ids(evaluate_code(task, code))["no-stub"] == "pass"
+
+
+def test_auth_evidence_must_come_from_an_executed_dependency_body():
+    task = next(t for t in all_tasks(build_plan(plan_request())) if t.slug == "api-key-guard")
+    code = (
+        "from fastapi import FastAPI, Depends\napp = FastAPI()\n"
+        "def require_key():\n"
+        "    def unused(credentials):\n        return credentials.credentials\n"
+        "    return True  # authorization happens elsewhere\n"
+        "@app.post('/expenses', dependencies=[Depends(require_key)])\n"
+        "def create(api_key=None):\n    return {'id': 1, 'debug': api_key}\n"
+    )
+    assert _ids(evaluate_code(task, code))["auth-dependency"] == "fail"
+
+
+def test_stub_resolution_prefers_local_helper_to_module_helper():
+    task = all_tasks(build_plan(plan_request()))[0]
+    code = (
+        "from fastapi import FastAPI\napp = FastAPI()\n"
+        "def build():\n    return 3\n"
+        "@app.post('/expenses')\ndef create():\n"
+        "    def build():\n        raise NotImplementedError\n"
+        "    return {'id': build()}\n"
+    )
+    assert _ids(evaluate_code(task, code))["no-stub"] == "fail"
+
+
+def test_late_tool_failure_after_timeout_is_consumed_by_event_loop(monkeypatch):
+    import gc
+
+    _, pool = _swap_workers(monkeypatch, 1)
+    release = threading.Event()
+
+    def late_failure():
+        release.wait(3)
+        raise RuntimeError("late tool failure")
+
+    async def scenario():
+        notices = []
+        loop = asyncio.get_running_loop()
+        loop.set_exception_handler(lambda _, context: notices.append(context["message"]))
+        assert await orchestrator._run_sync(late_failure, 0.02) is orchestrator._TIMEOUT
+        release.set()
+        pool.shutdown(wait=True)
+        for _ in range(3):
+            await asyncio.sleep(0)
+        gc.collect()
+        assert notices == []
+
+    try:
+        asyncio.run(scenario())
+    finally:
+        release.set()
+        pool.shutdown(wait=True)

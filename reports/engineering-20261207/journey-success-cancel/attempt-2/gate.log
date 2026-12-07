@@ -1,0 +1,34 @@
+
+> it-learning-platform@1.0.0 migrate
+> tsx src/db/migrate.ts
+
+[migrate] Đã áp dụng schema.sql — các bảng users/courses/enrollments sẵn sàng.
+
+> it-learning-platform@1.0.0 sync
+> tsx src/db/sync-courses.ts
+
+[sync] Imported 283 resources; existing enrollments preserved
+Exported 283 real resources to /tmp/itlr-journey-success-cndnt59_/var/data/web_items.csv (283 rows total)
+all 283 resources across candidate/index, web CSV and PostgreSQL verified; missing=0, identity mismatches=0, metadata mismatches=0
+API /search?q=Python&min_pct=0 6 distinct results
+API /search?q=Python 8 distinct results
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+response.json: Protocol error (Network.getResponseBody): No resource with given identifier found
+Response body is not available for a response that was navigated away from. Read response.body() before triggering any navigation.
+    at /tmp/itlr-journey-success-cndnt59_/browser.cjs:21:151 {
+  log: [],
+  name: 'Error'
+}
+
+Node.js v22.22.1
+Traceback (most recent call last):
+  File "/tmp/itlr-journey-success-cndnt59_/gate.py", line 121, in <module>
+    sp.run(['node',str(work/'browser.cjs'),str(expected_file)],cwd=work,check=True)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trantien/.local/share/uv/python/cpython-3.14.9-linux-x86_64-gnu/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['node', '/tmp/itlr-journey-success-cndnt59_/browser.cjs', '/tmp/itlr-journey-success-cndnt59_/expected.json']' returned non-zero exit status 1.

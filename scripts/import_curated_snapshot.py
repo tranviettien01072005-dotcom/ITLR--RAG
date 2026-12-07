@@ -100,11 +100,14 @@ def import_snapshot(snapshot_path, collect_db):
                     s["source_id"],
                     "web",
                     s["source_id"],
-                    s["author"],
+                    s.get("platform", s["author"]),
                     s["base_url"],
                     True,
                     s["license"],
                     lang=s.get("lang", "en"),
+                    type_label=s.get("type_label", "Tài liệu"),
+                    level_label=s.get("level_label", "Trung cấp"),
+                    category=s.get("category", ""),
                 ).as_dict()
             )
             store.upsert_doc(

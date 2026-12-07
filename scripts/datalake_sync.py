@@ -21,7 +21,15 @@ from datetime import datetime, timezone
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-TABLES = ("courses", "enrollments", "lessons", "lesson_progress")
+# Snapshot v1 projections. Review schema additions before publishing them.
+TABLE_COLUMNS = {
+    "courses": "item_id, title, type, level, description, category, topics, instructor, "
+               "platform, link, origin, crawl_license, crawl_lang, crawl_hash, "
+               "source_updated_at, source_fetched_at, catalog_active",
+    "enrollments": "id, user_id, course_id, status, progress, updated_at",
+    "lessons": "id, course_id, title, youtube_id, added_by, created_at, approved",
+    "lesson_progress": "user_id, lesson_id, completed_at",
+}
 POINTER = "itlr/learning/CURRENT.json"
 RESOURCE_POINTER = "itlr/resources/CURRENT.json"
 
@@ -89,10 +97,11 @@ def export_learning(client, bucket, database_url):
     # All four SELECTs see the same committed database state.
     with psycopg.connect(database_url) as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-        for table in TABLES:
-            with conn.cursor() as cursor:
+        for table, projection in TABLE_COLUMNS.items():
+            key = f"itlr/learning/runs/{run}/{table}.parquet"
+            with conn.cursor(name=f"snapshot_{table}") as cursor, tempfile.TemporaryFile() as output:
                 cursor.execute(
-                    sql.SQL("SELECT * FROM {}").format(sql.Identifier(table))
+                    sql.SQL("SELECT {} FROM {}").format(sql.SQL(projection), sql.Identifier(table))
                 )
                 columns = [column.name for column in cursor.description]
                 types = {
@@ -111,22 +120,21 @@ def export_learning(client, bucket, database_url):
                         for column in cursor.description
                     ]
                 )
-                rows = cursor.fetchall()
-            # Preserve column names even when a table has no rows.
-            data = pa.table(
-                {name: [row[i] for row in rows] for i, name in enumerate(columns)},
-                schema=schema,
-            )
-            buffer = io.BytesIO()
-            pq.write_table(data, buffer)
-            body = buffer.getvalue()
-            key = f"itlr/learning/runs/{run}/{table}.parquet"
-            put(client, bucket, key, body, "application/vnd.apache.parquet")
-            manifest["tables"][table] = {
-                "key": key,
-                "rows": len(rows),
-                "sha256": hashlib.sha256(body).hexdigest(),
-            }
+                count = 0
+                with pq.ParquetWriter(output, schema) as writer:
+                    while rows := cursor.fetchmany(1024):
+                        data = pa.table(
+                            {name: [row[i] for row in rows] for i, name in enumerate(columns)},
+                            schema=schema,
+                        )
+                        writer.write_table(data)
+                        count += len(rows)
+                length = output.tell()
+                output.seek(0)
+                digest = hashlib.file_digest(output, "sha256").hexdigest()
+                output.seek(0)
+                client.put_object(bucket, key, output, length, content_type="application/vnd.apache.parquet")
+            manifest["tables"][table] = {"key": key, "rows": count, "sha256": digest}
     key = f"itlr/learning/runs/{run}/manifest.json"
     put_json(client, bucket, key, manifest)
     # Readers only observe complete runs. Concurrent exports use last completed writer.
@@ -135,6 +143,10 @@ def export_learning(client, bucket, database_url):
 
 
 def validate_resources(path):
+    return _validate_resources(Path(path).read_bytes())
+
+
+def _validate_resources(body):
     from scripts.import_curated_snapshot import validate_row
     from scripts.collect_curated import selected_urls
     from itlr.collect.url_util import normalize_url
@@ -147,7 +159,7 @@ def validate_resources(path):
     }
     rows = [
         json.loads(line)
-        for line in Path(path).read_text(encoding="utf-8").splitlines()
+        for line in body.decode("utf-8").splitlines()
         if line.strip()
     ]
     if not rows:
@@ -173,8 +185,8 @@ def validate_resources(path):
 
 
 def publish_resources(client, bucket, path):
-    rows = validate_resources(path)
     body = Path(path).read_bytes()
+    rows = _validate_resources(body)
     digest = hashlib.sha256(body).hexdigest()
     key = f"itlr/resources/approved/{digest}.jsonl"
     put(client, bucket, key, body, "application/x-ndjson")
@@ -194,12 +206,7 @@ def _web_catalog_path():
 
 
 def prepare_web_catalog(catalog):
-    """Merge lake rows into the canonical CSV so community uploads allocate IDs above them.
-
-    PostgreSQL receives lake rows via syncCourses, but the Web app allocates community IDs
-    from ITEMS_CSV. Without this merge the next community upload reuses a lake ID and a
-    later `npm run sync` overwrites the lake course.
-    """
+    """Preserve community rows and check incoming crawl identities against the Web CSV."""
     from scripts.export_web_catalog import _merge, _read_rows
 
     target = _web_catalog_path()
@@ -210,19 +217,28 @@ def prepare_web_catalog(catalog):
     return target, fresh
 
 
+def _write_web_catalog_locked(target, merged, snapshot_rows):
+    from scripts.export_web_catalog import _write_atomic, publish_generation_locked
+
+    current = target.parent / f".{target.name}.releases/current"
+    if target.is_symlink() and target.readlink() == Path(os.path.relpath(current / "catalog.csv", target.parent)):
+        # The public CSV and snapshot may have aliases in different directories.
+        # Update the pointer they already share.
+        publish_generation_locked(target, merged, snapshot_rows)
+    else:
+        _write_atomic(target.resolve(), merged)
+
+
 def write_web_catalog(target, rows):
-    from scripts.export_web_catalog import _merge, _read_rows, _write_atomic
+    from scripts.export_web_catalog import _merge, _read_rows
     from itlr.catalog_lock import catalog_lock
 
     with catalog_lock(target):
-        # Re-read under the lock: a community upload may have appended after prepare.
+        # A community upload may have committed after prepare. Use its current projection.
+        crawl_rows = [row for row in rows if (row.get("origin") or "").startswith("crawl:")]
         if target.exists():
-            # Prepared community rows are a stale snapshot: keep the current rows instead.
-            crawl_rows = [
-                row for row in rows if (row.get("origin") or "").startswith("crawl:")
-            ]
             rows = _merge(_read_rows(target), crawl_rows)
-        _write_atomic(target, rows)
+        _write_web_catalog_locked(target, rows, crawl_rows)
 
 
 def import_resources(client, bucket, collect_db, sync_web=False):
@@ -236,7 +252,7 @@ def import_resources(client, bucket, collect_db, sync_web=False):
     with tempfile.TemporaryDirectory() as directory, ExitStack() as guards:
         path = Path(directory) / "resources.jsonl"
         path.write_bytes(body)
-        rows = validate_resources(path)
+        rows = _validate_resources(body)
         if len(rows) != pointer["rows"]:
             raise ValueError("Resource row count mismatch")
         if sync_web:
@@ -252,24 +268,21 @@ def import_resources(client, bucket, collect_db, sync_web=False):
             import psycopg
             from itlr.collect.url_util import normalize_url
 
-            incoming = {row["item_id"]: normalize_url(row["link"]) for row in rows}
             with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
-                existing = conn.execute("SELECT item_id, link FROM courses").fetchall()
-            web_by_id = {
-                item_id: normalize_url(link or "") for item_id, link in existing
-            }
+                existing = conn.execute("SELECT item_id, link, origin FROM courses").fetchall()
+            web_by_id = {item_id: (link, origin) for item_id, link, origin in existing}
             web_by_url = {}
-            for item_id, url in web_by_id.items():
+            for item_id, link, _ in existing:
+                url = normalize_url(link or "")
                 if url:
                     web_by_url.setdefault(url, set()).add(item_id)
-            for item_id, url in incoming.items():
-                if item_id in web_by_id:
-                    if web_by_id[item_id] != url:
-                        raise ValueError(
-                            "Web catalog stable ID conflicts with lake resources"
-                        )
-                elif web_by_url.get(url):
-                    # Same URL under another ID would create a duplicate course row.
+            for row in rows:
+                item_id = row["item_id"]
+                # Match the Web importer's exact link and provenance check before
+                # committing any SQLite rows or publishing a catalog generation.
+                if item_id in web_by_id and web_by_id[item_id] != (row["link"], row["origin"]):
+                    raise ValueError("Web catalog stable ID conflicts with lake resources")
+                if web_by_url.get(normalize_url(row["link"]), set()) - {item_id}:
                     raise ValueError("Web catalog URL conflicts with lake resources")
         from scripts.import_curated_snapshot import import_snapshot
 
@@ -295,7 +308,7 @@ syncCourses(process.argv[1])
             }
             # Reserve IDs durably first. A failed Web transaction may leave this catalog
             # ahead of PostgreSQL, but a later upload can never reuse a committed Lake ID.
-            _write_atomic(target, merged)
+            _write_web_catalog_locked(target, merged, rows)
             subprocess.run(
                 ["node", "-e", code, str(catalog)],
                 cwd=ROOT / "web",

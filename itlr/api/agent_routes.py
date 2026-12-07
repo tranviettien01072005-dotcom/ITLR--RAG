@@ -95,6 +95,10 @@ async def _run_guarded(request: Request, coro: Awaitable[T], poll_s: float = 0.2
 def capabilities():
     return {
         "project": "expense-api",
+        "projects": [
+            {"slug": "expense-api", "title": "API quản lý chi tiêu bằng Python/FastAPI"},
+            {"slug": "deploy-app", "title": "Triển khai ứng dụng có sẵn bằng Docker"},
+        ],
         "title": "API quản lý chi tiêu bằng Python/FastAPI",
         "milestones": 5,
         "tasks": 10,
@@ -114,8 +118,9 @@ async def plan(req: PlanRequest, request: Request):
     try:
         envelope = await _run_guarded(request, run_plan(req, await _engine()))
     except RunFailure as exc:
+        obs.AGENT_RUNS.labels(operation="plan", outcome="error").inc()
         return _run_error(exc)
-    obs.observe_generation("agent_plan", "ok")
+    obs.AGENT_RUNS.labels(operation="plan", outcome="ok").inc()
     return envelope
 
 
@@ -125,10 +130,10 @@ async def evaluate(req: EvaluationRequest, request: Request):
     try:
         envelope = await _run_guarded(request, run_evaluation(req))
     except RunFailure as exc:
-        obs.observe_generation("agent_evaluate", "error")
+        obs.AGENT_RUNS.labels(operation="evaluate", outcome="error").inc()
         return _run_error(exc)
     outcome = (envelope.get("result") or {}).get("outcome", "needs_revision")
-    obs.observe_generation("agent_evaluate", str(outcome))
+    obs.AGENT_RUNS.labels(operation="evaluate", outcome=str(outcome)).inc()
     return envelope
 
 
@@ -138,8 +143,8 @@ async def coach(req: CoachRequest, request: Request):
     try:
         envelope = await _run_guarded(request, run_coach(req, await _engine()))
     except RunFailure as exc:
-        obs.observe_generation("agent_coach", "error")
+        obs.AGENT_RUNS.labels(operation="coach", outcome="error").inc()
         return _run_error(exc)
     mode = (envelope.get("result") or {}).get("mode", "unknown")
-    obs.observe_generation("agent_coach", str(mode))
+    obs.AGENT_RUNS.labels(operation="coach", outcome=str(mode)).inc()
     return envelope

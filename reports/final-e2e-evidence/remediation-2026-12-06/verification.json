@@ -1,0 +1,440 @@
+{
+  "date": "2026-12-06",
+  "baseline_commit": "ff894a7eb91e4385079b15ddafe7d20525f238cc",
+  "scope": "Local Linux, single host, disposable PostgreSQL 16, CPU, paid providers disabled",
+  "candidate": {
+    "candidate": "20261206-153902-4f822b97fefd",
+    "manifest_sha256": "f507fa9f2b8789ecffc620afab4d92e27246ea60f51185ea3f2da9683024f890",
+    "corpus_sha256": "54ce0487139da039696c9e520ee9af94682255ab93fc39b4df3b5d3bd33feed7",
+    "cases_sha256": "2534cb353a75b687c288c0e2b4875df78d97ed7c95d2c2a9c652e7ec242cdf1d",
+    "chunks": 3316,
+    "items": 261
+  },
+  "lexical_baseline": {
+    "scope": "lexical TF-IDF + BM25 over real curated snapshot; MMR off; no neural/reranker/LLM",
+    "queries": 8,
+    "corpus_items": 261,
+    "measured_requests": 160,
+    "top_k": 5,
+    "recall_at_5": 1.0,
+    "mrr_at_5": 0.9375,
+    "ndcg_at_5": 0.9538662191964322,
+    "faithfulness": null
+  },
+  "lexical_worktree": {
+    "scope": "lexical TF-IDF + BM25 over real curated snapshot; MMR off; no neural/reranker/LLM",
+    "queries": 8,
+    "corpus_items": 261,
+    "measured_requests": 160,
+    "top_k": 5,
+    "recall_at_5": 1.0,
+    "mrr_at_5": 0.9375,
+    "ndcg_at_5": 0.9538662191964322,
+    "faithfulness": null
+  },
+  "chunk_benchmark": {
+    "seed": 7,
+    "dimensions": 32,
+    "warmups": 2,
+    "timed_calls": 25,
+    "threads": 1,
+    "background_load": true
+  },
+  "bandit_severity": {
+    "HIGH": 0,
+    "MEDIUM": 27,
+    "LOW": 52
+  },
+  "restore_fingerprints_sha256": "c90d640ac698eecceae644c7e3d82189f268cd1a441067282f8a450e7c471c48",
+  "evidence": {
+    "baseline_catalog_http": {
+      "source_log": "/tmp/itlr-principal.yZHdjO/parity-e2e.log",
+      "sha256": "4cd5f69287dac0fb7ac885cc22dff21a0e054a10201b897a7bbab497ab2df1f5",
+      "lines": [
+        "actual CSV sync + Python search top 8 course HTTP statuses [404, 404, 404, 404, 404, 404, 404, 404]"
+      ]
+    },
+    "baseline_invariants": {
+      "source_log": "/tmp/itlr-principal.yZHdjO/probes.log",
+      "sha256": "bfd84d2d16b81c0b2e15876f02fd9a99cefe275f054a551605d4d24a7e3bda58",
+      "lines": [
+        "stale_snapshot 1 vs csv 2",
+        "validator_empty True pg_dupes True",
+        "activation_raised active sample",
+        "microbenchmark 1000 p50,p95 ms [1.24 1.71]",
+        "microbenchmark 10000 p50,p95 ms [18.56 25.08]",
+        "microbenchmark 50000 p50,p95 ms [119.   139.45]"
+      ]
+    },
+    "python": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/accepted-python.log",
+      "sha256": "e81a18b1599aa4f670a4506b771f2971ab63d319a0efdfa47488b6e882659782",
+      "lines": [
+        "865 passed in 116.04s (0:01:56)"
+      ]
+    },
+    "web": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/accepted-web.log",
+      "sha256": "8e8d52c84db7070547c11531628dfcee94d258264e8976cfc464382473894a72",
+      "lines": [
+        "> it-learning-platform@1.0.0 typecheck",
+        "> it-learning-platform@1.0.0 lint",
+        "> it-learning-platform@1.0.0 build",
+        "Tests  237 passed (237)",
+        "Lines        : 52.79% ( 1163/2203 )"
+      ]
+    },
+    "datalake": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/accepted-lake.log",
+      "sha256": "8c2e5788036a92f6cd9989fcfb788de143b67e9c597d1afba8d18ad712c9ea7f",
+      "lines": [
+        "30 passed, 2 warnings in 15.00s"
+      ]
+    },
+    "catalog_browser_backup": {
+      "source_log": "/tmp/itlr-closeout-e2e.NYDG79/browser/gate.log",
+      "sha256": "6b6a6fc0cc7aca30cbf7188098b73c637e7dd960751ff54aeaf143ab6a7b68a1",
+      "lines": [
+        "all 261 resources across candidate/index, web CSV and PostgreSQL verified; missing=0, identity mismatches=0, metadata mismatches=0",
+        "API /search?q=Python&min_pct=0 8 distinct results",
+        "API /search?q=Python 8 distinct results",
+        "Chrome /search?q=Python&min_pct=0: 8/8 course details HTTP 200, correct title and canonical URL",
+        "Chrome /search?q=Python: 8/8 course details HTTP 200, correct title and canonical URL",
+        "logical backup restored into separate database, all 261 resources and every projected field match",
+        "{\"version\": \"20261206-153902-4f822b97fefd\", \"source_sha256\": \"54ce0487139da039696c9e520ee9af94682255ab93fc39b4df3b5d3bd33feed7\", \"report\": {\"source_count\": 261, \"web_count\": 261, \"missing\": [], \"aliased_ids\": [], \"duplicate_ids\": [], \"stale_crawl\": [], \"identity_mismatches\": [], \"metadata_mismatches\": [], \"invalid_links\": [], \"ok\": true}}"
+      ]
+    },
+    "identity_concurrency": {
+      "source_log": "/tmp/itlr-closeout-e2e.NYDG79/stale-sync.log",
+      "sha256": "10c77c12ac754e07146c39daeb304d90a9e01a477b830ded00dacee8f345046b",
+      "lines": [
+        "catalog identity, retirement, retry, concurrency and enrollment checks passed"
+      ]
+    },
+    "changed_corpus_release": {
+      "source_log": "/tmp/itlr-closeout-e2e.NYDG79/corpus/gate.log",
+      "sha256": "c4030ccf34260d9d05289068c0ad360380bd0566e5f12a84911edb95c9fbe0ab",
+      "lines": [
+        "Pointer, published CSV, source snapshot, verified index and PostgreSQL all match 261 rows",
+        "Process exit after real PostgreSQL commit: PG subset, file pointer full, enrollment identity retained",
+        "Pointer, published CSV, source snapshot, verified index and PostgreSQL all match 24 rows",
+        "Retry retired 237 courses; enrollment unchanged including progress and timestamp",
+        "Pointer, published CSV, source snapshot, verified index and PostgreSQL all match 261 rows",
+        "Rollback reactivated enrolled resource with original ID, URL and source; enrollment unchanged"
+      ]
+    },
+    "restore": {
+      "source_log": "/tmp/itlr-deep-restore.jJaC5w/proof.log",
+      "sha256": "148b171980a2d24bde3f76b11f20980d68e5251de9afba519a18b1d9664b4c2b",
+      "lines": [
+        "Identical data or state for public tables/views/sequences: {'r': 25, 'v': 1, 'S': 19}",
+        "Catalog 261 real courses; restored enrollments 37%/61%, 3 idempotency keys, 1 live publication, 1 pending publication, 1 pending tombstone, exact release manifest and version. Restored descending sequence produced fresh next ID.",
+        "Dump SHA-256: 0feb13b3557f165cef2c612521626404da503bc99e28af6f002237919caaf9e8"
+      ]
+    },
+    "publication_faults": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/pinned-release-faults.log",
+      "sha256": "4418d3218d36c6fe7ce467458bbeebf44b296fb518a4b0f05073d32a8cca07c6",
+      "lines": [
+        "base parity 261 pointer base",
+        "after-pg parity 261 pointer after-pg",
+        "after-files parity 261 pointer after-files",
+        "after-pointer parity 261 pointer after-pointer",
+        "rollback after-files OK"
+      ]
+    },
+    "verified_engine_readiness": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/served-pg.log",
+      "sha256": "5fd650813947a2bfb2d34f5b7814fa4976586b02cc3d8b9905f53f41044821c1",
+      "lines": [
+        "PG16 committed candidate + fixture FastAPI old engine => 503; actual FastAPI reload => 200"
+      ]
+    },
+    "media_range": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/real-media.log",
+      "sha256": "a30025adecc7ae829081e842397384abc454aca02ed3efcd565c4b7dd3382a49",
+      "lines": [
+        "PG16 actual routes: multi-chunk post and DM ranges, exact bytes, sender and recipient allowed, unrelated account 403"
+      ]
+    },
+    "parquet_streaming": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/real-parquet.log",
+      "sha256": "381443850bc5f2beec5870d2346b67d4a1543a458607e3821fbf6cfc277dda59",
+      "lines": [
+        "PG16 named cursor + 4 Parquet tables, 2200 rows, 3 row groups, six failed uploads preserve pointer; retry passed"
+      ]
+    },
+    "full_build": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/build-heading.log",
+      "sha256": "25b568c5924948fe34b39309aa078a537a9244d764f93652e5d783dbe8282235",
+      "lines": [
+        "[i] Đoạn (chunks): 3316 từ 261 items (trung bình 12.70/item)",
+        "[OK] Catalog V2: 261 items (crawl thật: 261) → /tmp/itlr-remed.fKGnU8/tree/var/artifacts/versions/20261206-153902-4f822b97fefd/catalog.csv",
+        "[OK] Probe ok: {\"self_retrieval\": {\"n_samples\": 30, \"hits\": 29, \"threshold\": 0.8, \"misses\": [\"Service\"]}}"
+      ]
+    },
+    "small_build_baseline": {
+      "source_log": "/tmp/itlr-small-corpus.gA8Nny/baseline-red.log",
+      "sha256": "ceadb6db66e6f333f543617dddfcc1b9977938b84d40b314a4137e822ef49f61",
+      "lines": [
+        "ValueError: After pruning, no terms remain. Try a lower min_df or a higher max_df."
+      ]
+    },
+    "small_build": {
+      "source_log": "/tmp/itlr-small-corpus.gA8Nny/build-green.log",
+      "sha256": "a7392f1ccc880edffbe02674dd100ecdba11ac874e92fb0b67ed9c0661c42bdf",
+      "lines": [
+        "Omitting TF-IDF field topics: After pruning, no terms remain. Try a lower min_df or a higher max_df.",
+        "[i] Đoạn (chunks): 63 từ 8 items (trung bình 7.88/item)",
+        "[OK] Probe ok: {\"self_retrieval\": {\"n_samples\": 8, \"hits\": 8, \"threshold\": 0.8, \"misses\": []}}"
+      ]
+    },
+    "small_build_compatibility": {
+      "source_log": "/tmp/itlr-small-corpus.gA8Nny/current261-parity.log",
+      "sha256": "ed12333f76e764a94260df2c0e87df88921790cd63518dca734b060e18214971",
+      "lines": [
+        "full identical vocabulary, IDF and sparse matrix (261, 12000)",
+        "title identical vocabulary, IDF and sparse matrix (261, 2434)",
+        "topics identical vocabulary, IDF and sparse matrix (261, 81)"
+      ]
+    },
+    "receipt_digest_red": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/private-receipt-red.log",
+      "sha256": "017e1b56375d22ff293bdde48d35e87df65af0261cbfec71ee798a5224dacdca",
+      "lines": [
+        "3 failed, 32 deselected in 0.92s"
+      ]
+    },
+    "receipt_version_red": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/private-version-red.log",
+      "sha256": "e08bddcbc78db373a0579ee01afdb80856e57e1d99ff3d739a6743ba6b5ce225",
+      "lines": [
+        "3 failed, 3 passed, 32 deselected in 0.77s"
+      ]
+    },
+    "receipt_and_versions_green": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/private-version-green.log",
+      "sha256": "edb42597d3d6550e5bb5dc6cdff4e5e2e33364676b8b3b6896362702149a8443",
+      "lines": [
+        "71 passed in 6.31s"
+      ]
+    },
+    "stale_sync_red": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/stale-crawl-red.log",
+      "sha256": "e12f9ad5a9ea59d426cb78c2e3ad936a41d2934d967d7a9936735317c23e9bd4",
+      "lines": [
+        "AssertionError [ERR_ASSERTION]: Missing expected rejection."
+      ]
+    },
+    "independent_review": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/independent-final.log",
+      "sha256": "b8611285fd8afa76ce21d87d3865a244db548d0424e4cd1a77cc13f2642e5518",
+      "lines": [
+        "125 passed in 7.78s"
+      ]
+    },
+    "independent_final_receipts": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/accept-independent-python.log",
+      "sha256": "690e8c09f62a8961fc692b2b5fdad1deb41e110ff779daebd24e6e2ac9c0f273",
+      "lines": [
+        "66 passed in 10.16s"
+      ]
+    },
+    "independent_final_parity": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/accept-independent-export.log",
+      "sha256": "198f9406f01a6596e8a4b558c4548c393d89e0ba38332f1c59dd817aff7fe4f8",
+      "lines": [
+        "26 passed in 1.11s"
+      ]
+    },
+    "paired_chunks_baseline": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/resume-chunks-baseline.log",
+      "sha256": "d34328516832a0ef3be754696de97a6aa35e7d9f678a9d48d17bf0cdeb693756",
+      "lines": [
+        "microbenchmark 1000 p50,p95 ms [2.93 4.65]",
+        "microbenchmark 10000 p50,p95 ms [23.43 29.52]",
+        "microbenchmark 50000 p50,p95 ms [169.29 223.53]"
+      ]
+    },
+    "paired_chunks_worktree": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/resume-chunks-current.log",
+      "sha256": "65386b750231977d1ead1b68389440b2555f42c68a00c9bac94f7f371fe3577d",
+      "lines": [
+        "microbenchmark 1000 p50,p95 ms [0.94 1.65]",
+        "microbenchmark 10000 p50,p95 ms [ 6.59 10.82]",
+        "microbenchmark 50000 p50,p95 ms [26.78 33.67]"
+      ]
+    },
+    "neural_ranks": {
+      "source_log": "/tmp/itlr-neural-pair.FQMhF5/metrics.jsonl",
+      "sha256": "75cbd931dd1a6f7067707d27bdbfb7a9067e1d3d25b27d87634565f5db3ccf2b",
+      "lines": [
+        "{\"tag\":\"baseline\",\"gate\":\"0\",\"ranks\":[1,6,null,null,8,5,6,4],\"recall_at_5\":0.375,\"mrr_at_5\":0.18125,\"ndcg_at_5\":0.22719117066349184,\"metadata_hits\":0}",
+        "{\"tag\":\"baseline\",\"gate\":\"84\",\"ranks\":[1,2,8,8,4,2,3,2],\"recall_at_5\":0.75,\"mrr_at_5\":0.3854166666666667,\"ndcg_at_5\":0.47793322734847077,\"metadata_hits\":0}",
+        "{\"tag\":\"working\",\"gate\":\"0\",\"ranks\":[1,6,null,null,8,5,6,4],\"recall_at_5\":0.375,\"mrr_at_5\":0.18125,\"ndcg_at_5\":0.22719117066349184,\"metadata_hits\":0}",
+        "{\"tag\":\"working\",\"gate\":\"84\",\"ranks\":[1,2,8,8,4,2,3,2],\"recall_at_5\":0.75,\"mrr_at_5\":0.3854166666666667,\"ndcg_at_5\":0.47793322734847077,\"metadata_hits\":0}"
+      ]
+    },
+    "npm_audit": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/accepted-npm-audit.log",
+      "sha256": "6d8c5c8f3d7684adb070417bd608d01ae90aa3dc26a65af03ffda4955f38d9a3",
+      "lines": [
+        "found 0 vulnerabilities"
+      ]
+    },
+    "pip_audit": {
+      "source_log": "/tmp/itlr-remed.fKGnU8/accepted-pip-audit.log",
+      "sha256": "9f41d8251fbee7bb8cd3aba4147821786a471220ac5fa857c38c0956e3493041",
+      "lines": [
+        "No known vulnerabilities found",
+        "torch Dependency not found on PyPI and could not be audited: torch (2.15.0+cpu)"
+      ]
+    },
+    "image_checks": {
+      "source_log": "/tmp/itlr-last-docker.icc0dcn3/verify.log",
+      "sha256": "7fcb29d5df2a20c6ebb6a811ec8847b1eb9be631636e4ee6039c70b1cf80f553",
+      "lines": [
+        "No broken requirements found.",
+        "\"expected_dependencies\": 99,",
+        "\"installed_excluding_pip\": 99,",
+        "\"dependency_difference\": [],",
+        "\"expected_source_files\": 136,",
+        "\"image_source_files\": 136,",
+        "\"source_diff\": []",
+        "\"expected_dependencies\": 99,",
+        "\"installed_excluding_pip\": 99,",
+        "\"dependency_difference\": [],",
+        "\"expected_source_files\": 136,",
+        "\"image_source_files\": 136,",
+        "\"source_diff\": []",
+        "209 host-dist-sha.txt",
+        "sha256:76b1aec49b169739f9d0065ccd11381269d1504fcc6a6103aa63c9bdb8025cc7",
+        "sha256:e3a977f3a51f3ec454f3080a9b6b5d781b8f652c0830630c38f9cfd9546f9fd0",
+        "sha256:cdc8619d93eb8c24e86ec292e738342c524522beb09533da77e15336953047d5"
+      ]
+    },
+    "docker_lifecycle": {
+      "source_log": "/tmp/itlr-last-docker.icc0dcn3/flowcheck.log",
+      "sha256": "09f62b4d0a5f94d0cb5dc144f84dec30ece12123110132a35968a60df126fd81",
+      "lines": [
+        "Docker: bootstrap into fresh PG16 => 261, API and Web /ready 200",
+        "DB fault before commit => previous pointer + database version preserved",
+        "Receipt replay => actual distinct 24-row corpus committed, 237 rows retired",
+        "Offline 24-item release loaded: API and Web /ready 200",
+        "Coordinated rollback + restart => previous version, 261 resources, API and Web /ready 200"
+      ]
+    }
+  },
+  "changed_tracked_paths_vs_baseline": [
+    ".github/workflows/ci.yml",
+    ".gitignore",
+    "CHANGELOG.md",
+    "Dockerfile",
+    "README.md",
+    "deploy/DEPLOY.md",
+    "deploy/PRODUCTION.md",
+    "docs/API.md",
+    "docs/ARCHITECTURE.md",
+    "docs/DATALAKE.md",
+    "docs/PROJECT_MEMORY.md",
+    "docs/RAG.md",
+    "docs/TESTING.md",
+    "itlr/agent/code_review.py",
+    "itlr/agent/rubric.py",
+    "itlr/catalog_lock.py",
+    "itlr/chatbot/llm_client.py",
+    "itlr/collect/chunk.py",
+    "itlr/collect/normalize.py",
+    "itlr/collect/store.py",
+    "itlr/core/chunks.py",
+    "itlr/decision/client.py",
+    "itlr/decision/contracts.py",
+    "itlr/engine.py",
+    "itlr/pipelines/build_embeddings_v2.py",
+    "itlr/pipelines/build_model.py",
+    "itlr/retrieval/service.py",
+    "itlr/versioning.py",
+    "requirements.txt",
+    "scripts/build_all_v2.py",
+    "scripts/datalake_sync.py",
+    "scripts/export_web_catalog.py",
+    "scripts/refresh_pipeline.py",
+    "scripts/verify_local_models.py",
+    "scripts/verify_web_catalog.py",
+    "tests/test_agent.py",
+    "tests/test_api_integration.py",
+    "tests/test_build_all_v2_cli.py",
+    "tests/test_build_model_load.py",
+    "tests/test_catalog_export_safety.py",
+    "tests/test_catalog_lock.py",
+    "tests/test_chunks_v3.py",
+    "tests/test_collect_store_close.py",
+    "tests/test_datalake_sync.py",
+    "tests/test_decision_client_faults.py",
+    "tests/test_decision_contracts_policy.py",
+    "tests/test_export_web_catalog.py",
+    "tests/test_index_probe.py",
+    "tests/test_llm_async.py",
+    "tests/test_llm_client.py",
+    "tests/test_loaded_fingerprint.py",
+    "tests/test_normalize.py",
+    "tests/test_refresh_invalidation.py",
+    "tests/test_retrieval_service.py",
+    "tests/test_scripts_and_configs.py",
+    "tests/test_verify_web_catalog.py",
+    "tests/test_versioning.py",
+    "web/src/app.test.ts",
+    "web/src/app.ts",
+    "web/src/db/schema.sql",
+    "web/src/db/sync-courses.ts",
+    "web/src/public/app.js",
+    "web/src/routes/admin.routes.ts",
+    "web/src/routes/api.routes.ts",
+    "web/src/routes/auth-security.test.ts",
+    "web/src/routes/auth.routes.ts",
+    "web/src/routes/chat.handlers.ts",
+    "web/src/routes/chat.routes.test.ts",
+    "web/src/routes/learning.routes.ts",
+    "web/src/routes/media-range.test.ts",
+    "web/src/routes/pages.routes.ts",
+    "web/src/routes/password-reset.test.ts",
+    "web/src/routes/social.routes.ts",
+    "web/src/routes/upload-extraction.test.ts",
+    "web/src/server.ts",
+    "web/src/services/catalog-csv.ts",
+    "web/src/services/dataset.test.ts",
+    "web/src/services/dataset.ts",
+    "web/src/services/http-range.ts",
+    "web/src/services/journey.ts",
+    "web/src/services/recommender.ts",
+    "web/src/views/admin-manage.ejs"
+  ],
+  "new_runtime_integration_and_build_paths": [
+    "compose.release.yml",
+    "itlr/catalog_identity.py",
+    "requirements-cpu-py312.lock",
+    "web/integration/catalog.cjs",
+    "web/integration/readiness.mjs",
+    "web/integration/serving.mjs",
+    "web/src/services/catalog-lock.ts",
+    "web/src/services/catalog-publication.ts"
+  ],
+  "preexisting_modified_paths": [
+    "CHANGELOG.md",
+    "deploy/DEPLOY.md",
+    "docs/ARCHITECTURE.md",
+    "docs/PROJECT_MEMORY.md",
+    "itlr/chatbot/llm_client.py",
+    "itlr/collect/store.py",
+    "itlr/versioning.py",
+    "scripts/export_web_catalog.py",
+    "scripts/refresh_pipeline.py",
+    "tests/test_catalog_export_safety.py",
+    "tests/test_collect_store_close.py",
+    "tests/test_llm_async.py",
+    "tests/test_llm_client.py",
+    "tests/test_refresh_invalidation.py",
+    "tests/test_versioning.py"
+  ],
+  "preexisting_patch_sha256": "167f583732774e49590fac3421148a36326024f6e2507dcaa83173dd068fd789"
+}

@@ -57,5 +57,6 @@ it.each(["admin", "api"])("adding an approved lesson via %s recomputes all enrol
   expect(db.transaction).toHaveBeenCalledOnce();
   const calls = db.query.mock.calls.map(call => String(call[0]));
   expect(calls.some(sql => sql.includes("DISTINCT user_id FROM lesson_progress"))).toBe(true);
+  expect(db.query).toHaveBeenCalledWith(expect.stringContaining("INSERT INTO admin_audit_events"), [7, kind === "admin" ? "local_passcode" : "account", "lesson.create_approved", 51]);
   expect(calls.findIndex(sql => sql.includes("pg_advisory_xact_lock"))).toBeLessThan(calls.findIndex(sql => sql.startsWith("INSERT INTO lessons")));
 });

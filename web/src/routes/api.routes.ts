@@ -5,11 +5,13 @@ import multer from "multer";
 import { z } from "zod";
 import { query, withTransaction } from "../db/pool";
 import { recomputeLessonProgress, saveCourseProgress, syncCourseEnrollments, withCourseProgress } from "../services/lesson-progress";
+import { canModerate, handleOperatorRevocation, lockOperator, recordAdminAction } from "../services/admin-audit";
 import { requireAuth } from "../middleware/auth";
-import { extractText, appendCatalogRow } from "../services/dataset";
+import { extractText } from "../services/dataset";
+import { queuePublication, submissionDigest, submitOnce } from "../services/catalog-publication";
 import { addClient, broadcast, sendToUser, isOnline } from "../services/realtime";
 import { acceptedFriendIds } from "../services/social";
-import { sendBufferWithRange } from "../services/http-range";
+import { sendVideo } from "../services/http-range";
 import { IMAGE_EXTENSIONS, PDF_EXTENSIONS, uploadExtension, uploadName } from "../services/upload-files";
 
 export const apiRouter = Router();
@@ -102,7 +104,7 @@ apiRouter.post("/save", requireAuth, async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: "Dữ liệu không hợp lệ." });
   const { course_id, status, progress } = parsed.data;
 
-  const exists = await query("SELECT 1 FROM courses WHERE item_id = $1", [course_id]);
+  const exists = await query("SELECT 1 FROM courses_available WHERE item_id = $1", [course_id]);
   if (!exists.length) return res.status(404).json({ error: "Khóa học không tồn tại." });
 
   const pct = progress ?? (status === "completed" ? 100 : status === "in_progress" ? 1 : 0);
@@ -131,23 +133,31 @@ apiRouter.post("/courses/:id/attachments", requireAuth, upload.single("file"), v
   if (Number.isNaN(courseId)) return res.status(400).json({ error: "Khóa học không hợp lệ." });
   if (!req.file) return res.status(400).json({ error: "Chỉ nhận file PDF (≤ 10MB)." });
 
-  const exists = await query("SELECT 1 FROM courses WHERE item_id = $1", [courseId]);
+  const exists = await query("SELECT 1 FROM courses_available WHERE item_id = $1", [courseId]);
   if (!exists.length) return res.status(404).json({ error: "Khóa học không tồn tại." });
 
   const original = uploadName(req.file.originalname);
   const text = await extractText(req.file.buffer, uploadExtension(original));
-  const approved = req.user!.role === "admin";
-  const rows = await query(
-    `INSERT INTO attachments (course_id, user_id, filename, mime, size, data, extracted_text, approved)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id, filename, mime, size, created_at`,
-    [courseId, req.user!.id, original, req.file.mimetype, req.file.size, req.file.buffer, text || null, approved]
-  );
+  const approved = canModerate(req);
+  const file = req.file;
+  const user = req.user!;
+  const key = req.get("Idempotency-Key");
+  const submission = await submitOnce(`attachment:${courseId}:${user.id}`, key, key ? submissionDigest("", file) : "", async q => {
+    if (approved) await lockOperator(q, req);
+    const inserted = await q<{ id: number }>(
+      `INSERT INTO attachments (course_id, user_id, filename, mime, size, data, extracted_text, approved)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id, filename, mime, size, created_at`,
+      [courseId, user.id, original, file.mimetype, file.size, file.buffer, text || null, approved],
+    );
+    if (approved) await queuePublication(q, `community:attachment:${inserted[0].id}`, {
+      title: original, description: text || original, instructor: user.name, platform: `Khóa học #${courseId}`,
+    });
+    if (approved) await recordAdminAction(q, req, "attachment.create_approved", inserted[0].id, true);
+    return inserted[0];
+  });
+  if (submission.conflict) return res.status(409).json({ error: "Idempotency key không hợp lệ hoặc đã dùng cho nội dung khác." });
   if (!approved) return res.json({ ok: true, pending: true });
-  appendCatalogRow({
-    title: original, description: text || original, type: "Tài liệu",
-    category: "Tài liệu cộng đồng", instructor: req.user!.name, platform: `Khóa học #${courseId}`,
-  }).catch((e) => console.error("[csv]", e.message));
-  res.json({ ok: true, attachment: rows[0] });
+  res.json({ ok: true, attachment: submission.result });
 });
 
 apiRouter.delete("/attachments/:id", requireAuth, async (req, res) => {
@@ -156,9 +166,18 @@ apiRouter.delete("/attachments/:id", requireAuth, async (req, res) => {
   const rows = await query<{ user_id: number }>("SELECT user_id FROM attachments WHERE id = $1", [id]);
   const a = rows[0];
   if (!a) return res.status(404).json({ error: "Không tìm thấy file." });
-  if (a.user_id !== req.user!.id && req.user!.role !== "admin")
+  const own = a.user_id === req.user!.id;
+  if (!own && !canModerate(req))
     return res.status(403).json({ error: "Không có quyền xóa file này." });
-  await query("DELETE FROM attachments WHERE id = $1", [id]);
+  const deleted = own
+    ? await query("DELETE FROM attachments WHERE id = $1 AND user_id = $2 RETURNING id", [id, req.user!.id])
+    : await withTransaction(async q => {
+      await lockOperator(q, req);
+      const removed = await q("DELETE FROM attachments WHERE id = $1 RETURNING id", [id]);
+      if (removed.length) await recordAdminAction(q, req, "attachment.delete", id, true);
+      return removed;
+    });
+  if (!deleted.length) return res.status(404).json({ error: "Không tìm thấy file." });
   res.json({ ok: true });
 });
 
@@ -231,27 +250,30 @@ apiRouter.post(
 
     const docOriginal = doc ? uploadName(doc.originalname) : null;
     const text = doc ? await extractText(doc.buffer, uploadExtension(doc.originalname)) : "";
-    const rows = await query<{ id: number; created_at: string }>(
-      `INSERT INTO posts (user_id, content, image_data, image_mime, video_data, video_mime, doc_data, doc_mime, doc_original)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id, created_at`,
-      [req.user!.id, content, image?.buffer || null, image?.mimetype || null,
-       video?.buffer || null, video?.mimetype || null, doc?.buffer || null, doc?.mimetype || null, docOriginal]
-    );
-    if (doc) {
-      appendCatalogRow({
-        title: docOriginal!, description: text || docOriginal!, type: "Tài liệu",
-        category: "Tài liệu cộng đồng", instructor: req.user!.name, platform: "Cộng đồng",
-      }).catch((e) => console.error("[csv]", e.message));
-    }
+    const key = req.get("Idempotency-Key");
+    const submission = await submitOnce(`post:${req.user!.id}`, key, key ? submissionDigest(content,image,video,doc) : "", async q => {
+      const inserted = await q<{ id: number; created_at: string }>(
+        `INSERT INTO posts (user_id, content, image_data, image_mime, video_data, video_mime, doc_data, doc_mime, doc_original)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id, created_at`,
+        [req.user!.id, content, image?.buffer || null, image?.mimetype || null,
+          video?.buffer || null, video?.mimetype || null, doc?.buffer || null, doc?.mimetype || null, docOriginal],
+      );
+      if (docOriginal) await queuePublication(q, `community:post:${inserted[0].id}`, {
+        title: docOriginal, description: text || docOriginal, instructor: req.user!.name, platform: "Cộng đồng",
+      });
+      return inserted[0];
+    });
+    if (submission.conflict) return res.status(409).json({ error: "Idempotency key không hợp lệ hoặc đã dùng cho nội dung khác." });
+    const post = submission.result;
     res.json({
       ok: true,
       post: {
-        id: rows[0].id, content, author: req.user!.name,
+        id: post.id, content, author: req.user!.name,
         has_image: !!image, has_doc: !!doc, doc_original: docOriginal,
-        likes: 0, liked: false, comments: [], created_at: rows[0].created_at, user_id: req.user!.id,
+        likes: 0, liked: false, comments: [], created_at: post.created_at, user_id: req.user!.id,
       },
     });
-    broadcast("post_new", { id: rows[0].id, author: req.user!.name }, req.user!.id);
+    if (submission.created) broadcast("post_new", { id: post.id, author: req.user!.name }, req.user!.id);
   }
 );
 
@@ -289,12 +311,7 @@ apiRouter.get("/media/post/:id/doc", requireAuth, async (req, res) => {
 apiRouter.get("/media/post/:id/video", requireAuth, async (req, res) => {
   const id = parseInt(req.params.id, 10);
   if (Number.isNaN(id)) return res.status(404).send("Not found");
-  const rows = await query<{ video_data: Buffer | null; video_mime: string | null }>(
-    "SELECT video_data, video_mime FROM posts WHERE id = $1", [id]
-  );
-  const p = rows[0];
-  if (!p || !p.video_data) return res.status(404).send("Not found");
-  sendBufferWithRange(req, res, p.video_data, p.video_mime || "video/mp4");
+  await sendVideo(req, res, "posts", id);
 });
 
 apiRouter.post("/posts/:id/like", requireAuth, async (req, res) => {
@@ -333,9 +350,18 @@ apiRouter.delete("/posts/:id", requireAuth, async (req, res) => {
   const rows = await query<{ user_id: number }>("SELECT user_id FROM posts WHERE id = $1", [id]);
   const p = rows[0];
   if (!p) return res.status(404).json({ error: "Không tìm thấy bài viết." });
-  if (p.user_id !== req.user!.id && req.user!.role !== "admin")
+  const own = p.user_id === req.user!.id;
+  if (!own && !canModerate(req))
     return res.status(403).json({ error: "Không có quyền xóa bài này." });
-  await query("DELETE FROM posts WHERE id = $1", [id]);
+  const deleted = own
+    ? await query("DELETE FROM posts WHERE id = $1 AND user_id = $2 RETURNING id", [id, req.user!.id])
+    : await withTransaction(async q => {
+      await lockOperator(q, req);
+      const removed = await q("DELETE FROM posts WHERE id = $1 RETURNING id", [id]);
+      if (removed.length) await recordAdminAction(q, req, "post.delete", id, true);
+      return removed;
+    });
+  if (!deleted.length) return res.status(404).json({ error: "Không tìm thấy bài viết." });
   res.json({ ok: true });
 });
 
@@ -345,15 +371,19 @@ apiRouter.post("/courses/:id/lessons", requireAuth, async (req, res) => {
   const ytId = parseYouTubeId(String(req.body?.url || ""));
   const title = String(req.body?.title || "").trim().slice(0, 200) || "Bài học video";
   if (Number.isNaN(courseId) || !ytId) return res.status(400).json({ error: "Link YouTube không hợp lệ." });
-  const exists = await query("SELECT 1 FROM courses WHERE item_id = $1", [courseId]);
+  const exists = await query("SELECT 1 FROM courses_available WHERE item_id = $1", [courseId]);
   if (!exists.length) return res.status(404).json({ error: "Khóa học không tồn tại." });
-  const approved = req.user!.role === "admin";
+  const approved = canModerate(req);
   const rows = await withCourseProgress(courseId, async q => {
+    if (approved) await lockOperator(q, req);
     const inserted = await q<{ id: number }>(
       "INSERT INTO lessons (course_id, title, youtube_id, added_by, approved) VALUES ($1,$2,$3,$4,$5) RETURNING id",
       [courseId, title, ytId, req.user!.id, approved]
     );
-    if (approved) await syncCourseEnrollments(courseId, q);
+    if (approved) {
+      await syncCourseEnrollments(courseId, q);
+      await recordAdminAction(q, req, "lesson.create_approved", inserted[0].id, true);
+    }
     return inserted;
   });
   if (!approved) return res.json({ ok: true, pending: true });
@@ -388,18 +418,21 @@ apiRouter.delete("/lessons/:id", requireAuth, async (req, res) => {
   );
   const l = rows[0];
   if (!l) return res.status(404).json({ error: "Không tìm thấy." });
-  if (l.added_by !== req.user!.id && req.user!.role !== "admin")
+  const moderator = canModerate(req);
+  if (l.added_by !== req.user!.id && !moderator)
     return res.status(403).json({ error: "Không có quyền xóa bài học này." });
   // Nội dung đã duyệt là tài sản của khóa học: người đóng góp không thể rút nó khỏi người học.
-  if (l.approved && req.user!.role !== "admin")
+  if (l.approved && !moderator)
     return res.status(403).json({ error: "Bài học đã được duyệt; cần admin để xóa." });
   const result = await withCourseProgress(l.course_id, async q => {
     // Recheck authorization under the same lock that protects an administrator's approval.
     const [current] = await q<{ added_by: number | null; approved: boolean }>(
       "SELECT added_by, approved FROM lessons WHERE id = $1", [id]);
     if (!current) return { denied: 404, me: undefined };
-    if (req.user!.role !== "admin" && (current.added_by !== req.user!.id || current.approved))
+    if (!moderator && (current.added_by !== req.user!.id || current.approved))
       return { denied: 403, me: undefined };
+    const needsAdmin = current.added_by !== req.user!.id || current.approved;
+    if (needsAdmin) await lockOperator(q, req);
     await q("DELETE FROM lessons WHERE id = $1", [id]);
     // Removing an approved lesson changes every learner's denominator, not only the deleter's.
     if (current.approved) await syncCourseEnrollments(l.course_id, q);
@@ -407,6 +440,7 @@ apiRouter.delete("/lessons/:id", requireAuth, async (req, res) => {
       "SELECT status, progress FROM enrollments WHERE user_id = $1 AND course_id = $2",
       [req.user!.id, l.course_id],
     );
+    if (needsAdmin) await recordAdminAction(q, req, "lesson.delete", id, true);
     return { denied: 0, me };
   });
   if (result.denied) return res.status(result.denied).json({ error: "Bài học không tồn tại hoặc không có quyền xóa." });
@@ -424,3 +458,5 @@ apiRouter.use((err: unknown, _req: Request, res: Response, next: NextFunction) =
   }
   next(err);
 });
+
+apiRouter.use(handleOperatorRevocation);

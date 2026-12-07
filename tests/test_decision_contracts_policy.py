@@ -2,7 +2,7 @@
 
 import pytest
 
-from itlr.decision.contracts import (
+from eval.legacy_laya.contracts import (
     QUESTION,
     QUESTION_LABELS,
     QUESTION_VERSION,
@@ -198,3 +198,70 @@ def test_canonical_pinned_response_model_is_accepted():
 def test_canonical_wrong_response_model_digest_is_rejected():
     with pytest.raises(DecisionContractError, match='digest'):
         parse_decision(payload(model='laya:multilingual@sha256:wrong'), config=config(), elapsed_ms=1)
+
+
+@pytest.mark.parametrize("update", [
+    {"usage": ["bad"]}, {"usage": {"input_tokens": -1}}, {"eval_duration": float("inf")},
+    {"state_truncated": "true"}, {"model": "laya:multilingual@unknown"},
+    {"digest": "abc123", "model_digest": "different"},
+])
+def test_malformed_sidecar_metadata_is_a_contract_error(update):
+    with pytest.raises(DecisionContractError):
+        parse_decision(payload(**update), config=config(), elapsed_ms=1)
+
+
+def test_standalone_unavailable_backend_does_not_predict_other(monkeypatch, tmp_path):
+    import json
+    import sys
+
+    from eval import eval_decision_routing as bench
+
+    cases = [{"id": "unavailable", "label": "other", "split": "H"}]
+    output = tmp_path / "report.json"
+    monkeypatch.setattr(sys, "argv", ["benchmark", "--split", "H", "--out", str(output)])
+    monkeypatch.setattr(bench, "load_cases", lambda: cases)
+    monkeypatch.setattr(bench, "arm_baseline", lambda _: [
+        {"id": "unavailable", "raw_pred": None, "pred": "other", "rule_ms": 0.1}])
+    monkeypatch.setattr(bench, "run_laya", lambda *args, **kwargs: (
+        [{"id": "unavailable", "gold": "other", "label": None, "accepted": False,
+          "reason": "backend_unavailable", "ms": 2.0}], {"rss_mb": 1, "first_ms": 2.0}))
+    # Zero labelled responses is a failed run (exit 1), but the report must still
+    # record the unavailable backend instead of predicting "other".
+    assert bench.main() == 1
+    model = json.loads(output.read_text())["arms"]["laya"]
+    assert (model["coverage"], model["accuracy"], model["unresolved_accuracy"]) == (0, 0, 0)
+
+
+def test_decision_benchmark_rejects_changed_frozen_cases(tmp_path, monkeypatch):
+    import hashlib
+    import json
+    from eval import eval_decision_routing as benchmark
+
+    cases = tmp_path / "cases.jsonl"
+    manifest = tmp_path / "manifest.json"
+    original = b'{"id":"one","label":"howto"}\n'
+    manifest.write_text(json.dumps({"sha256": hashlib.sha256(original).hexdigest()}))
+    monkeypatch.setattr(benchmark, "CASES", cases)
+    monkeypatch.setattr(benchmark, "MANIFEST", manifest)
+    cases.write_bytes(original)
+    assert benchmark.load_cases() == [{"id": "one", "label": "howto"}]
+    cases.write_bytes(original.replace(b"howto", b"debug"))
+    with pytest.raises(ValueError, match="checksum"):
+        benchmark.load_cases()
+
+
+def test_decision_latency_exposes_successes_separately_from_fast_fallbacks():
+    from eval.eval_decision_routing import summarize
+
+    cases = [{"label": "howto"}, {"label": "debug"}]
+    unavailable = {"pred": "other", "ms": 0.1, "source": "fallback",
+                   "label": None, "reason": "backend_unavailable"}
+    valid = {"pred": "other", "label": "howto", "ms": 470, "source": "fallback",
+             "reason": "below_threshold"}
+    metrics = summarize(cases, [valid, unavailable], "assist")
+    assert metrics["decision_latency_ms"]["n"] == 2
+    assert metrics["decision_latency_ms"]["responses"] == 1
+    assert metrics["decision_latency_ms"]["response_p95"] == 470
+    down = summarize(cases, [unavailable, unavailable], "assist")
+    assert down["decision_latency_ms"]["responses"] == 0
+    assert down["decision_latency_ms"]["response_p95"] is None

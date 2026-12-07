@@ -1,0 +1,33 @@
+{
+  "python": {
+    "passed": 931
+  },
+  "web": {
+    "passed": 248,
+    "files": 40,
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "build": "PASS"
+  },
+  "browser": {
+    "scope": "login page only, no authenticated flow",
+    "http_status": 200,
+    "page_exceptions": 0
+  },
+  "runtime": {
+    "api": "http://127.0.0.1:8000",
+    "web": "http://127.0.0.1:3000",
+    "key_storage": "backend process memory only; not persisted",
+    "readiness": "both PASS",
+    "database_change": "inserted missing catalog_sync_release identity only after transaction-locked checksum equality and no pending publications",
+    "catalog_rows_changed": 0
+  },
+  "limitations": [
+    "Coach citation rejection still triggers labelled fallback; not every query produces model output.",
+    "Initial LLMError not reproduced or root-caused; thinking A/B does not establish its cause.",
+    "Small live sample only, not a quality or production SLO benchmark.",
+    "No human faithfulness evaluation.",
+    "CF artifact absent; optional CF endpoints unavailable."
+  ],
+  "independent_review": "No new blocking findings in scoped coach budget/escaping and DeepSeek thinking changes"
+}

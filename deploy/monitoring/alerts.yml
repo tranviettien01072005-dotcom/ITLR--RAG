@@ -25,7 +25,13 @@ groups:
         for: 10m
         labels: { severity: warning }
         annotations:
-          summary: "Retrieval p95 > 2s (embedding/FAISS/BM25)"
+          summary: "Retrieval p95 > 2s (embedding/Qdrant/BM25)"
+      - alert: ItlrAgentErrors
+        expr: increase(itlr_agent_runs_total{outcome="error"}[10m]) > 0
+        for: 1m
+        labels: { severity: warning }
+        annotations:
+          summary: "Agent run failed"
       - alert: ItlrGenerationErrors
         expr: increase(itlr_generation_modes_total{mode="error"}[10m]) > 0
         for: 1m

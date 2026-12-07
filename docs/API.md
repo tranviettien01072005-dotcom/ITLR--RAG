@@ -45,6 +45,14 @@ Thân request tổng tối đa 512 KiB và field lạ bị từ chối (`422`).
 - Trả `{"results":[{"item_id","title","type","category","description","topics",
   "instructor","platform","link","origin","crawl_license","crawl_lang","crawl_hash",
   "source_updated_at","source_fetched_at","level","score","chunk_id","excerpt"}]}`.
+- Với index V2, `evidence_kind=source_text` chỉ đoạn nguồn. Kết quả bổ sung từ
+  tiêu đề và metadata đạt cùng ngưỡng có `evidence_kind=catalog_metadata` và `chunk_id=null`.
+- Với đúng hai bước nối bằng `, sau đó ` hoặc `, then `, search tìm câu đầy đủ trước.
+  Nếu câu đầy đủ có kết quả và mỗi vế có ít nhất ba từ, search thử thêm từng vế
+  với cùng bộ lọc loại và `min_pct`. Khi cả hai vế có kết quả, danh sách ưu tiên
+  hit đầu của câu đầy đủ rồi hit đầu của mỗi vế, loại trùng theo item và trả tối đa
+  tám mục. `score` của mỗi mục thuộc lượt tìm đã chọn excerpt đó. Nếu một vế rỗng
+  hoặc backend tạm thời không khả dụng ở lượt bổ sung, API trả kết quả câu đầy đủ.
 
 **`POST /api/chat`** — `{"message": "...", "history": [{"role":"user","content":"..."}]}`;
 `message` ≤2000 ký tự, tối đa 20 lượt history, mỗi content ≤4000 ký tự. Trả JSON kết quả
@@ -76,7 +84,7 @@ data: {"type":"done"}
 
 ```json
 {"status":"ok","engine":"ready","cf":false,"items":118,
- "artifacts":{"version":"docker-a","manifest_sha256":"29098b37…"}}
+ "artifacts":{"version":"docker-a","manifest_sha256":"29098b37…","catalog_sha256":"8f020b76…"}}
 ```
 
 `artifacts` chỉ đổi sau reload thành công; đây là fingerprint của engine đang phục vụ,
@@ -118,7 +126,7 @@ Base URL local: `http://localhost:3000`.
 | Path | Ý nghĩa |
 |---|---|
 | `GET /health` | liveness process |
-| `GET /ready` | kiểm PostgreSQL; không chứng minh RAG readiness |
+| `GET /ready` | 200 khi schema sẵn sàng, hết publication đang chờ, catalog crawl khớp engine và release đã sync. Khi phụ thuộc lỗi hoặc lệch dữ liệu, trả 503. |
 
 ### Xác thực và CSRF
 
@@ -159,3 +167,9 @@ tất; partial/provisional không được lưu thành câu trả lời.
 - Không có CORS mở; Web gọi API qua mạng nội bộ. Nếu tách host, cần TLS và proxy tin cậy
   tường minh ([PRODUCTION](../deploy/PRODUCTION.md)).
 - Không log body chat, cookie, token hay nội dung tệp.
+
+### Lựa chọn dự án
+
+`POST /api/agent/plan` nhận `project_slug`: `auto` (mặc định), `expense-api` hoặc `deploy-app`. Response luôn trả slug đã chọn. Auto nhận diện deploy/deployment, triển khai, Docker và DevOps; các mục tiêu khác dùng mẫu API hiện có, chưa hỗ trợ sinh dự án tùy ý.
+
+Web `POST /api/journey/start` nhận `project_slug` tùy chọn và `track` (`python` hoặc `devops`). Quiz phải khớp dự án; mismatch trả 400 trước khi tạo run. Slug response không khớp yêu cầu trả 502, không thay kế hoạch cũ. `/journey?new=1` mở form tạo lại; bản cũ được supersede khi bản mới lưu thành công. Rubric deploy review tài liệu tĩnh, không thực thi cấu hình hay chứng minh deploy thành công.

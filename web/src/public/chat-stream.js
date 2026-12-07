@@ -45,15 +45,17 @@
   function sourcesInto(target, sources) {
     target.replaceChildren();
     if (!sources || !sources.length) return;
-    var heading = document.createElement("h4");
-    heading.textContent = "Nguồn đã truy xuất (" + sources.length + ")";
-    target.appendChild(heading);
+    var details = document.createElement("details");
+    var heading = document.createElement("summary");
+    heading.textContent = "Tài liệu tham khảo (" + sources.length + ")";
+    details.appendChild(heading);
+    target.appendChild(details);
     sources.slice(0, 20).forEach(function (source) {
       if (!Number.isSafeInteger(source.item_id) || source.item_id <= 0) return;
       var card = document.createElement("article"); card.className = "card";
       var title = document.createElement("a");
       title.href = "/courses/" + source.item_id;
-      title.textContent = "[item_id:" + source.item_id + "] " + (source.title || "Tài nguyên");
+      title.textContent = source.title || "Tài nguyên";
       card.appendChild(title);
       var excerpt = document.createElement("p");
       excerpt.textContent = source.excerpt || source.description || "Chưa có trích đoạn.";
@@ -72,7 +74,7 @@
       var save = document.createElement("button"); save.type = "button";
       save.textContent = "Lưu tài nguyên"; save.className = "btn-ghost chat-source-save";
       save.dataset.course = String(source.item_id); card.appendChild(save);
-      target.appendChild(card);
+      details.appendChild(card);
     });
   }
   window.ITLRChatStream = { consume: consume, sourcesInto: sourcesInto, safeSourceUrl: safeSourceUrl };

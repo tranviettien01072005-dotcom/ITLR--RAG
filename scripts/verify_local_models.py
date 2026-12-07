@@ -29,8 +29,9 @@ def main():
               'direct_seconds': time.perf_counter()-t, 'api_cost_usd': 0,
               'scope': 'local synthetic catalog smoke; reranker disabled; not DeepSeek'}
     env = os.environ.copy()
-    env.update(HF_HOME=str(ROOT/'var/hf'), HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1',
-               OMP_NUM_THREADS='4', MKL_NUM_THREADS='4', ITLR_REQUIRE_ARTIFACT_MANIFEST='1')
+    env.setdefault('HF_HOME', str(ROOT/'var/hf'))
+    env.update(HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1',
+               OMP_NUM_THREADS='4', MKL_NUM_THREADS='4')
     with (ROOT/'var/downloads/local-api.log').open('w') as log:
         proc = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'itlr.api.server:app', '--host',
                                  '127.0.0.1', '--port', '18001', '--workers', '1', '--no-proxy-headers'],

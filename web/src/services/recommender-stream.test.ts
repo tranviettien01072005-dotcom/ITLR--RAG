@@ -1,4 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { createServer } from "node:http";
+import { once } from "node:events";
 vi.mock("../config/env", () => ({ env: { recommenderUrl: "http://upstream.test" } }));
 import { recommender } from "./recommender";
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
@@ -9,6 +11,27 @@ it("uses the calibrated search default and preserves explicit thresholds", async
   await recommender.search("docker", null, 90);
   expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).min_pct).toBe(84);
   expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).min_pct).toBe(90);
+});
+it("releases an unread HTTP error body after reporting the upstream status", async () => {
+  let closed = false;
+  const server = createServer((_request, response) => {
+    response.on("close", () => { closed = true; });
+    response.writeHead(503);
+    response.write("upstream unavailable");
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  try {
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("Expected TCP server");
+    const fetchHttp = globalThis.fetch;
+    vi.stubGlobal("fetch", (_url: unknown, init: RequestInit) => fetchHttp(`http://127.0.0.1:${address.port}`, init));
+    await expect(recommender.ready()).rejects.toThrow("Recommender /ready -> HTTP 503");
+    await vi.waitFor(() => expect(closed).toBe(true), { timeout: 2000 });
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  }
 });
 it("requests upstream SSE without waiting for a complete answer", async () => {
   let streamController: ReadableStreamDefaultController<Uint8Array>;

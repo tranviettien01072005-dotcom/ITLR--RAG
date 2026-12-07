@@ -1,0 +1,911 @@
+{
+  "kind": "AST import edges only; not full call graph",
+  "nodes": [
+    "itlr/indexv2.py",
+    "itlr/__init__.py",
+    "itlr/engine.py",
+    "itlr/config.py",
+    "itlr/catalog_lock.py",
+    "itlr/versioning.py",
+    "itlr/locking.py",
+    "itlr/catalog_identity.py",
+    "itlr/eval/off_policy.py",
+    "itlr/eval/__init__.py",
+    "itlr/eval/metrics.py",
+    "itlr/eval/loader.py",
+    "itlr/eval/cf_eval.py",
+    "itlr/eval/ltr_features.py",
+    "itlr/eval/significance.py",
+    "itlr/eval/diversity.py",
+    "itlr/api/ratelimit.py",
+    "itlr/api/__init__.py",
+    "itlr/api/server.py",
+    "itlr/api/streaming.py",
+    "itlr/api/agent_routes.py",
+    "itlr/api/__main__.py",
+    "itlr/agent/__init__.py",
+    "itlr/agent/rubric.py",
+    "itlr/agent/contracts.py",
+    "itlr/agent/solutions.py",
+    "itlr/agent/tools.py",
+    "itlr/agent/code_review.py",
+    "itlr/agent/orchestrator.py",
+    "itlr/agent/plan.py",
+    "itlr/agent/coach.py",
+    "itlr/retrieval/__init__.py",
+    "itlr/retrieval/bm25.py",
+    "itlr/retrieval/service.py",
+    "itlr/collect/chunk.py",
+    "itlr/collect/http.py",
+    "itlr/collect/runner.py",
+    "itlr/collect/__init__.py",
+    "itlr/collect/normalize.py",
+    "itlr/collect/adapters.py",
+    "itlr/collect/store.py",
+    "itlr/collect/extract.py",
+    "itlr/collect/sources.py",
+    "itlr/collect/quality.py",
+    "itlr/collect/url_util.py",
+    "itlr/pipelines/__init__.py",
+    "itlr/pipelines/build_embeddings.py",
+    "itlr/pipelines/build_model.py",
+    "itlr/pipelines/generate_interactions.py",
+    "itlr/pipelines/build_embeddings_v2.py",
+    "itlr/pipelines/build_cf.py",
+    "itlr/utils/__init__.py",
+    "itlr/utils/repickle.py",
+    "itlr/utils/runtime_patches.py",
+    "itlr/observability/__init__.py",
+    "itlr/observability/metrics.py",
+    "itlr/observability/tracing.py",
+    "itlr/data/__init__.py",
+    "itlr/data/generate_items.py",
+    "itlr/data/generate_interactions.py",
+    "itlr/chatbot/__init__.py",
+    "itlr/chatbot/query_understanding.py",
+    "itlr/chatbot/knowledge_base.py",
+    "itlr/chatbot/citations.py",
+    "itlr/chatbot/presentation.py",
+    "itlr/chatbot/chatbot.py",
+    "itlr/chatbot/llm_adapter.py",
+    "itlr/chatbot/intent_router.py",
+    "itlr/chatbot/llm_client.py",
+    "itlr/decision/__init__.py",
+    "itlr/decision/policy.py",
+    "itlr/decision/contracts.py",
+    "itlr/decision/runtime.py",
+    "itlr/decision/client.py",
+    "itlr/core/__init__.py",
+    "itlr/core/chunks.py",
+    "itlr/core/ann.py",
+    "itlr/core/display.py",
+    "itlr/core/embeddings.py",
+    "itlr/core/recommender.py",
+    "itlr/core/bm25.py",
+    "itlr/core/rag.py",
+    "itlr/core/rerank.py",
+    "itlr/core/pipeline.py",
+    "scripts/export_curated_snapshot.py",
+    "scripts/collect_curated.py",
+    "scripts/refresh_pipeline.py",
+    "scripts/verify_web_catalog.py",
+    "scripts/datalake_sync.py",
+    "scripts/build_all_v2.py",
+    "scripts/export_web_catalog.py",
+    "scripts/import_curated_snapshot.py",
+    "scripts/verify_local_models.py",
+    "scripts/build_all.py",
+    "scripts/collect_data.py",
+    "scripts/audit_source_links.py"
+  ],
+  "edges": [
+    {
+      "source": "itlr.indexv2",
+      "target": "itlr.versioning"
+    },
+    {
+      "source": "itlr.engine",
+      "target": "itlr.catalog_identity"
+    },
+    {
+      "source": "itlr.engine",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.engine",
+      "target": "itlr.retrieval.service"
+    },
+    {
+      "source": "itlr.engine",
+      "target": "itlr.versioning"
+    },
+    {
+      "source": "itlr.engine",
+      "target": "itlr.chatbot.chatbot"
+    },
+    {
+      "source": "itlr.engine",
+      "target": "itlr.core.ann"
+    },
+    {
+      "source": "itlr.engine",
+      "target": "itlr.core.rerank"
+    },
+    {
+      "source": "itlr.engine",
+      "target": "itlr.locking"
+    },
+    {
+      "source": "itlr.engine",
+      "target": "itlr.chatbot.knowledge_base"
+    },
+    {
+      "source": "itlr.engine",
+      "target": "itlr.chatbot.query_understanding"
+    },
+    {
+      "source": "itlr.engine",
+      "target": "itlr.core.chunks"
+    },
+    {
+      "source": "itlr.engine",
+      "target": "itlr.retrieval.service"
+    },
+    {
+      "source": "itlr.engine",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.config",
+      "target": "itlr.versioning"
+    },
+    {
+      "source": "itlr.config",
+      "target": "itlr.versioning"
+    },
+    {
+      "source": "itlr.versioning",
+      "target": "itlr.locking"
+    },
+    {
+      "source": "itlr.versioning",
+      "target": "itlr.versioning"
+    },
+    {
+      "source": "itlr.eval.__init__",
+      "target": "itlr.eval"
+    },
+    {
+      "source": "itlr.eval.loader",
+      "target": "itlr.core"
+    },
+    {
+      "source": "itlr.eval.loader",
+      "target": "itlr.engine"
+    },
+    {
+      "source": "itlr.eval.loader",
+      "target": "itlr.eval"
+    },
+    {
+      "source": "itlr.eval.cf_eval",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.eval.cf_eval",
+      "target": "itlr.eval"
+    },
+    {
+      "source": "itlr.eval.ltr_features",
+      "target": "itlr.core"
+    },
+    {
+      "source": "itlr.eval.ltr_features",
+      "target": "itlr.core.rerank"
+    },
+    {
+      "source": "itlr.api.server",
+      "target": "itlr.utils.runtime_patches"
+    },
+    {
+      "source": "itlr.api.server",
+      "target": "itlr.api.streaming"
+    },
+    {
+      "source": "itlr.api.server",
+      "target": "itlr.api.agent_routes"
+    },
+    {
+      "source": "itlr.api.server",
+      "target": "itlr.api"
+    },
+    {
+      "source": "itlr.api.server",
+      "target": "itlr.decision"
+    },
+    {
+      "source": "itlr.api.server",
+      "target": "itlr.observability"
+    },
+    {
+      "source": "itlr.api.server",
+      "target": "itlr.observability.tracing"
+    },
+    {
+      "source": "itlr.api.server",
+      "target": "itlr.engine"
+    },
+    {
+      "source": "itlr.api.server",
+      "target": "itlr.retrieval.service"
+    },
+    {
+      "source": "itlr.api.server",
+      "target": "itlr.versioning"
+    },
+    {
+      "source": "itlr.api.server",
+      "target": "itlr.chatbot.llm_client"
+    },
+    {
+      "source": "itlr.api.server",
+      "target": "itlr.chatbot.llm_client"
+    },
+    {
+      "source": "itlr.api.server",
+      "target": "itlr.engine"
+    },
+    {
+      "source": "itlr.api.server",
+      "target": "itlr.engine"
+    },
+    {
+      "source": "itlr.api.server",
+      "target": "itlr.chatbot.chatbot"
+    },
+    {
+      "source": "itlr.api.server",
+      "target": "itlr.chatbot.llm_client"
+    },
+    {
+      "source": "itlr.api.agent_routes",
+      "target": "itlr.agent.contracts"
+    },
+    {
+      "source": "itlr.api.agent_routes",
+      "target": "itlr.agent.orchestrator"
+    },
+    {
+      "source": "itlr.api.agent_routes",
+      "target": "itlr.api"
+    },
+    {
+      "source": "itlr.api.agent_routes",
+      "target": "itlr.engine"
+    },
+    {
+      "source": "itlr.api.agent_routes",
+      "target": "itlr.observability"
+    },
+    {
+      "source": "itlr.api.agent_routes",
+      "target": "itlr.versioning"
+    },
+    {
+      "source": "itlr.agent.__init__",
+      "target": "itlr.agent.contracts"
+    },
+    {
+      "source": "itlr.agent.rubric",
+      "target": "itlr.agent.code_review"
+    },
+    {
+      "source": "itlr.agent.rubric",
+      "target": "itlr.agent.contracts"
+    },
+    {
+      "source": "itlr.agent.tools",
+      "target": "itlr.agent.contracts"
+    },
+    {
+      "source": "itlr.agent.orchestrator",
+      "target": "itlr.agent"
+    },
+    {
+      "source": "itlr.agent.orchestrator",
+      "target": "itlr.agent.code_review"
+    },
+    {
+      "source": "itlr.agent.orchestrator",
+      "target": "itlr.agent.contracts"
+    },
+    {
+      "source": "itlr.agent.orchestrator",
+      "target": "itlr.agent.plan"
+    },
+    {
+      "source": "itlr.agent.orchestrator",
+      "target": "itlr.agent.rubric"
+    },
+    {
+      "source": "itlr.agent.orchestrator",
+      "target": "itlr.agent.tools"
+    },
+    {
+      "source": "itlr.agent.plan",
+      "target": "itlr.agent.contracts"
+    },
+    {
+      "source": "itlr.agent.coach",
+      "target": "itlr.agent.contracts"
+    },
+    {
+      "source": "itlr.agent.coach",
+      "target": "itlr.agent.solutions"
+    },
+    {
+      "source": "itlr.agent.coach",
+      "target": "itlr.chatbot"
+    },
+    {
+      "source": "itlr.agent.coach",
+      "target": "itlr.chatbot.citations"
+    },
+    {
+      "source": "itlr.retrieval.bm25",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.retrieval.service",
+      "target": "itlr.core.embeddings"
+    },
+    {
+      "source": "itlr.collect.runner",
+      "target": "itlr.collect.adapters"
+    },
+    {
+      "source": "itlr.collect.runner",
+      "target": "itlr.collect.extract"
+    },
+    {
+      "source": "itlr.collect.runner",
+      "target": "itlr.collect.http"
+    },
+    {
+      "source": "itlr.collect.runner",
+      "target": "itlr.collect.quality"
+    },
+    {
+      "source": "itlr.collect.runner",
+      "target": "itlr.collect.store"
+    },
+    {
+      "source": "itlr.collect.runner",
+      "target": "itlr.collect.url_util"
+    },
+    {
+      "source": "itlr.collect.runner",
+      "target": "itlr.collect.sources"
+    },
+    {
+      "source": "itlr.collect.runner",
+      "target": "itlr.observability.tracing"
+    },
+    {
+      "source": "itlr.collect.__init__",
+      "target": "itlr.collect.url_util"
+    },
+    {
+      "source": "itlr.collect.normalize",
+      "target": "itlr.collect.quality"
+    },
+    {
+      "source": "itlr.collect.normalize",
+      "target": "itlr.collect.store"
+    },
+    {
+      "source": "itlr.collect.normalize",
+      "target": "itlr.collect.url_util"
+    },
+    {
+      "source": "itlr.collect.adapters",
+      "target": "itlr.collect.extract"
+    },
+    {
+      "source": "itlr.collect.store",
+      "target": "itlr.collect.quality"
+    },
+    {
+      "source": "itlr.collect.store",
+      "target": "itlr.collect.quality"
+    },
+    {
+      "source": "itlr.pipelines.build_embeddings",
+      "target": "itlr.core.embeddings"
+    },
+    {
+      "source": "itlr.pipelines.build_embeddings",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.pipelines.build_embeddings",
+      "target": "itlr.core.ann"
+    },
+    {
+      "source": "itlr.pipelines.build_model",
+      "target": "itlr.retrieval.bm25"
+    },
+    {
+      "source": "itlr.pipelines.build_model",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.pipelines.build_embeddings_v2",
+      "target": "itlr.collect.chunk"
+    },
+    {
+      "source": "itlr.pipelines.build_embeddings_v2",
+      "target": "itlr.core.embeddings"
+    },
+    {
+      "source": "itlr.pipelines.build_embeddings_v2",
+      "target": "itlr.pipelines.build_embeddings"
+    },
+    {
+      "source": "itlr.pipelines.build_embeddings_v2",
+      "target": "itlr.retrieval.service"
+    },
+    {
+      "source": "itlr.pipelines.build_embeddings_v2",
+      "target": "itlr.core.ann"
+    },
+    {
+      "source": "itlr.utils.repickle",
+      "target": "itlr.core"
+    },
+    {
+      "source": "itlr.utils.repickle",
+      "target": "itlr.core"
+    },
+    {
+      "source": "itlr.utils.repickle",
+      "target": "itlr.core"
+    },
+    {
+      "source": "itlr.utils.repickle",
+      "target": "itlr.core"
+    },
+    {
+      "source": "itlr.utils.repickle",
+      "target": "itlr.core"
+    },
+    {
+      "source": "itlr.utils.repickle",
+      "target": "itlr.core"
+    },
+    {
+      "source": "itlr.utils.repickle",
+      "target": "itlr.chatbot"
+    },
+    {
+      "source": "itlr.utils.repickle",
+      "target": "itlr.chatbot"
+    },
+    {
+      "source": "itlr.data.generate_items",
+      "target": "itlr.catalog_lock"
+    },
+    {
+      "source": "itlr.data.generate_interactions",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.chatbot.query_understanding",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.chatbot.query_understanding",
+      "target": "itlr.chatbot.knowledge_base"
+    },
+    {
+      "source": "itlr.chatbot.knowledge_base",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.chatbot.presentation",
+      "target": "itlr.chatbot"
+    },
+    {
+      "source": "itlr.chatbot.presentation",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.chatbot.knowledge_base"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.chatbot.intent_router"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.chatbot.query_understanding"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.decision"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.core.rag"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.chatbot.presentation"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.chatbot.llm_adapter"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.chatbot"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.chatbot.citations"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.chatbot.citations"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.chatbot.citations"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.chatbot.citations"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.chatbot.citations"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.chatbot.llm_adapter"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.chatbot.citations"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.chatbot.citations"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.chatbot.presentation"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.chatbot.citations"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.chatbot.chatbot",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.chatbot.llm_adapter",
+      "target": "itlr.chatbot"
+    },
+    {
+      "source": "itlr.chatbot.llm_adapter",
+      "target": "itlr.chatbot"
+    },
+    {
+      "source": "itlr.chatbot.llm_adapter",
+      "target": "itlr.chatbot"
+    },
+    {
+      "source": "itlr.chatbot.intent_router",
+      "target": "itlr.chatbot.knowledge_base"
+    },
+    {
+      "source": "itlr.chatbot.intent_router",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.decision.__init__",
+      "target": "itlr.decision.contracts"
+    },
+    {
+      "source": "itlr.decision.policy",
+      "target": "itlr.decision.contracts"
+    },
+    {
+      "source": "itlr.decision.runtime",
+      "target": "itlr.decision.client"
+    },
+    {
+      "source": "itlr.decision.runtime",
+      "target": "itlr.decision.contracts"
+    },
+    {
+      "source": "itlr.decision.runtime",
+      "target": "itlr.decision.policy"
+    },
+    {
+      "source": "itlr.decision.runtime",
+      "target": "itlr.observability"
+    },
+    {
+      "source": "itlr.decision.runtime",
+      "target": "itlr.chatbot.intent_router"
+    },
+    {
+      "source": "itlr.decision.client",
+      "target": "itlr.decision.contracts"
+    },
+    {
+      "source": "itlr.decision.client",
+      "target": "itlr.decision.policy"
+    },
+    {
+      "source": "itlr.decision.client",
+      "target": "itlr.observability"
+    },
+    {
+      "source": "itlr.core.chunks",
+      "target": "itlr.retrieval.bm25"
+    },
+    {
+      "source": "itlr.core.recommender",
+      "target": "itlr.core.display"
+    },
+    {
+      "source": "itlr.core.recommender",
+      "target": "itlr.core.ann"
+    },
+    {
+      "source": "itlr.core.recommender",
+      "target": "itlr.core.rerank"
+    },
+    {
+      "source": "itlr.core.bm25",
+      "target": "itlr.retrieval.bm25"
+    },
+    {
+      "source": "itlr.core.rag",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.core.rag",
+      "target": "itlr.core.recommender"
+    },
+    {
+      "source": "itlr.core.pipeline",
+      "target": "itlr.core"
+    },
+    {
+      "source": "itlr.core.pipeline",
+      "target": "itlr.core.rerank"
+    },
+    {
+      "source": "scripts.export_curated_snapshot",
+      "target": "itlr.collect.store"
+    },
+    {
+      "source": "scripts.export_curated_snapshot",
+      "target": "itlr.collect.url_util"
+    },
+    {
+      "source": "scripts.export_curated_snapshot",
+      "target": "scripts.collect_curated"
+    },
+    {
+      "source": "scripts.export_curated_snapshot",
+      "target": "scripts.import_curated_snapshot"
+    },
+    {
+      "source": "scripts.collect_curated",
+      "target": "itlr.collect.extract"
+    },
+    {
+      "source": "scripts.collect_curated",
+      "target": "itlr.collect.http"
+    },
+    {
+      "source": "scripts.collect_curated",
+      "target": "itlr.collect.sources"
+    },
+    {
+      "source": "scripts.collect_curated",
+      "target": "itlr.collect.store"
+    },
+    {
+      "source": "scripts.collect_curated",
+      "target": "itlr.collect.url_util"
+    },
+    {
+      "source": "scripts.refresh_pipeline",
+      "target": "itlr.core.embeddings"
+    },
+    {
+      "source": "scripts.refresh_pipeline",
+      "target": "itlr.collect.chunk"
+    },
+    {
+      "source": "scripts.refresh_pipeline",
+      "target": "itlr.versioning"
+    },
+    {
+      "source": "scripts.refresh_pipeline",
+      "target": "scripts.export_web_catalog"
+    },
+    {
+      "source": "scripts.refresh_pipeline",
+      "target": "scripts.verify_web_catalog"
+    },
+    {
+      "source": "scripts.refresh_pipeline",
+      "target": "itlr.locking"
+    },
+    {
+      "source": "scripts.verify_web_catalog",
+      "target": "itlr.catalog_identity"
+    },
+    {
+      "source": "scripts.datalake_sync",
+      "target": "scripts.import_curated_snapshot"
+    },
+    {
+      "source": "scripts.datalake_sync",
+      "target": "scripts.collect_curated"
+    },
+    {
+      "source": "scripts.datalake_sync",
+      "target": "itlr.collect.url_util"
+    },
+    {
+      "source": "scripts.datalake_sync",
+      "target": "scripts.export_web_catalog"
+    },
+    {
+      "source": "scripts.datalake_sync",
+      "target": "scripts.export_web_catalog"
+    },
+    {
+      "source": "scripts.datalake_sync",
+      "target": "scripts.export_web_catalog"
+    },
+    {
+      "source": "scripts.datalake_sync",
+      "target": "itlr.catalog_lock"
+    },
+    {
+      "source": "scripts.datalake_sync",
+      "target": "scripts.import_curated_snapshot"
+    },
+    {
+      "source": "scripts.datalake_sync",
+      "target": "scripts.export_web_catalog"
+    },
+    {
+      "source": "scripts.datalake_sync",
+      "target": "itlr.catalog_lock"
+    },
+    {
+      "source": "scripts.datalake_sync",
+      "target": "itlr.collect.url_util"
+    },
+    {
+      "source": "scripts.build_all_v2",
+      "target": "itlr.collect.normalize"
+    },
+    {
+      "source": "scripts.build_all_v2",
+      "target": "itlr.indexv2"
+    },
+    {
+      "source": "scripts.build_all_v2",
+      "target": "itlr.locking"
+    },
+    {
+      "source": "scripts.build_all_v2",
+      "target": "scripts.verify_web_catalog"
+    },
+    {
+      "source": "scripts.build_all_v2",
+      "target": "itlr.observability.tracing"
+    },
+    {
+      "source": "scripts.export_web_catalog",
+      "target": "itlr.catalog_identity"
+    },
+    {
+      "source": "scripts.export_web_catalog",
+      "target": "itlr.catalog_lock"
+    },
+    {
+      "source": "scripts.export_web_catalog",
+      "target": "itlr.versioning"
+    },
+    {
+      "source": "scripts.export_web_catalog",
+      "target": "scripts.verify_web_catalog"
+    },
+    {
+      "source": "scripts.import_curated_snapshot",
+      "target": "itlr.collect.store"
+    },
+    {
+      "source": "scripts.import_curated_snapshot",
+      "target": "itlr.collect.sources"
+    },
+    {
+      "source": "scripts.import_curated_snapshot",
+      "target": "itlr.collect.url_util"
+    },
+    {
+      "source": "scripts.import_curated_snapshot",
+      "target": "scripts.collect_curated"
+    },
+    {
+      "source": "scripts.verify_local_models",
+      "target": "itlr.chatbot.llm_client"
+    },
+    {
+      "source": "scripts.build_all",
+      "target": "itlr.config"
+    },
+    {
+      "source": "scripts.collect_data",
+      "target": "itlr.collect.http"
+    },
+    {
+      "source": "scripts.collect_data",
+      "target": "itlr.collect.runner"
+    },
+    {
+      "source": "scripts.collect_data",
+      "target": "itlr.collect.sources"
+    },
+    {
+      "source": "scripts.collect_data",
+      "target": "itlr.collect.store"
+    },
+    {
+      "source": "scripts.collect_data",
+      "target": "itlr.locking"
+    },
+    {
+      "source": "scripts.collect_data",
+      "target": "itlr.observability.tracing"
+    },
+    {
+      "source": "scripts.audit_source_links",
+      "target": "itlr.collect.http"
+    },
+    {
+      "source": "scripts.audit_source_links",
+      "target": "itlr.collect.url_util"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+[OK] Catalog V2: 8 items (crawl thật: 8) → /app/var/artifacts/versions/20261206-225030-dbaa4716b7b9/catalog.csv
+[1/4] Catalog: /app/var/artifacts/versions/20261206-225030-dbaa4716b7b9/catalog.csv
+[2/4] Staging: /app/var/artifacts/versions/20261206-225030-dbaa4716b7b9
+--- [retrieval_model] python -m itlr.pipelines.build_model
+============================================================
+Tuned Model: Multi-field TF-IDF + BM25 + Hybrid v2 + MMR
+============================================================
+Items: 8
+TF-IDF features (full): 10955
+
+Retrieval Quality (10 labeled queries):
+  Category accuracy @top1: 10.0%
+  Topic relevance @top1:   0.0%
+  Avg top-1 score:         6.9%
+
+Query-based retrieval samples:
+  Q: Machine Learning khóa học
+     -> Workflow syntax for GitHub Actions - GitHub D (DevOps) 18.2%
+     -> Tutorial: Create and run your first GitLab CI (DevOps) 12.3%
+  Q: tài liệu Docker Kubernetes DevOps
+     -> Workflows - GitHub Docs (DevOps) 32.0%
+     -> Managing environments for deployment - GitHub (DevOps) 31.4%
+  Q: học Python lập trình cơ bản
+     -> Quickstart for GitHub Actions - GitHub Docs (DevOps) 0.0%
+     -> Runners | GitLab Docs Runners (DevOps) 0.0%
+[OK] retrieval_model (3.5s)
+--- [embeddings_v2] python -m itlr.pipelines.build_embeddings_v2
+[i] Items: 8 — model: intfloat/multilingual-e5-base — dir: /app/var/artifacts/versions/20261206-225030-dbaa4716b7b9
+Could not reach the Hub (Cannot reach https://huggingface.co/api/models/intfloat/multilingual-e5-base: offline mode is enabled. To disable it, please unset the `HF_HUB_OFFLINE` environment variable.). Using cached commit hash for 'intfloat/multilingual-e5-base'.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 4617.57it/s]
+[i] Đoạn (chunks): 85 từ 8 items (trung bình 10.62/item)
+Batches:   0%|          | 0/3 [00:00<?, ?it/s]Batches:  33%|███▎      | 1/3 [00:17<00:34, 17.31s/it]Batches:  67%|██████▋   | 2/3 [00:33<00:16, 16.84s/it]Batches: 100%|██████████| 3/3 [00:43<00:00, 13.73s/it]Batches: 100%|██████████| 3/3 [00:43<00:00, 14.61s/it]
+[OK] Encode xong 43.9s — dim 768
+[OK] ANN (faiss) → ann_index.*
+[OK] char_vectorizer.pkl + char_matrix.pkl (8, 471)
+[OK] Hoàn tất build_embeddings_v2:
+{
+  "step": "embeddings_v2",
+  "model_name": "intfloat/multilingual-e5-base",
+  "n_items": 8,
+  "n_chunks": 85,
+  "dim": 768,
+  "ann_backend": "faiss",
+  "items_csv": "/app/var/artifacts/versions/20261206-225030-dbaa4716b7b9/catalog.csv",
+  "catalog_sha256_16": "81431d15e3501587",
+  "ok": true
+}
+[OK] embeddings_v2 (57.6s)
+[3/4] Probe staging (validate + self-retrieval + engine subprocess)...
+[OK] Probe ok: {"self_retrieval": {"n_samples": 8, "hits": 8, "threshold": 0.8, "misses": []}}
+[--no-activate] Probe ok nhưng không ghi CURRENT.json.
+Build xong:
+{
+  "version": "20261206-225030-dbaa4716b7b9",
+  "dir": "/app/var/artifacts/versions/20261206-225030-dbaa4716b7b9",
+  "steps": [
+    {
+      "step": "retrieval_model",
+      "module": "itlr.pipelines.build_model",
+      "rc": 0,
+      "seconds": 3.5
+    },
+    {
+      "step": "embeddings_v2",
+      "module": "itlr.pipelines.build_embeddings_v2",
+      "rc": 0,
+      "seconds": 57.6
+    }
+  ],
+  "manifest_sha256": "dea24b5680a9c9de30436ccf5cbd948ffb1a96bf55259e3cafc164ece080e65a",
+  "probe": "ok",
+  "activated": false,
+  "catalog": "/app/var/artifacts/versions/20261206-225030-dbaa4716b7b9/catalog.csv",
+  "seconds": 78.6,
+  "note": "KHÔNG activate (--no-activate). Kích hoạt by hand: python -c 'import json;from itlr import versioning as v;print(v.activate(version=\"20261206-225030-dbaa4716b7b9\"))"
+}
+Server nạp bản mới: POST /admin/reload (header X-Admin-Token) hoặc restart uvicorn.

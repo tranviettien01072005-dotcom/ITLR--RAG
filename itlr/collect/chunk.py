@@ -12,10 +12,12 @@ from __future__ import annotations
 import re
 
 SENT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
+INDEX_CHUNKING = dict(max_chars=900, overlap_chars=120, min_chars=40)
 
 
-def chunk_text(text: str, *, max_chars: int = 900, overlap_chars: int = 120,
-               min_chars: int = 40) -> list[str]:
+def chunk_text(text: str, *, max_chars: int = INDEX_CHUNKING["max_chars"],
+               overlap_chars: int = INDEX_CHUNKING["overlap_chars"],
+               min_chars: int = INDEX_CHUNKING["min_chars"], preserve_layout=False) -> list[str]:
     """Trả <list> đoạn ≤ max_chars; rỗng → []. Đoạn ngắn cuối (<min_chars) khớp vào đoạn trước.
 
     Thuật toán (deterministic, dễ test):
@@ -31,14 +33,29 @@ def chunk_text(text: str, *, max_chars: int = 900, overlap_chars: int = 120,
     if len(text) <= max_chars:
         return [text]
 
-    if re.search(r"(?m)^\s*(?:```|~~~)", text):
+    if preserve_layout or re.search(r"(?m)^\s*(?:```|~~~)", text):
         # Source code is evidence: preserve indentation/newlines, even across cuts.
-        step = max_chars - overlap_chars
+        blocks = _fenced_spans(text)
         parts = []
-        for start in range(0, len(text), step):
-            parts.append(text[start:start + max_chars])
-            if start + max_chars >= len(text):
+        start = 0
+        while start < len(text):
+            end = min(start + max_chars, len(text))
+            if preserve_layout and end < len(text) and not any(a < end < b for a, b in blocks):
+                boundary = text.rfind("\n", start + max(overlap_chars, max_chars // 2), end)
+                if boundary >= 0:
+                    end = boundary + 1
+            for opening, closing in blocks:
+                if (start < opening < end < closing
+                        and opening - start > overlap_chars
+                        and closing - opening <= max_chars - overlap_chars):
+                    # Carry preceding context, then keep a small complete code
+                    # block together. Oversized blocks still use bounded cuts.
+                    end = opening
+                    break
+            parts.append(text[start:end])
+            if end >= len(text):
                 break
+            start = end - overlap_chars
         return parts
 
     parts: list[str] = []
@@ -78,8 +95,40 @@ def chunk_text(text: str, *, max_chars: int = 900, overlap_chars: int = 120,
     return [p.strip() for p in parts if p.strip()]
 
 
+def section_chunks(text):
+    """Yield section heading and literal excerpt; headings inside code are content."""
+    start, section = 0, ""
+    blocks = _fenced_spans(text)
+    for heading in re.finditer(r"(?m)^[ \t]{0,3}#{1,6}[ \t]+([^\n]+)", text):
+        if any(begin <= heading.start() < end for begin, end in blocks):
+            continue
+        for chunk in chunk_text(text[start:heading.start()], preserve_layout=True):
+            yield section, chunk
+        start, section = heading.start(), heading[1].strip()
+    for chunk in chunk_text(text[start:], preserve_layout=True):
+        yield section, chunk
+
+
 def _split_sentences(text: str) -> list[str]:
     return [s for s in SENT_RE.split(text) if s.strip()]
+
+
+def _fenced_spans(text: str) -> list[tuple[int, int]]:
+    """Locate complete Markdown fences without rewriting the source evidence."""
+    spans = []
+    opening = None
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        match = re.match(r"^[ \t]*(`{3,}|~{3,})(.*)$", line.rstrip('\r\n'))
+        if match:
+            fence, suffix = match.groups()
+            if opening is None:
+                opening = (offset, fence[0], len(fence))
+            elif fence[0] == opening[1] and len(fence) >= opening[2] and not suffix.strip():
+                spans.append((opening[0], offset + len(line)))
+                opening = None
+        offset += len(line)
+    return spans
 
 
 def _cut_by_chars(s: str, max_chars: int) -> list[str]:

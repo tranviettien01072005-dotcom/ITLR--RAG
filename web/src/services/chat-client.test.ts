@@ -13,20 +13,25 @@ it.each([{ tail: [0xff] }, { tail: [0xe2, 0x82] }])("rejects corrupt UTF-8 in th
   await expect(ui.consume(new Response(stream, { headers: { "content-type": "text/event-stream" } }), () => {})).rejects.toThrow();
 });
 class Element {
+  constructor(public tagName = "") {}
   textContent = ""; children: Element[] = []; href = ""; dataset = {}; className = "";
   appendChild(child: Element) { this.children.push(child); }
   replaceChildren() { this.children = []; }
   set innerHTML(_value: string) { throw new Error("Unsafe HTML sink"); }
 }
 function client() {
-  const context = vm.createContext({ URL, TextDecoder, Number, window: {}, document: { createElement: () => new Element() } });
+  const context = vm.createContext({ URL, TextDecoder, Number, window: {}, document: { createElement: (tag: string) => new Element(tag) } });
   vm.runInContext(readFileSync(resolve(__dirname, "../public/chat-stream.js"), "utf8"), context);
   return vm.runInContext("window.ITLRChatStream", context);
 }
 it("renders untrusted source fields as text and restricts source URLs", () => {
   const ui = client(); const target = new Element();
   ui.sourcesInto(target, [{ item_id: 7, title: "<img onerror=alert(1)>", excerpt: "<script>x</script>", url: "javascript:alert(1)" }]);
-  const card = target.children[1];
+  const [details] = target.children;
+  expect(details.tagName).toBe("details");
+  const [summary, card] = details.children;
+  expect(summary.tagName).toBe("summary");
+  expect(card.tagName).toBe("article");
   expect(card.children[0].textContent).toContain("<img onerror=alert(1)>");
   expect(card.children[1].textContent).toBe("<script>x</script>");
   expect(card.children.map(c => c.href).filter(Boolean)).toEqual(["/courses/7"]);

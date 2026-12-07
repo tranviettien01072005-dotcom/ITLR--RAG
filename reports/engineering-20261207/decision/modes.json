@@ -1,0 +1,31 @@
+{
+  "scope": "production decision seam after rule routing, 49 routable holdout cases; upstream chat hard guards and generation excluded",
+  "deadline_ms": 350,
+  "cache_entries": 0,
+  "modes": {
+    "off": {
+      "n": 49,
+      "unresolved": 27,
+      "responses": 0,
+      "activated": 0,
+      "changed_from_off": 0,
+      "correct": 21
+    },
+    "shadow": {
+      "n": 49,
+      "unresolved": 27,
+      "responses": 27,
+      "activated": 0,
+      "changed_from_off": 0,
+      "correct": 21
+    },
+    "assist": {
+      "n": 49,
+      "unresolved": 27,
+      "responses": 27,
+      "activated": 0,
+      "changed_from_off": 0,
+      "correct": 21
+    }
+  }
+}

@@ -1,4 +1,4 @@
-"""Regression: item_type filter must not hide a valid match outside the ANN top-N."""
+"""Item-level evaluation still supports the document type filter."""
 
 import numpy as np
 import pandas as pd
@@ -25,19 +25,11 @@ def _items():
     ])
 
 
-def test_filtered_search_falls_back_to_exact_scores(monkeypatch):
+def test_filtered_item_scores_keep_the_best_matching_documents():
     embeddings = np.array([[1.0, 0.0], [0.9, 0.1], [0.8, 0.2]], dtype="float32")
 
-    calls = []
-
-    def fake_ann(_ann, _query, top_n):
-        calls.append(top_n)
-        return np.array([0]), np.array([0.99])  # wrong-type item only
-
-    monkeypatch.setattr("itlr.core.ann.ann_search", fake_ann)
     hits = rec.search_by_embedding(
-        "python", _items(), _Model(), embeddings, item_type="Tài liệu", ann=object(),
+        "python", _items(), _Model(), embeddings, item_type="Tài liệu",
     )
     ids = [hit["item_id"] for hit in hits]
-    assert calls == [], "filtered search must use exact scores, not ANN top-N"
     assert ids == [2, 3], ids

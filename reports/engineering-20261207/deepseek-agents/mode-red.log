@@ -1,0 +1,76 @@
+FFFFF.                                                                   [100%]
+=================================== FAILURES ===================================
+_________ test_deepseek_generation_explicitly_disables_thinking[False] _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fdf4a938180>
+stream = False
+
+    @pytest.mark.parametrize('stream', [False, True])
+    def test_deepseek_generation_explicitly_disables_thinking(monkeypatch, stream):
+        monkeypatch.delenv('DEEPSEEK_THINKING', raising=False)
+        kwargs = llm_client._completions_kwargs('deepseek', [], stream=stream, temperature=.3, max_tokens=500)
+>       assert kwargs['extra_body'] == {'thinking': {'type': 'disabled'}}
+               ^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'extra_body'
+
+tests/test_deepseek_generation_mode.py:9: KeyError
+_________ test_deepseek_generation_explicitly_disables_thinking[True] __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fdf4a93ab10>
+stream = True
+
+    @pytest.mark.parametrize('stream', [False, True])
+    def test_deepseek_generation_explicitly_disables_thinking(monkeypatch, stream):
+        monkeypatch.delenv('DEEPSEEK_THINKING', raising=False)
+        kwargs = llm_client._completions_kwargs('deepseek', [], stream=stream, temperature=.3, max_tokens=500)
+>       assert kwargs['extra_body'] == {'thinking': {'type': 'disabled'}}
+               ^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'extra_body'
+
+tests/test_deepseek_generation_mode.py:9: KeyError
+____________________ test_deepseek_thinking_opt_in[enabled] ____________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fdf4a956b10>
+mode = 'enabled'
+
+    @pytest.mark.parametrize('mode', ['enabled', 'disabled'])
+    def test_deepseek_thinking_opt_in(monkeypatch, mode):
+        monkeypatch.setenv('DEEPSEEK_THINKING', mode)
+        kwargs = llm_client._completions_kwargs('deepseek', [], stream=False, temperature=.3, max_tokens=500)
+>       assert kwargs['extra_body']['thinking']['type'] == mode
+               ^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'extra_body'
+
+tests/test_deepseek_generation_mode.py:15: KeyError
+___________________ test_deepseek_thinking_opt_in[disabled] ____________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fdf4a9b8d10>
+mode = 'disabled'
+
+    @pytest.mark.parametrize('mode', ['enabled', 'disabled'])
+    def test_deepseek_thinking_opt_in(monkeypatch, mode):
+        monkeypatch.setenv('DEEPSEEK_THINKING', mode)
+        kwargs = llm_client._completions_kwargs('deepseek', [], stream=False, temperature=.3, max_tokens=500)
+>       assert kwargs['extra_body']['thinking']['type'] == mode
+               ^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'extra_body'
+
+tests/test_deepseek_generation_mode.py:15: KeyError
+__________ test_invalid_deepseek_thinking_fails_before_provider_call ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fdf4a9b8f30>
+
+    def test_invalid_deepseek_thinking_fails_before_provider_call(monkeypatch):
+        monkeypatch.setenv('DEEPSEEK_THINKING', 'typo')
+>       with pytest.raises(llm_client.LLMError, match='DEEPSEEK_THINKING'):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE LLMError
+
+tests/test_deepseek_generation_mode.py:20: Failed
+=========================== short test summary info ============================
+FAILED tests/test_deepseek_generation_mode.py::test_deepseek_generation_explicitly_disables_thinking[False]
+FAILED tests/test_deepseek_generation_mode.py::test_deepseek_generation_explicitly_disables_thinking[True]
+FAILED tests/test_deepseek_generation_mode.py::test_deepseek_thinking_opt_in[enabled]
+FAILED tests/test_deepseek_generation_mode.py::test_deepseek_thinking_opt_in[disabled]
+FAILED tests/test_deepseek_generation_mode.py::test_invalid_deepseek_thinking_fails_before_provider_call
+5 failed, 1 passed in 0.06s

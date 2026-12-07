@@ -3,7 +3,7 @@
 Production targets a local Linux filesystem (flock). Windows dev hosts fall back
 to an exclusive msvcrt lock so the module stays importable and tests runnable.
 """
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from functools import wraps
 from pathlib import Path
 import threading
@@ -21,7 +21,9 @@ _LOCAL = threading.RLock()
 def file_lock(path, *, shared=False):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with _LOCAL, path.open('a') as handle:
+    # On Linux, each open file description participates in flock independently.
+    # A process-wide lock would block reads of one path behind any other lock.
+    with (nullcontext() if fcntl is not None else _LOCAL), path.open('a') as handle:
         if fcntl is not None:
             fcntl.flock(handle, fcntl.LOCK_SH if shared else fcntl.LOCK_EX)
         else:

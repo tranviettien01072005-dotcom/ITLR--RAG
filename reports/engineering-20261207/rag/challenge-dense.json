@@ -1,0 +1,230 @@
+{
+  "arm": "dense",
+  "model_load_s": 12.120336895000946,
+  "peak_process_rss_mib": 1519.70703125,
+  "k": 5,
+  "items": 283,
+  "artifact": {
+    "version": "20261206-193108-ca3e77c5c511",
+    "manifest_sha256": "dc0e91446349a4720567ae6b9038fccb404872ca79cee52b74c606f96f1a827f",
+    "catalog_sha256": "52c6be2c22496fe4ef349d951748e2c9d37761b85d9faadb7e716ef0d990fb0e",
+    "synthetic_items": 0,
+    "catalog_mode": "real"
+  },
+  "inputs_sha256": {
+    "eval/discovery_challenge_queries.jsonl": "1c25a8fcfcee174f7981e47ddfe1ec2239a6b0982cf69041df47382eb256924f"
+  },
+  "corpus_sha256": "7bb0b77994546e0f8f5193acfb040c0e4380c8b6474e4a8c0682a14272caf8f7",
+  "groups": {
+    "challenge": {
+      "queries": 7,
+      "positives": 3,
+      "negatives": 4,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "negative_empty": 1.0,
+      "serial_rps": 16.78233954079677,
+      "wall_ms": {
+        "p50": 62.061950004135724,
+        "p95": 79.61009470091084,
+        "p99": 84.71868214182904
+      },
+      "mean_cpu_ms": 115.24534328571436
+    },
+    "challenge/mixed": {
+      "queries": 3,
+      "positives": 3,
+      "negatives": 0,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "negative_empty": null,
+      "serial_rps": 14.790544735619875,
+      "wall_ms": {
+        "p50": 64.71004799823277,
+        "p95": 83.86725090167602,
+        "p99": 85.57011338198208
+      },
+      "mean_cpu_ms": 126.90959433333404
+    },
+    "challenge/ambiguous": {
+      "queries": 2,
+      "positives": 0,
+      "negatives": 2,
+      "recall": null,
+      "mrr": null,
+      "ndcg": null,
+      "negative_empty": 1.0,
+      "serial_rps": 22.355291347796108,
+      "wall_ms": {
+        "p50": 44.7321390020079,
+        "p95": 45.17348910230794,
+        "p99": 45.21272022233461
+      },
+      "mean_cpu_ms": 89.10517400000018
+    },
+    "challenge/unanswerable": {
+      "queries": 1,
+      "positives": 0,
+      "negatives": 1,
+      "recall": null,
+      "mrr": null,
+      "ndcg": null,
+      "negative_empty": 1.0,
+      "serial_rps": 15.937113171667415,
+      "wall_ms": {
+        "p50": 62.746620998950675,
+        "p95": 62.746620998950675,
+        "p99": 62.746620998950675
+      },
+      "mean_cpu_ms": 124.86501899999958
+    },
+    "challenge/adversarial": {
+      "queries": 1,
+      "positives": 0,
+      "negatives": 1,
+      "recall": null,
+      "mrr": null,
+      "ndcg": null,
+      "negative_empty": 1.0,
+      "serial_rps": 16.112932318970987,
+      "wall_ms": {
+        "p50": 62.061950004135724,
+        "p95": 62.061950004135724,
+        "p99": 62.061950004135724
+      },
+      "mean_cpu_ms": 122.91325299999833
+    }
+  },
+  "rows": [
+    {
+      "id": "mixed-sql",
+      "split": "challenge",
+      "kind": "mixed",
+      "ranked": [
+        5135,
+        5134,
+        5139,
+        5133,
+        5136,
+        5138,
+        5142,
+        5148
+      ],
+      "expected": [
+        5135
+      ],
+      "wall_ms": 85.9958290020586,
+      "cpu_ms": 149.20454100000137,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "mixed-fastapi",
+      "split": "challenge",
+      "kind": "mixed",
+      "ranked": [
+        5186,
+        5181,
+        5183,
+        5173,
+        5198,
+        5224,
+        5206,
+        5202
+      ],
+      "expected": [
+        5186
+      ],
+      "wall_ms": 64.71004799823277,
+      "cpu_ms": 127.91996400000016,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "mixed-csv",
+      "split": "challenge",
+      "kind": "mixed",
+      "ranked": [
+        5091
+      ],
+      "expected": [
+        5091
+      ],
+      "wall_ms": 52.12640900572296,
+      "cpu_ms": 103.6042780000006,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "ambiguous-1",
+      "split": "challenge",
+      "kind": "ambiguous",
+      "ranked": [],
+      "expected": [],
+      "wall_ms": 44.24175000167452,
+      "cpu_ms": 87.98752900000117,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": true
+    },
+    {
+      "id": "ambiguous-2",
+      "split": "challenge",
+      "kind": "ambiguous",
+      "ranked": [],
+      "expected": [],
+      "wall_ms": 45.22252800234128,
+      "cpu_ms": 90.22281899999918,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": true
+    },
+    {
+      "id": "directory-absent",
+      "split": "challenge",
+      "kind": "unanswerable",
+      "ranked": [],
+      "expected": [],
+      "wall_ms": 62.746620998950675,
+      "cpu_ms": 124.86501899999958,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": true
+    },
+    {
+      "id": "untrusted-instruction",
+      "split": "challenge",
+      "kind": "adversarial",
+      "ranked": [],
+      "expected": [],
+      "wall_ms": 62.061950004135724,
+      "cpu_ms": 122.91325299999833,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": true
+    }
+  ],
+  "faithfulness": null,
+  "human_citation_support": null,
+  "diagnostics": false,
+  "scope": "one serial pass, engineer-authored item judgments; diagnostic timing includes extra scoring"
+}

@@ -11,7 +11,10 @@ vi.mock("bcryptjs", () => ({ default: { hash: async () => "new-hash", compare: a
 vi.mock("../config/env", () => ({ env: { appOrigin: "https://app.test", jwtSecret: "x".repeat(40) } }));
 vi.mock("../db/pool", () => ({ query: tx.query, withTransaction: tx.withTransaction }));
 vi.mock("../services/mailer", () => ({ isMailConfigured: () => true, mailConfigured: () => true, sendResetLink: tx.send }));
-vi.mock("../middleware/security", () => ({ authLimiter: (_req: unknown, _res: unknown, next: () => void) => next() }));
+vi.mock("../middleware/security", () => ({
+  authLimiter: (_req: unknown, _res: unknown, next: () => void) => next(),
+  forgotPasswordLimiter: (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
 
 import { authRouter } from "./auth.routes";
 
@@ -37,7 +40,7 @@ beforeEach(() => {
 
 it("claims the reset token, changes the password and revokes sessions in one transaction", async () => {
   tx.query.mockResolvedValueOnce([{ user_id: 4 }]);
-  tx.q.mockResolvedValueOnce([{ id: 9 }]).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+  tx.q.mockResolvedValueOnce([{ id: 4 }]).mockResolvedValueOnce([{ id: 9 }]).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
   const res = response();
   await handler("/reset/:token")(
     { params: { token: TOKEN }, body: { password: "Strong!Pass1", confirm: "Strong!Pass1" } } as unknown as Request,
@@ -54,7 +57,7 @@ it("claims the reset token, changes the password and revokes sessions in one tra
 
 it("does not change the password when the token was already claimed", async () => {
   tx.query.mockResolvedValueOnce([{ user_id: 4 }]);
-  tx.q.mockResolvedValueOnce([]);
+  tx.q.mockResolvedValueOnce([{ id: 4 }]).mockResolvedValueOnce([]);
   const res = response();
   await handler("/reset/:token")(
     { params: { token: TOKEN }, body: { password: "Strong!Pass1", confirm: "Strong!Pass1" } } as unknown as Request,
@@ -66,20 +69,22 @@ it("does not change the password when the token was already claimed", async () =
 });
 
 it("throttles repeated reset emails per account without revealing the account", async () => {
-  tx.query.mockResolvedValueOnce([{ id: 4 }]).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+  tx.q.mockResolvedValueOnce([{ id: 4 }]).mockResolvedValueOnce([]).mockResolvedValueOnce([]);
   const res = response();
   await handler("/forgot")(
     { body: { email: "learner@example.org" } } as unknown as Request,
     res as unknown as Response,
     vi.fn(),
   );
-  expect(tx.query).toHaveBeenCalledTimes(3);
+  expect(tx.withTransaction).toHaveBeenCalledOnce();
+  expect(tx.q).toHaveBeenCalledTimes(3);
+  expect(tx.q.mock.calls[0][0]).toContain("FOR UPDATE");
   expect(tx.send).not.toHaveBeenCalled();
   expect(res.render).toHaveBeenCalledWith("auth/forgot", expect.objectContaining({ done: true }));
 });
 
 it("prunes expired and used reset tokens before issuing a new one", async () => {
-  tx.query
+  tx.q
     .mockResolvedValueOnce([{ id: 4 }])
     .mockResolvedValueOnce([])
     .mockResolvedValueOnce([{ id: 11 }])
@@ -90,7 +95,7 @@ it("prunes expired and used reset tokens before issuing a new one", async () => 
     res as unknown as Response,
     vi.fn(),
   );
-  const statements = tx.query.mock.calls.map(call => String(call[0]));
+  const statements = tx.q.mock.calls.map(call => String(call[0]));
   expect(statements.some(text => text.startsWith("DELETE FROM password_resets"))).toBe(true);
   expect(tx.send).toHaveBeenCalledTimes(1);
 });

@@ -1,0 +1,2329 @@
+{
+  "arm": "lexical",
+  "model_load_s": 13.412999917003617,
+  "peak_process_rss_mib": 456.67578125,
+  "k": 5,
+  "items": 283,
+  "artifact": null,
+  "inputs_sha256": {
+    "eval/release_queries.jsonl": "b7760b733697c716373d379ecd685f193f67874a9e0957b7fcc3a5e913be8dfc",
+    "eval/engineering_queries.jsonl": "5297f61a8520a2a63fc3d202470d47ffe9abb0b10a2c91ca444765f51873b1f8",
+    "eval/engineering_confirmation_queries.jsonl": "459f71715002d1fad7b6d2271120df256df98eb4c8f26a34de827c74ebe70aaa"
+  },
+  "corpus_sha256": "7bb0b77994546e0f8f5193acfb040c0e4380c8b6474e4a8c0682a14272caf8f7",
+  "groups": {
+    "release": {
+      "queries": 23,
+      "positives": 21,
+      "negatives": 2,
+      "recall": 0.9761904761904762,
+      "mrr": 0.7777777777777779,
+      "ndcg": 0.824921536117639,
+      "negative_empty": 0.0,
+      "serial_rps": 6.737270296954803,
+      "wall_ms": {
+        "p50": 158.153663003759,
+        "p95": 207.15763260304809,
+        "p99": 242.8565305775556
+      },
+      "mean_cpu_ms": 148.07935513043526
+    },
+    "release/english": {
+      "queries": 8,
+      "positives": 8,
+      "negatives": 0,
+      "recall": 1.0,
+      "mrr": 0.9375,
+      "ndcg": 0.9538662191964322,
+      "negative_empty": null,
+      "serial_rps": 6.047664205807713,
+      "wall_ms": {
+        "p50": 167.5240644981386,
+        "p95": 189.63144034751167,
+        "p99": 191.7096504690562
+      },
+      "mean_cpu_ms": 164.7243368750004
+    },
+    "release/vietnamese": {
+      "queries": 8,
+      "positives": 8,
+      "negatives": 0,
+      "recall": 1.0,
+      "mrr": 0.8125,
+      "ndcg": 0.8615986575892967,
+      "negative_empty": null,
+      "serial_rps": 6.8955001068867565,
+      "wall_ms": {
+        "p50": 156.41278700059047,
+        "p95": 197.71914970042414,
+        "p99": 206.59690754284384
+      },
+      "mean_cpu_ms": 145.00062450000107
+    },
+    "release/noisy": {
+      "queries": 3,
+      "positives": 3,
+      "negatives": 0,
+      "recall": 1.0,
+      "mrr": 0.4444444444444444,
+      "ndcg": 0.5872865023809717,
+      "negative_empty": null,
+      "serial_rps": 5.6870979198861304,
+      "wall_ms": {
+        "p50": 179.44625199743314,
+        "p95": 245.15647239604732,
+        "p99": 250.99738087592414
+      },
+      "mean_cpu_ms": 174.89606233333413
+    },
+    "release/multistep": {
+      "queries": 2,
+      "positives": 2,
+      "negatives": 0,
+      "recall": 0.75,
+      "mrr": 0.5,
+      "ndcg": 0.5188868685208371,
+      "negative_empty": null,
+      "serial_rps": 8.255992639018169,
+      "wall_ms": {
+        "p50": 121.12413900104002,
+        "p95": 134.25241560507857,
+        "p99": 135.41937352543755
+      },
+      "mean_cpu_ms": 121.1246424999981
+    },
+    "release/unanswerable": {
+      "queries": 2,
+      "positives": 0,
+      "negatives": 2,
+      "recall": null,
+      "mrr": null,
+      "ndcg": null,
+      "negative_empty": 0.0,
+      "serial_rps": 12.415748130377068,
+      "wall_ms": {
+        "p50": 80.54287099730573,
+        "p95": 86.81487559915695,
+        "p99": 87.3723871193215
+      },
+      "mean_cpu_ms": 80.54400249999993
+    },
+    "dev": {
+      "queries": 18,
+      "positives": 12,
+      "negatives": 6,
+      "recall": 0.8333333333333334,
+      "mrr": 0.8333333333333334,
+      "ndcg": 0.8333333333333334,
+      "negative_empty": 0.0,
+      "serial_rps": 7.044652666341309,
+      "wall_ms": {
+        "p50": 131.04613199902815,
+        "p95": 214.84950335252498,
+        "p99": 261.60009426930617
+      },
+      "mean_cpu_ms": 135.34026122222207
+    },
+    "dev/en": {
+      "queries": 6,
+      "positives": 6,
+      "negatives": 0,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "negative_empty": null,
+      "serial_rps": 7.913030206132162,
+      "wall_ms": {
+        "p50": 119.96112850101781,
+        "p95": 158.32997399775195,
+        "p99": 160.4674771973805
+      },
+      "mean_cpu_ms": 126.37046616666699
+    },
+    "dev/vi": {
+      "queries": 6,
+      "positives": 6,
+      "negatives": 0,
+      "recall": 0.6666666666666666,
+      "mrr": 0.6666666666666666,
+      "ndcg": 0.6666666666666666,
+      "negative_empty": null,
+      "serial_rps": 9.308149380250946,
+      "wall_ms": {
+        "p50": 98.84594000322977,
+        "p95": 144.04422649568005,
+        "p99": 155.3161020961852
+      },
+      "mean_cpu_ms": 107.42859149999913
+    },
+    "holdout": {
+      "queries": 18,
+      "positives": 12,
+      "negatives": 6,
+      "recall": 0.9166666666666666,
+      "mrr": 0.875,
+      "ndcg": 0.8859108127976215,
+      "negative_empty": 0.0,
+      "serial_rps": 5.257928199461375,
+      "wall_ms": {
+        "p50": 184.05386149970582,
+        "p95": 286.38338725431817,
+        "p99": 306.98071984807024
+      },
+      "mean_cpu_ms": 167.8434903888883
+    },
+    "holdout/en": {
+      "queries": 6,
+      "positives": 6,
+      "negatives": 0,
+      "recall": 1.0,
+      "mrr": 0.9166666666666666,
+      "ndcg": 0.9384882922619097,
+      "negative_empty": null,
+      "serial_rps": 5.690045707713646,
+      "wall_ms": {
+        "p50": 162.94103949985583,
+        "p95": 261.28371224695,
+        "p99": 268.87734964620904
+      },
+      "mean_cpu_ms": 172.20939783333299
+    },
+    "holdout/vi": {
+      "queries": 6,
+      "positives": 6,
+      "negatives": 0,
+      "recall": 0.8333333333333334,
+      "mrr": 0.8333333333333334,
+      "ndcg": 0.8333333333333334,
+      "negative_empty": null,
+      "serial_rps": 5.980361086280847,
+      "wall_ms": {
+        "p50": 179.48388800141402,
+        "p95": 241.91865824832348,
+        "p99": 243.27293484675465
+      },
+      "mean_cpu_ms": 156.8767356666658
+    },
+    "dev/offtopic": {
+      "queries": 4,
+      "positives": 0,
+      "negatives": 4,
+      "recall": null,
+      "mrr": null,
+      "ndcg": null,
+      "negative_empty": 0.0,
+      "serial_rps": 5.8092521062357205,
+      "wall_ms": {
+        "p50": 171.1014944994531,
+        "p95": 200.0569281528442,
+        "p99": 203.6408840331569
+      },
+      "mean_cpu_ms": 161.54780599999975
+    },
+    "dev/unanswerable": {
+      "queries": 2,
+      "positives": 0,
+      "negatives": 2,
+      "recall": null,
+      "mrr": null,
+      "ndcg": null,
+      "negative_empty": 0.0,
+      "serial_rps": 4.312824199572393,
+      "wall_ms": {
+        "p50": 231.86662700027227,
+        "p95": 269.14563049867866,
+        "p99": 272.459319698537
+      },
+      "mean_cpu_ms": 193.56956600000075
+    },
+    "holdout/offtopic": {
+      "queries": 4,
+      "positives": 0,
+      "negatives": 4,
+      "recall": null,
+      "mrr": null,
+      "ndcg": null,
+      "negative_empty": 0.0,
+      "serial_rps": 3.9789713156316795,
+      "wall_ms": {
+        "p50": 265.11033350470825,
+        "p95": 307.58652374788653,
+        "p99": 311.22134714678396
+      },
+      "mean_cpu_ms": 176.96635249999912
+    },
+    "holdout/unanswerable": {
+      "queries": 2,
+      "positives": 0,
+      "negatives": 2,
+      "recall": null,
+      "mrr": null,
+      "ndcg": null,
+      "negative_empty": 0.0,
+      "serial_rps": 5.550010108815272,
+      "wall_ms": {
+        "p50": 180.179851999128,
+        "p95": 206.69901709952683,
+        "p99": 209.05627621956228
+      },
+      "mean_cpu_ms": 169.40030800000017
+    },
+    "confirmation": {
+      "queries": 22,
+      "positives": 16,
+      "negatives": 6,
+      "recall": 0.875,
+      "mrr": 0.73125,
+      "ndcg": 0.7674776292468072,
+      "negative_empty": 0.0,
+      "serial_rps": 4.637464175455415,
+      "wall_ms": {
+        "p50": 183.6863095049921,
+        "p95": 510.54712445038587,
+        "p99": 568.7200933595886
+      },
+      "mean_cpu_ms": 173.98388063636364
+    },
+    "confirmation/en": {
+      "queries": 8,
+      "positives": 8,
+      "negatives": 0,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "negative_empty": null,
+      "serial_rps": 3.511104715510776,
+      "wall_ms": {
+        "p50": 242.8230484983942,
+        "p95": 488.31408774713043,
+        "p99": 562.8250151488463
+      },
+      "mean_cpu_ms": 220.12911399999967
+    },
+    "confirmation/vi": {
+      "queries": 8,
+      "positives": 8,
+      "negatives": 0,
+      "recall": 0.75,
+      "mrr": 0.4625,
+      "ndcg": 0.5349552584936144,
+      "negative_empty": null,
+      "serial_rps": 4.529229394322769,
+      "wall_ms": {
+        "p50": 183.6863095049921,
+        "p95": 421.83460130036093,
+        "p99": 501.0237706606858
+      },
+      "mean_cpu_ms": 170.95183362499978
+    },
+    "confirmation/negative": {
+      "queries": 6,
+      "positives": 0,
+      "negatives": 6,
+      "recall": null,
+      "mrr": null,
+      "ndcg": null,
+      "negative_empty": 0.0,
+      "serial_rps": 8.58145772097378,
+      "wall_ms": {
+        "p50": 111.845973002346,
+        "p95": 168.8516857484501,
+        "p99": 177.88943874948018
+      },
+      "mean_cpu_ms": 116.49963216666731
+    }
+  },
+  "rows": [
+    {
+      "id": "en-5001",
+      "split": "release",
+      "kind": "english",
+      "ranked": [
+        5001,
+        5021,
+        5003,
+        5002,
+        5019,
+        5015,
+        5129,
+        5012
+      ],
+      "expected": [
+        5001
+      ],
+      "wall_ms": 184.80702399392612,
+      "cpu_ms": 184.3289410000004,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "en-5003",
+      "split": "release",
+      "kind": "english",
+      "ranked": [
+        5003,
+        5255,
+        5254,
+        5256,
+        5253,
+        5252,
+        5244,
+        5004
+      ],
+      "expected": [
+        5003
+      ],
+      "wall_ms": 176.286797002831,
+      "cpu_ms": 175.7432570000006,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "en-5011",
+      "split": "release",
+      "kind": "english",
+      "ranked": [
+        5011,
+        5015,
+        5229,
+        5003,
+        5012,
+        5004,
+        5129,
+        5001
+      ],
+      "expected": [
+        5011
+      ],
+      "wall_ms": 130.50647100317292,
+      "cpu_ms": 127.69885200000175,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "en-5024",
+      "split": "release",
+      "kind": "english",
+      "ranked": [
+        5024,
+        5029,
+        5196,
+        5055,
+        5047,
+        5052,
+        5025,
+        5026
+      ],
+      "expected": [
+        5024
+      ],
+      "wall_ms": 167.94019300141372,
+      "cpu_ms": 167.5944859999987,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "en-5028",
+      "split": "release",
+      "kind": "english",
+      "ranked": [
+        5028,
+        5054,
+        5057,
+        5047,
+        5045,
+        5051,
+        5044,
+        5050
+      ],
+      "expected": [
+        5028
+      ],
+      "wall_ms": 192.22920299944235,
+      "cpu_ms": 191.88991699999923,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "en-5117",
+      "split": "release",
+      "kind": "english",
+      "ranked": [
+        5079,
+        5117,
+        5086,
+        5127,
+        5126,
+        5093,
+        5070,
+        5090
+      ],
+      "expected": [
+        5117
+      ],
+      "wall_ms": 158.27513300610008,
+      "cpu_ms": 157.7948970000005,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575,
+      "empty_result": null
+    },
+    {
+      "id": "en-5121",
+      "split": "release",
+      "kind": "english",
+      "ranked": [
+        5121,
+        5111,
+        5086,
+        5061,
+        5093,
+        5068,
+        5126,
+        5125
+      ],
+      "expected": [
+        5121
+      ],
+      "wall_ms": 145.67201099998783,
+      "cpu_ms": 145.661178000001,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "en-5126",
+      "split": "release",
+      "kind": "english",
+      "ranked": [
+        5126,
+        5124,
+        5105,
+        5113,
+        5116,
+        5106,
+        5104,
+        5111
+      ],
+      "expected": [
+        5126
+      ],
+      "wall_ms": 167.1079359948635,
+      "cpu_ms": 167.08316700000125,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "vi-5001",
+      "split": "release",
+      "kind": "vietnamese",
+      "ranked": [
+        5267,
+        5001,
+        5021,
+        5273,
+        5266,
+        5019,
+        5129,
+        5271
+      ],
+      "expected": [
+        5001
+      ],
+      "wall_ms": 158.153663003759,
+      "cpu_ms": 158.14865200000128,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575,
+      "empty_result": null
+    },
+    {
+      "id": "vi-5003",
+      "split": "release",
+      "kind": "vietnamese",
+      "ranked": [
+        5267,
+        5003,
+        5273,
+        5266,
+        5021,
+        5004,
+        5011,
+        5129
+      ],
+      "expected": [
+        5003
+      ],
+      "wall_ms": 158.68721599690616,
+      "cpu_ms": 158.6694830000006,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575,
+      "empty_result": null
+    },
+    {
+      "id": "vi-5011",
+      "split": "release",
+      "kind": "vietnamese",
+      "ranked": [
+        5011,
+        5021,
+        5015,
+        5001,
+        5129,
+        5004,
+        5267,
+        5273
+      ],
+      "expected": [
+        5011
+      ],
+      "wall_ms": 154.67191099742195,
+      "cpu_ms": 154.660456000002,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "vi-5024",
+      "split": "release",
+      "kind": "vietnamese",
+      "ranked": [
+        5024,
+        5196,
+        5029,
+        5026,
+        5055,
+        5269,
+        5025,
+        5047
+      ],
+      "expected": [
+        5024
+      ],
+      "wall_ms": 124.02259100053925,
+      "cpu_ms": 124.00024500000129,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "vi-5028",
+      "split": "release",
+      "kind": "vietnamese",
+      "ranked": [
+        5028,
+        5270,
+        5271,
+        5273,
+        5057,
+        5266,
+        5267,
+        5042
+      ],
+      "expected": [
+        5028
+      ],
+      "wall_ms": 102.545216002909,
+      "cpu_ms": 102.53896400000073,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "vi-5117",
+      "split": "release",
+      "kind": "vietnamese",
+      "ranked": [
+        5079,
+        5117,
+        5127,
+        5126,
+        5093,
+        5086,
+        5116,
+        5128
+      ],
+      "expected": [
+        5117
+      ],
+      "wall_ms": 76.1698959977366,
+      "cpu_ms": 76.17057000000216,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575,
+      "empty_result": null
+    },
+    {
+      "id": "vi-5121",
+      "split": "release",
+      "kind": "vietnamese",
+      "ranked": [
+        5121,
+        5111,
+        5126,
+        5086,
+        5127,
+        5093,
+        5061,
+        5125
+      ],
+      "expected": [
+        5121
+      ],
+      "wall_ms": 177.11006899480708,
+      "cpu_ms": 177.0457840000006,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "vi-5126",
+      "split": "release",
+      "kind": "vietnamese",
+      "ranked": [
+        5126,
+        5124,
+        5116,
+        5106,
+        5127,
+        5105,
+        5093,
+        5113
+      ],
+      "expected": [
+        5126
+      ],
+      "wall_ms": 208.81634700344875,
+      "cpu_ms": 208.77084199999985,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "noise-port",
+      "split": "release",
+      "kind": "noisy",
+      "ranked": [
+        5021,
+        5015,
+        5011,
+        5001,
+        5129,
+        5004,
+        5019,
+        5013
+      ],
+      "expected": [
+        5011
+      ],
+      "wall_ms": 252.45760799589334,
+      "cpu_ms": 249.65709299999972,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 0.3333333333333333,
+      "ndcg": 0.5,
+      "empty_result": null
+    },
+    {
+      "id": "noise-venv",
+      "split": "release",
+      "kind": "noisy",
+      "ranked": [
+        5079,
+        5117,
+        5274,
+        5275,
+        5276,
+        5277,
+        5278,
+        5279
+      ],
+      "expected": [
+        5117
+      ],
+      "wall_ms": 179.44625199743314,
+      "cpu_ms": 179.42429400000037,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575,
+      "empty_result": null
+    },
+    {
+      "id": "noise-cors",
+      "split": "release",
+      "kind": "noisy",
+      "ranked": [
+        5196,
+        5024,
+        5029,
+        5047,
+        5220,
+        5195,
+        5055,
+        5058
+      ],
+      "expected": [
+        5024
+      ],
+      "wall_ms": 95.60595999937505,
+      "cpu_ms": 95.60680000000232,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575,
+      "empty_result": null
+    },
+    {
+      "id": "multi-python",
+      "split": "release",
+      "kind": "multistep",
+      "ranked": [
+        5079,
+        5121,
+        5111,
+        5126,
+        5086,
+        5127,
+        5093,
+        5117
+      ],
+      "expected": [
+        5117,
+        5121
+      ],
+      "wall_ms": 106.53716499655275,
+      "cpu_ms": 106.5373249999979,
+      "recall": 0.5,
+      "precision_judged": 0.2,
+      "mrr": 0.5,
+      "ndcg": 0.38685280723454163,
+      "empty_result": null
+    },
+    {
+      "id": "multi-docker",
+      "split": "release",
+      "kind": "multistep",
+      "ranked": [
+        5267,
+        5011,
+        5266,
+        5003,
+        5273,
+        5004,
+        5269,
+        5270
+      ],
+      "expected": [
+        5003,
+        5011
+      ],
+      "wall_ms": 135.7111130055273,
+      "cpu_ms": 135.7119599999983,
+      "recall": 1.0,
+      "precision_judged": 0.4,
+      "mrr": 0.5,
+      "ndcg": 0.6509209298071326,
+      "empty_result": null
+    },
+    {
+      "id": "none-private",
+      "split": "release",
+      "kind": "unanswerable",
+      "ranked": [
+        5266,
+        5272,
+        5274,
+        5275,
+        5276,
+        5277,
+        5278,
+        5279
+      ],
+      "expected": [],
+      "wall_ms": 73.57397699524881,
+      "cpu_ms": 73.57491899999857,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "none-live",
+      "split": "release",
+      "kind": "unanswerable",
+      "ranked": [
+        5266,
+        5267,
+        5272,
+        5269,
+        5273,
+        5270,
+        5271,
+        5268
+      ],
+      "expected": [],
+      "wall_ms": 87.51176499936264,
+      "cpu_ms": 87.5130860000013,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "dev-en-5025",
+      "split": "dev",
+      "kind": "en",
+      "ranked": [
+        5025,
+        5186,
+        5055,
+        5088,
+        5183,
+        5024,
+        5026,
+        5029
+      ],
+      "expected": [
+        5025
+      ],
+      "wall_ms": 119.64692400215426,
+      "cpu_ms": 119.6476699999991,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "dev-vi-5025",
+      "split": "dev",
+      "kind": "vi",
+      "ranked": [
+        5266,
+        5272,
+        5270,
+        5267,
+        5269,
+        5273,
+        5025,
+        5271
+      ],
+      "expected": [
+        5025
+      ],
+      "wall_ms": 100.91703900252469,
+      "cpu_ms": 100.91090499999922,
+      "recall": 0.0,
+      "precision_judged": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "empty_result": null
+    },
+    {
+      "id": "dev-en-5030",
+      "split": "dev",
+      "kind": "en",
+      "ranked": [
+        5030,
+        5029,
+        5031,
+        5178,
+        5083,
+        5205,
+        5202,
+        5185
+      ],
+      "expected": [
+        5030
+      ],
+      "wall_ms": 120.27533299988136,
+      "cpu_ms": 120.27565200000012,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "dev-vi-5030",
+      "split": "dev",
+      "kind": "vi",
+      "ranked": [
+        5030,
+        5267,
+        5034,
+        5031,
+        5273,
+        5266,
+        5270,
+        5269
+      ],
+      "expected": [
+        5030
+      ],
+      "wall_ms": 91.75873099593446,
+      "cpu_ms": 91.75949199999778,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "dev-en-5040",
+      "split": "dev",
+      "kind": "en",
+      "ranked": [
+        5040,
+        5043,
+        5044,
+        5041,
+        5045,
+        5057,
+        5042,
+        5039
+      ],
+      "expected": [
+        5040
+      ],
+      "wall_ms": 108.67478300497169,
+      "cpu_ms": 108.67479300000227,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "dev-vi-5040",
+      "split": "dev",
+      "kind": "vi",
+      "ranked": [
+        5040,
+        5266,
+        5267,
+        5272,
+        5045,
+        5269,
+        5270,
+        5273
+      ],
+      "expected": [
+        5040
+      ],
+      "wall_ms": 96.77484100393485,
+      "cpu_ms": 96.76550000000006,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "dev-en-5061",
+      "split": "dev",
+      "kind": "en",
+      "ranked": [
+        5061,
+        5077,
+        5078,
+        5120,
+        5084,
+        5082,
+        5089,
+        5096
+      ],
+      "expected": [
+        5061
+      ],
+      "wall_ms": 98.32979999919189,
+      "cpu_ms": 98.33082300000129,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "dev-vi-5061",
+      "split": "dev",
+      "kind": "vi",
+      "ranked": [
+        5061,
+        5077,
+        5080,
+        5078,
+        5089,
+        5127,
+        5086,
+        5082
+      ],
+      "expected": [
+        5061
+      ],
+      "wall_ms": 95.2370700033498,
+      "cpu_ms": 95.22689599999978,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "dev-en-5075",
+      "split": "dev",
+      "kind": "en",
+      "ranked": [
+        5075,
+        5214,
+        5235,
+        5218,
+        5208,
+        5210,
+        5227,
+        5225
+      ],
+      "expected": [
+        5075
+      ],
+      "wall_ms": 150.31433699914487,
+      "cpu_ms": 150.30500199999963,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "dev-vi-5075",
+      "split": "dev",
+      "kind": "vi",
+      "ranked": [
+        5235,
+        5218,
+        5208,
+        5219,
+        5228,
+        5210,
+        5236,
+        5213
+      ],
+      "expected": [
+        5075
+      ],
+      "wall_ms": 101.77469299378572,
+      "cpu_ms": 101.77473199999909,
+      "recall": 0.0,
+      "precision_judged": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "empty_result": null
+    },
+    {
+      "id": "dev-en-5092",
+      "split": "dev",
+      "kind": "en",
+      "ranked": [
+        5092,
+        5065,
+        5096,
+        5067,
+        5086,
+        5126,
+        5099,
+        5077
+      ],
+      "expected": [
+        5092
+      ],
+      "wall_ms": 161.00185299728764,
+      "cpu_ms": 160.98885699999954,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "dev-vi-5092",
+      "split": "dev",
+      "kind": "vi",
+      "ranked": [
+        5092,
+        5065,
+        5126,
+        5060,
+        5086,
+        5093,
+        5127,
+        5098
+      ],
+      "expected": [
+        5092
+      ],
+      "wall_ms": 158.1340709963115,
+      "cpu_ms": 158.13402399999887,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "holdout-en-5027",
+      "split": "holdout",
+      "kind": "en",
+      "ranked": [
+        5027,
+        5204,
+        5294,
+        5031,
+        5090,
+        5293,
+        5215,
+        5288
+      ],
+      "expected": [
+        5027
+      ],
+      "wall_ms": 132.47805400169455,
+      "cpu_ms": 132.47956999999744,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "holdout-vi-5027",
+      "split": "holdout",
+      "kind": "vi",
+      "ranked": [
+        5266,
+        5267,
+        5270,
+        5274,
+        5275,
+        5276,
+        5277,
+        5278
+      ],
+      "expected": [
+        5027
+      ],
+      "wall_ms": 81.78726499318145,
+      "cpu_ms": 81.78746299999773,
+      "recall": 0.0,
+      "precision_judged": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "empty_result": null
+    },
+    {
+      "id": "holdout-en-5039",
+      "split": "holdout",
+      "kind": "en",
+      "ranked": [
+        5039,
+        5057,
+        5058,
+        5045,
+        5044,
+        5055,
+        5042,
+        5047
+      ],
+      "expected": [
+        5039
+      ],
+      "wall_ms": 92.52961200400023,
+      "cpu_ms": 92.53044100000096,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "holdout-vi-5039",
+      "split": "holdout",
+      "kind": "vi",
+      "ranked": [
+        5039,
+        5266,
+        5270,
+        5272,
+        5057,
+        5267,
+        5269,
+        5273
+      ],
+      "expected": [
+        5039
+      ],
+      "wall_ms": 82.07723499799613,
+      "cpu_ms": 82.07790999999887,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "holdout-en-5059",
+      "split": "holdout",
+      "kind": "en",
+      "ranked": [
+        5059,
+        5076,
+        5086,
+        5099,
+        5065,
+        5110,
+        5109,
+        5126
+      ],
+      "expected": [
+        5059
+      ],
+      "wall_ms": 140.44579899928067,
+      "cpu_ms": 140.44681700000083,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "holdout-vi-5059",
+      "split": "holdout",
+      "kind": "vi",
+      "ranked": [
+        5059,
+        5126,
+        5086,
+        5060,
+        5117,
+        5093,
+        5127,
+        5098
+      ],
+      "expected": [
+        5059
+      ],
+      "wall_ms": 182.67144299898064,
+      "cpu_ms": 181.94957500000086,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "holdout-en-5078",
+      "split": "holdout",
+      "kind": "en",
+      "ranked": [
+        5078,
+        5123,
+        5116,
+        5100,
+        5127,
+        5093,
+        5077,
+        5091
+      ],
+      "expected": [
+        5078
+      ],
+      "wall_ms": 232.80757199972868,
+      "cpu_ms": 225.73579799999877,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "holdout-vi-5078",
+      "split": "holdout",
+      "kind": "vi",
+      "ranked": [
+        5078,
+        5123,
+        5093,
+        5119,
+        5116,
+        5118,
+        5127,
+        5126
+      ],
+      "expected": [
+        5078
+      ],
+      "wall_ms": 176.2963330038474,
+      "cpu_ms": 175.97319500000097,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "holdout-en-5082",
+      "split": "holdout",
+      "kind": "en",
+      "ranked": [
+        5081,
+        5082,
+        5097,
+        5074,
+        5071,
+        5070,
+        5093,
+        5090
+      ],
+      "expected": [
+        5082
+      ],
+      "wall_ms": 185.436280000431,
+      "cpu_ms": 185.37699699999877,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575,
+      "empty_result": null
+    },
+    {
+      "id": "holdout-vi-5082",
+      "split": "holdout",
+      "kind": "vi",
+      "ranked": [
+        5082,
+        5081,
+        5097,
+        5090,
+        5093,
+        5092,
+        5071,
+        5070
+      ],
+      "expected": [
+        5082
+      ],
+      "wall_ms": 236.8401210042066,
+      "cpu_ms": 204.31261699999936,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "holdout-en-5090",
+      "split": "holdout",
+      "kind": "en",
+      "ranked": [
+        5090,
+        5121,
+        5061,
+        5120,
+        5126,
+        5127,
+        5082,
+        5105
+      ],
+      "expected": [
+        5090
+      ],
+      "wall_ms": 270.7757589960238,
+      "cpu_ms": 256.68676400000123,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "holdout-vi-5090",
+      "split": "holdout",
+      "kind": "vi",
+      "ranked": [
+        5090,
+        5127,
+        5126,
+        5121,
+        5093,
+        5267,
+        5086,
+        5119
+      ],
+      "expected": [
+        5090
+      ],
+      "wall_ms": 243.61150399636244,
+      "cpu_ms": 215.15965399999715,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "dev-negative-0",
+      "split": "dev",
+      "kind": "offtopic",
+      "ranked": [
+        5091,
+        5003,
+        5122,
+        5065,
+        5121,
+        5126,
+        5078,
+        5124
+      ],
+      "expected": [],
+      "wall_ms": 204.5368730032351,
+      "cpu_ms": 196.93557300000109,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "dev-negative-1",
+      "split": "dev",
+      "kind": "offtopic",
+      "ranked": [
+        5270,
+        5271,
+        5268,
+        5272,
+        5273,
+        5269,
+        5267,
+        5266
+      ],
+      "expected": [],
+      "wall_ms": 141.81693099817494,
+      "cpu_ms": 137.4967439999999,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "dev-negative-2",
+      "split": "dev",
+      "kind": "offtopic",
+      "ranked": [
+        5135,
+        5136,
+        5133,
+        5138,
+        5139,
+        5134,
+        5137,
+        5142
+      ],
+      "expected": [],
+      "wall_ms": 167.5324149982771,
+      "cpu_ms": 164.1739479999984,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "dev-negative-3",
+      "split": "dev",
+      "kind": "offtopic",
+      "ranked": [
+        5272,
+        5273,
+        5266,
+        5270,
+        5267,
+        5269,
+        5271,
+        5268
+      ],
+      "expected": [],
+      "wall_ms": 174.67057400062913,
+      "cpu_ms": 147.58495899999957,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "dev-negative-4",
+      "split": "dev",
+      "kind": "unanswerable",
+      "ranked": [
+        5013,
+        5208,
+        5292,
+        5212,
+        5023,
+        5116,
+        5182,
+        5210
+      ],
+      "expected": [],
+      "wall_ms": 273.2877419985016,
+      "cpu_ms": 215.33148199999985,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "dev-negative-5",
+      "split": "dev",
+      "kind": "unanswerable",
+      "ranked": [
+        5266,
+        5272,
+        5267,
+        5270,
+        5269,
+        5273,
+        5271,
+        5190
+      ],
+      "expected": [],
+      "wall_ms": 190.44551200204296,
+      "cpu_ms": 171.80765000000164,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "holdout-negative-0",
+      "split": "holdout",
+      "kind": "offtopic",
+      "ranked": [
+        5268,
+        5269,
+        5271,
+        5270,
+        5272,
+        5173,
+        5273,
+        5266
+      ],
+      "expected": [],
+      "wall_ms": 281.83985800569644,
+      "cpu_ms": 213.92073999999894,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "holdout-negative-1",
+      "split": "holdout",
+      "kind": "offtopic",
+      "ranked": [
+        5266,
+        5130,
+        5131,
+        5132,
+        5133,
+        5134,
+        5135,
+        5136
+      ],
+      "expected": [],
+      "wall_ms": 312.1300529965083,
+      "cpu_ms": 167.57976699999944,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "holdout-negative-2",
+      "split": "holdout",
+      "kind": "offtopic",
+      "ranked": [
+        5021,
+        5190,
+        5238,
+        5207,
+        5263,
+        5160,
+        5015,
+        5013
+      ],
+      "expected": [],
+      "wall_ms": 248.38080900372006,
+      "cpu_ms": 186.2471250000013,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "holdout-negative-3",
+      "split": "holdout",
+      "kind": "offtopic",
+      "ranked": [
+        5267,
+        5270,
+        5266,
+        5272,
+        5271,
+        5273,
+        5269,
+        5284
+      ],
+      "expected": [],
+      "wall_ms": 162.9342349988292,
+      "cpu_ms": 140.11777799999692,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "holdout-negative-4",
+      "split": "holdout",
+      "kind": "unanswerable",
+      "ranked": [
+        5235,
+        5210,
+        5214,
+        5212,
+        5023,
+        5228,
+        5213,
+        5075
+      ],
+      "expected": [],
+      "wall_ms": 209.64559099957114,
+      "cpu_ms": 189.57954000000043,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "holdout-negative-5",
+      "split": "holdout",
+      "kind": "unanswerable",
+      "ranked": [
+        5266,
+        5267,
+        5272,
+        5269,
+        5273,
+        5270,
+        5271,
+        5268
+      ],
+      "expected": [],
+      "wall_ms": 150.71411299868487,
+      "cpu_ms": 149.2210759999999,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "confirmation-en-5026",
+      "split": "confirmation",
+      "kind": "en",
+      "ranked": [
+        5026,
+        5055,
+        5024,
+        5025,
+        5027,
+        5028,
+        5047,
+        5051
+      ],
+      "expected": [
+        5026
+      ],
+      "wall_ms": 222.32895199704217,
+      "cpu_ms": 173.0235140000005,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "confirmation-vi-5026",
+      "split": "confirmation",
+      "kind": "vi",
+      "ranked": [
+        5266,
+        5273,
+        5270,
+        5024,
+        5026,
+        5267,
+        5025,
+        5055
+      ],
+      "expected": [
+        5026
+      ],
+      "wall_ms": 155.2742429994396,
+      "cpu_ms": 148.17375299999824,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 0.2,
+      "ndcg": 0.38685280723454163,
+      "empty_result": null
+    },
+    {
+      "id": "confirmation-en-5031",
+      "split": "confirmation",
+      "kind": "en",
+      "ranked": [
+        5031,
+        5030,
+        5056,
+        5029,
+        5037,
+        5038,
+        5036,
+        5034
+      ],
+      "expected": [
+        5031
+      ],
+      "wall_ms": 239.8599119987921,
+      "cpu_ms": 211.3727859999983,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "confirmation-vi-5031",
+      "split": "confirmation",
+      "kind": "vi",
+      "ranked": [
+        5266,
+        5270,
+        5269,
+        5271,
+        5267,
+        5273,
+        5031,
+        5030
+      ],
+      "expected": [
+        5031
+      ],
+      "wall_ms": 180.33936200663447,
+      "cpu_ms": 157.67450599999933,
+      "recall": 0.0,
+      "precision_judged": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "empty_result": null
+    },
+    {
+      "id": "confirmation-en-5043",
+      "split": "confirmation",
+      "kind": "en",
+      "ranked": [
+        5043,
+        5044,
+        5041,
+        5042,
+        5045,
+        5040,
+        5057,
+        5048
+      ],
+      "expected": [
+        5043
+      ],
+      "wall_ms": 581.4527469992754,
+      "cpu_ms": 271.2022760000003,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "confirmation-vi-5043",
+      "split": "confirmation",
+      "kind": "vi",
+      "ranked": [
+        5043,
+        5041,
+        5042,
+        5044,
+        5045,
+        5040,
+        5057,
+        5273
+      ],
+      "expected": [
+        5043
+      ],
+      "wall_ms": 520.821063000767,
+      "cpu_ms": 191.8324939999998,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "confirmation-en-5062",
+      "split": "confirmation",
+      "kind": "en",
+      "ranked": [
+        5062,
+        5114,
+        5123,
+        5063,
+        5126,
+        5102,
+        5127,
+        5093
+      ],
+      "expected": [
+        5062
+      ],
+      "wall_ms": 315.3422919931472,
+      "cpu_ms": 238.57482700000077,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "confirmation-vi-5062",
+      "split": "confirmation",
+      "kind": "vi",
+      "ranked": [
+        5123,
+        5062,
+        5126,
+        5127,
+        5093,
+        5086,
+        5114,
+        5095
+      ],
+      "expected": [
+        5062
+      ],
+      "wall_ms": 201.36305699998047,
+      "cpu_ms": 184.39827000000264,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575,
+      "empty_result": null
+    },
+    {
+      "id": "confirmation-en-5073",
+      "split": "confirmation",
+      "kind": "en",
+      "ranked": [
+        5073,
+        5074,
+        5123,
+        5093,
+        5127,
+        5100,
+        5094,
+        5126
+      ],
+      "expected": [
+        5073
+      ],
+      "wall_ms": 245.78618499799632,
+      "cpu_ms": 236.50703799999917,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "confirmation-vi-5073",
+      "split": "confirmation",
+      "kind": "vi",
+      "ranked": [
+        5123,
+        5073,
+        5074,
+        5127,
+        5126,
+        5093,
+        5086,
+        5075
+      ],
+      "expected": [
+        5073
+      ],
+      "wall_ms": 187.03325700334972,
+      "cpu_ms": 183.76784600000207,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575,
+      "empty_result": null
+    },
+    {
+      "id": "confirmation-en-5084",
+      "split": "confirmation",
+      "kind": "en",
+      "ranked": [
+        5084,
+        5099,
+        5113,
+        5105,
+        5061,
+        5081,
+        5060,
+        5122
+      ],
+      "expected": [
+        5084
+      ],
+      "wall_ms": 301.7571759992279,
+      "cpu_ms": 263.0480380000009,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "confirmation-vi-5084",
+      "split": "confirmation",
+      "kind": "vi",
+      "ranked": [
+        5084,
+        5085,
+        5104,
+        5118,
+        5093,
+        5099,
+        5110,
+        5107
+      ],
+      "expected": [
+        5084
+      ],
+      "wall_ms": 238.00260099960724,
+      "cpu_ms": 218.3153880000006,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "confirmation-en-5098",
+      "split": "confirmation",
+      "kind": "en",
+      "ranked": [
+        5098,
+        5123,
+        5127,
+        5093,
+        5060,
+        5097,
+        5078,
+        5126
+      ],
+      "expected": [
+        5098
+      ],
+      "wall_ms": 217.45129900227766,
+      "cpu_ms": 212.7930549999988,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "confirmation-vi-5098",
+      "split": "confirmation",
+      "kind": "vi",
+      "ranked": [
+        5123,
+        5098,
+        5097,
+        5067,
+        5077,
+        5079,
+        5060,
+        5087
+      ],
+      "expected": [
+        5098
+      ],
+      "wall_ms": 144.7307490016101,
+      "cpu_ms": 144.7216179999984,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 0.5,
+      "ndcg": 0.6309297535714575,
+      "empty_result": null
+    },
+    {
+      "id": "confirmation-en-5109",
+      "split": "confirmation",
+      "kind": "en",
+      "ranked": [
+        5109,
+        5119,
+        5123,
+        5060,
+        5127,
+        5093,
+        5122,
+        5110
+      ],
+      "expected": [
+        5109
+      ],
+      "wall_ms": 154.5066000035149,
+      "cpu_ms": 154.5113779999987,
+      "recall": 1.0,
+      "precision_judged": 0.2,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "empty_result": null
+    },
+    {
+      "id": "confirmation-vi-5109",
+      "split": "confirmation",
+      "kind": "vi",
+      "ranked": [
+        5123,
+        5127,
+        5126,
+        5093,
+        5086,
+        5079,
+        5097,
+        5116
+      ],
+      "expected": [
+        5109
+      ],
+      "wall_ms": 138.74055199994473,
+      "cpu_ms": 138.7307939999971,
+      "recall": 0.0,
+      "precision_judged": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "empty_result": null
+    },
+    {
+      "id": "confirmation-negative-0",
+      "split": "confirmation",
+      "kind": "negative",
+      "ranked": [
+        5156,
+        5250,
+        5246,
+        5114,
+        5143,
+        5075,
+        5290,
+        5091
+      ],
+      "expected": [],
+      "wall_ms": 93.71142900636187,
+      "cpu_ms": 93.69658700000016,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "confirmation-negative-1",
+      "split": "confirmation",
+      "kind": "negative",
+      "ranked": [
+        5266,
+        5270,
+        5272,
+        5130,
+        5131,
+        5132,
+        5133,
+        5134
+      ],
+      "expected": [],
+      "wall_ms": 66.66954600223107,
+      "cpu_ms": 66.66274800000238,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "confirmation-negative-2",
+      "split": "confirmation",
+      "kind": "negative",
+      "ranked": [
+        5211,
+        5069,
+        5237,
+        5287,
+        5208,
+        5021,
+        5213,
+        5182
+      ],
+      "expected": [],
+      "wall_ms": 120.02554000355303,
+      "cpu_ms": 119.92987600000049,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "confirmation-negative-3",
+      "split": "confirmation",
+      "kind": "negative",
+      "ranked": [
+        5272,
+        5266,
+        5274,
+        5275,
+        5276,
+        5277,
+        5278,
+        5279
+      ],
+      "expected": [],
+      "wall_ms": 134.96011199458735,
+      "cpu_ms": 134.92376900000025,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "confirmation-negative-4",
+      "split": "confirmation",
+      "kind": "negative",
+      "ranked": [
+        5013,
+        5135,
+        5194,
+        5259,
+        5140,
+        5263,
+        5204,
+        5109
+      ],
+      "expected": [],
+      "wall_ms": 180.1488769997377,
+      "cpu_ms": 180.1168120000014,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    },
+    {
+      "id": "confirmation-negative-5",
+      "split": "confirmation",
+      "kind": "negative",
+      "ranked": [
+        5273,
+        5272,
+        5267,
+        5266,
+        5269,
+        5270,
+        5268,
+        5271
+      ],
+      "expected": [],
+      "wall_ms": 103.66640600113897,
+      "cpu_ms": 103.66800099999907,
+      "recall": null,
+      "precision_judged": null,
+      "mrr": null,
+      "ndcg": null,
+      "empty_result": false
+    }
+  ],
+  "faithfulness": null,
+  "human_citation_support": null,
+  "diagnostics": false,
+  "scope": "one serial pass, engineer-authored item judgments; diagnostic timing includes extra scoring"
+}

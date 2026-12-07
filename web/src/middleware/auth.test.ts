@@ -74,3 +74,11 @@ it("accepts a token whose version matches the stored account version", async () 
   await loadUser(req, res, vi.fn());
   expect(req.user?.id).toBe(1);
 });
+
+it("clears the account and the elevated browser session together on logout", async () => {
+  const { clearAuthCookie } = await import("./auth");
+  const clearCookie = vi.fn();
+  clearAuthCookie({ clearCookie } as unknown as Response);
+  expect(clearCookie).toHaveBeenCalledWith("token");
+  expect(clearCookie).toHaveBeenCalledWith("adm");
+});

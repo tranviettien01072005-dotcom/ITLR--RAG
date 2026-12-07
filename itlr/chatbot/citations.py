@@ -34,6 +34,7 @@ def source_contract(source):
     return {**item, "citation_id": f"item_id:{item['item_id']}",
             "chunk_id": source.get("chunk_id", f"{item['item_id']}:description"),
             "excerpt": excerpt, "url": url, "provenance": origin,
+            **({"section": source["section"]} if source.get("section") else {}),
             "evidence_kind": "source_text" if real else "synthetic" if "synthetic" in origin else "unknown"}
 
 
@@ -81,7 +82,8 @@ def evidence_selection_prompt(sources, char_budget_per_chunk=None):
         excerpt = source["excerpt"]
         if budget is not None and len(excerpt) > budget:
             excerpt = excerpt[:budget] + "…"
-        lines.append(f"Chunk {source['chunk_id']}:\n{excerpt}")
+        section = f" · {source['section']}" if source.get("section") else ""
+        lines.append(f"Chunk {source['chunk_id']}{section}:\n{excerpt}")
     return "\n\n".join(lines)
 
 

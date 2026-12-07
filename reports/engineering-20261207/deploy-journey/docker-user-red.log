@@ -1,0 +1,80 @@
+...................FFFF.                                                 [100%]
+=================================== FAILURES ===================================
+_ test_dockerfile_effective_final_user_must_be_known_non_root[\nUSER root\nCMD ["npm", "start"]] _
+
+suffix = '\nUSER root\nCMD ["npm", "start"]'
+
+    @pytest.mark.parametrize('suffix', [
+        '\nUSER root\nCMD ["npm", "start"]',
+        '\nFROM node:22-alpine\nCMD ["npm", "start"]',
+        '\nUSER ${APP_USER}\nCMD ["npm", "start"]',
+        '\nUSER 000\nCMD ["npm", "start"]',
+    ])
+    def test_dockerfile_effective_final_user_must_be_known_non_root(suffix):
+>       assert review('dockerfile', EXAMPLES['dockerfile'] + suffix).outcome == 'needs_revision'
+E       AssertionError: assert 'passed' == 'needs_revision'
+E         
+E         - needs_revision
+E         + passed
+
+tests/test_deployment_rubric.py:95: AssertionError
+_ test_dockerfile_effective_final_user_must_be_known_non_root[\nFROM node:22-alpine\nCMD ["npm", "start"]] _
+
+suffix = '\nFROM node:22-alpine\nCMD ["npm", "start"]'
+
+    @pytest.mark.parametrize('suffix', [
+        '\nUSER root\nCMD ["npm", "start"]',
+        '\nFROM node:22-alpine\nCMD ["npm", "start"]',
+        '\nUSER ${APP_USER}\nCMD ["npm", "start"]',
+        '\nUSER 000\nCMD ["npm", "start"]',
+    ])
+    def test_dockerfile_effective_final_user_must_be_known_non_root(suffix):
+>       assert review('dockerfile', EXAMPLES['dockerfile'] + suffix).outcome == 'needs_revision'
+E       AssertionError: assert 'passed' == 'needs_revision'
+E         
+E         - needs_revision
+E         + passed
+
+tests/test_deployment_rubric.py:95: AssertionError
+_ test_dockerfile_effective_final_user_must_be_known_non_root[\nUSER ${APP_USER}\nCMD ["npm", "start"]] _
+
+suffix = '\nUSER ${APP_USER}\nCMD ["npm", "start"]'
+
+    @pytest.mark.parametrize('suffix', [
+        '\nUSER root\nCMD ["npm", "start"]',
+        '\nFROM node:22-alpine\nCMD ["npm", "start"]',
+        '\nUSER ${APP_USER}\nCMD ["npm", "start"]',
+        '\nUSER 000\nCMD ["npm", "start"]',
+    ])
+    def test_dockerfile_effective_final_user_must_be_known_non_root(suffix):
+>       assert review('dockerfile', EXAMPLES['dockerfile'] + suffix).outcome == 'needs_revision'
+E       AssertionError: assert 'passed' == 'needs_revision'
+E         
+E         - needs_revision
+E         + passed
+
+tests/test_deployment_rubric.py:95: AssertionError
+_ test_dockerfile_effective_final_user_must_be_known_non_root[\nUSER 000\nCMD ["npm", "start"]] _
+
+suffix = '\nUSER 000\nCMD ["npm", "start"]'
+
+    @pytest.mark.parametrize('suffix', [
+        '\nUSER root\nCMD ["npm", "start"]',
+        '\nFROM node:22-alpine\nCMD ["npm", "start"]',
+        '\nUSER ${APP_USER}\nCMD ["npm", "start"]',
+        '\nUSER 000\nCMD ["npm", "start"]',
+    ])
+    def test_dockerfile_effective_final_user_must_be_known_non_root(suffix):
+>       assert review('dockerfile', EXAMPLES['dockerfile'] + suffix).outcome == 'needs_revision'
+E       AssertionError: assert 'passed' == 'needs_revision'
+E         
+E         - needs_revision
+E         + passed
+
+tests/test_deployment_rubric.py:95: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_deployment_rubric.py::test_dockerfile_effective_final_user_must_be_known_non_root[\nUSER root\nCMD ["npm", "start"]]
+FAILED tests/test_deployment_rubric.py::test_dockerfile_effective_final_user_must_be_known_non_root[\nFROM node:22-alpine\nCMD ["npm", "start"]]
+FAILED tests/test_deployment_rubric.py::test_dockerfile_effective_final_user_must_be_known_non_root[\nUSER ${APP_USER}\nCMD ["npm", "start"]]
+FAILED tests/test_deployment_rubric.py::test_dockerfile_effective_final_user_must_be_known_non_root[\nUSER 000\nCMD ["npm", "start"]]
+4 failed, 20 passed in 0.27s

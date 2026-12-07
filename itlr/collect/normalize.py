@@ -12,6 +12,7 @@ Nguyên tắc:
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import re
@@ -36,12 +37,12 @@ CATEGORY_RULES: list[tuple[tuple[str, ...], str]] = [
      "Trí tuệ nhân tạo"),
     (("python", "javascript", "typescript", "rust", "golang", "lập trình",
      "programming", "c++", "c#", "java", "go"), "Lập trình"),
+    (("security", "bảo mật", "an ninh mạng", "breach", "phishing", "penetration",
+     "pentest", "auth0", "hashing", "malware"), "An ninh mạng"),
     (("react", "angular", "vue", "frontend", "css", "html", "web", "next.js", "svelte",
      "tailwind"), "Lập trình Web"),
     (("sql", "postgres", "mysql", "mongodb", "redis", "database", "nosql",
      "cơ sở dữ liệu"), "Cơ sở dữ liệu"),
-    (("security", "bảo mật", "an ninh mạng", "breach", "phishing", "penetration",
-     "pentest", "auth0", "hashing", "malware"), "An ninh mạng"),
     (("aws", "azure", "gcp", "cloud", "điện toán đám mây", "serverless"),
      "Điện toán đám mây"),
     (("linux", "ubuntu", "shell", "bash", "zsh", "ssh", "sysadmin", "nginx"),
@@ -76,13 +77,13 @@ def classify_category(text: str, extra_topics: str = "") -> str | None:
     return None
 
 
-def assemble_itlr_items(max_items=None, source_ids=None) -> pd.DataFrame:
+def assemble_itlr_items(max_items=None, source_ids=None, *, legacy_ids=None) -> pd.DataFrame:
     """docs (SQLite, full_text ok) → DataFrame schema ITLR + item_id ổn định."""
     store = CollectStore(config.COLLECT_DB)
     ok = False
     try:
         store.begin_assembly()
-        floor = _legacy_floor_id()
+        floor = _legacy_floor_id(legacy_ids)
         if floor > 0:
             store.set_item_floor(floor)  # item_id crawl bắt đầu sau catalog legacy
         docs = store.docs_for_index(source_ids=source_ids)
@@ -102,7 +103,12 @@ def assemble_itlr_items(max_items=None, source_ids=None) -> pd.DataFrame:
                 description = (description + " " + text_full[:600])[:1400]
             topics = (d.get("tags") or "").replace("\t", ", ").strip() \
                 if d.get("tags") else ""
-            category = classify_category(f"{d['title']} {description}", topics)
+            try:
+                extras = json.loads(source.get('extras_json') or '{}')
+            except (TypeError, ValueError):
+                extras = {}
+            category = extras.get('category') or classify_category(
+                f"{d['title']} {description}", topics)
             rows.append({
                 "item_id": item_id,
                 "title": d["title"],
@@ -138,22 +144,30 @@ def assemble_itlr_items(max_items=None, source_ids=None) -> pd.DataFrame:
     return df
 
 
-def _legacy_floor_id() -> int:
+def _legacy_floor_id(ids=None) -> int:
     """item_id lớn nhất của catalog legacy (CSV) — ID mới bắt đầu sau số đó."""
-    if not Path(config.ITEMS_CSV).is_file():
-        return 0
-    try:
-        df = pd.read_csv(config.ITEMS_CSV, usecols=["item_id"])
-        return int(df["item_id"].max() or 0)
-    except Exception:  # noqa: BLE001
-        return 0
+    if ids is None:
+        try:
+            ids = pd.read_csv(config.ITEMS_CSV, usecols=["item_id"], dtype="string")["item_id"]
+        except FileNotFoundError:
+            return 0
+    seen = set()
+    for raw in ids:
+        value = str(raw).strip()
+        if not re.fullmatch(r"\+?[0-9]+", value):
+            raise ValueError("Legacy item_id must be a positive PostgreSQL INTEGER")
+        item_id = int(value)
+        if not 0 < item_id <= 2_147_483_647 or item_id in seen:
+            raise ValueError("Duplicate or out-of-range legacy item_id")
+        seen.add(item_id)
+    return max(seen, default=0)
 
 
 PROVENANCE_COLS = ["origin", "crawl_license", "crawl_lang", "crawl_hash",
                    "full_text", "source_updated_at", "source_fetched_at"]
 
 
-def build_catalog_v2(out_path=None, max_items=None, source_ids=None) -> pd.DataFrame:
+def build_catalog_v2(out_path=None, max_items=None, source_ids=None, *, real_only=None) -> pd.DataFrame:
     """GHÉP catalog legacy (floor, nhãn synthetic) + crawl (real) → catalog V2 dùng build.
 
     Chống trùng với legacy: URL chuẩn hóa trùng hoặc tiêu đề quá khớp (≥0.8)
@@ -163,9 +177,9 @@ def build_catalog_v2(out_path=None, max_items=None, source_ids=None) -> pd.DataF
     (không nuốt lỗi — floor = 0, item_id bắt đầu từ 1).
     """
     legacy_path = Path(config.ITEMS_CSV)
-    if legacy_path.is_file():
-        legacy = pd.read_csv(legacy_path)
-    else:
+    try:
+        legacy = pd.read_csv(legacy_path, dtype={"item_id": "string"})
+    except FileNotFoundError:
         LOG.warning("Không tìm thấy catalog legacy %s — catalog V2 sẽ chỉ gồm dữ liệu crawl.",
                     legacy_path)
         legacy = pd.DataFrame(columns=["item_id", "title", "type", "level", "description",
@@ -177,9 +191,14 @@ def build_catalog_v2(out_path=None, max_items=None, source_ids=None) -> pd.DataF
 
     for column in ("full_text", "source_updated_at", "source_fetched_at"):
         legacy[column] = ""
-    if os.environ.get("ITLR_REAL_ONLY") == "1":
+    if real_only is None:
+        real_only = os.environ.get("ITLR_REAL_ONLY") == "1"
+    if "item_id" not in legacy:
+        raise ValueError("Legacy catalog requires an item_id column")
+    legacy_ids = legacy["item_id"]
+    if real_only:
         legacy = legacy.iloc[:0]
-    crawl = assemble_itlr_items(max_items=max_items, source_ids=source_ids)
+    crawl = assemble_itlr_items(max_items=max_items, source_ids=source_ids, legacy_ids=legacy_ids)
     if not crawl.empty:
         keep = []
         legacy_links = {normalize_url(str(l)) for l in legacy["link"].astype(str)}

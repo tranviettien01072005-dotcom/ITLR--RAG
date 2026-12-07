@@ -160,6 +160,15 @@
     return fetch(url, opts);
   }
 
+  // Reuse the submission key after a network failure until the user edits the form.
+  function uploadKey(form) {
+    if (!form.dataset.uploadKey) {
+      var bytes = crypto.getRandomValues(new Uint8Array(16));
+      form.dataset.uploadKey = Array.from(bytes, function (n) { return n.toString(16).padStart(2, "0"); }).join("");
+    }
+    return { "Idempotency-Key": form.dataset.uploadKey };
+  }
+
   function askIntro(onSend) {
     var ov = document.createElement("div");
     ov.className = "modal-ov";
@@ -268,6 +277,7 @@
 
   var attForm = document.getElementById("attach-form");
   if (attForm) {
+    attForm.addEventListener("change", function () { delete attForm.dataset.uploadKey; });
     var cId = attForm.getAttribute("data-course");
     var attMsg = document.getElementById("attach-msg");
     attForm.addEventListener("submit", function (e) {
@@ -276,11 +286,12 @@
       if (!f) return;
       attMsg.textContent = "Đang tải lên...";
       var fd = new FormData(); fd.append("file", f);
-      cfetch("/api/courses/" + cId + "/attachments", { method: "POST", body: fd })
+      cfetch("/api/courses/" + cId + "/attachments", { method: "POST", body: fd, headers: uploadKey(attForm) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (res) {
           attMsg.textContent = "";
           if (!res.ok) { toast(res.j.error || "Tải lên thất bại", "err"); return; }
+          delete attForm.dataset.uploadKey;
           if (res.j.pending) { attForm.reset(); toast("🙌 Đã gửi đóng góp — chờ quản trị viên duyệt", "ok"); return; }
           var a = res.j.attachment, ul = document.getElementById("attach-list");
           var empty = document.getElementById("attach-empty"); if (empty) empty.style.display = "none";
@@ -385,7 +396,7 @@
       var answer = document.createElement("div"); answer.className = "chat-answer";
       var status = document.createElement("p"); status.className = "muted small";
       status.setAttribute("role", "status");
-      container.append(sources, answer, status);
+      container.append(answer, status, sources);
       var controller = new AbortController(); activeRequest = controller;
       submit.disabled = true; input.disabled = true; stop.hidden = false;
       var started = performance.now(), firstToken = null, accumulated = "", finalEvent = null;
@@ -477,6 +488,7 @@
 
   var postForm = document.getElementById("post-form");
   if (postForm) {
+    postForm.addEventListener("input", function () { delete postForm.dataset.uploadKey; });
     var imgInput = document.getElementById("post-image");
     var vidInput = document.getElementById("post-video");
     var docInput = document.getElementById("post-doc");
@@ -502,7 +514,7 @@
       if (docInput.files[0]) fd.append("doc", docInput.files[0]);
       var btn = postForm.querySelector("button[type=submit]");
       if (btn) { btn.disabled = true; btn.textContent = "Đang đăng..."; }
-      cfetch("/api/posts", { method: "POST", body: fd })
+      cfetch("/api/posts", { method: "POST", body: fd, headers: uploadKey(postForm) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
         .then(function (res) {
           if (!res.ok) { toast(res.j.error || "Đăng thất bại", "err"); if (btn) { btn.disabled = false; btn.textContent = "Đăng bài"; } return; }

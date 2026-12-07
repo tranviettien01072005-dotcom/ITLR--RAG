@@ -1,0 +1,342 @@
+{
+  "plan": {
+    "project_slug": "deploy-app",
+    "title": "Triển khai ứng dụng có sẵn với Docker",
+    "summary": "Kế hoạch 5 mốc, 6 nhiệm vụ, dự kiến 2 tuần với 300 phút/tuần. Mục tiêu: Tôi muốn thực hành deploy ứng dụng Node.js có sẵn",
+    "assumptions": [
+      "Thực hành deploy ứng dụng có sẵn, không yêu cầu đổi ngôn ngữ hoặc framework.",
+      "Đầu vào: quiz 1/3, tự đánh giá đã làm quen, 300 phút/tuần.",
+      "Quiz và tự đánh giá chỉ điều chỉnh nhịp và độ chi tiết gợi ý; không chứng nhận năng lực.",
+      "Đánh giá bài nộp là review tĩnh bằng AST/luật; hệ thống không chạy code của bạn.",
+      "Tài nguyên chỉ lấy từ catalog nguồn thật; thiếu tài nguyên không chặn nhiệm vụ.",
+      "Có 60 phút bổ sung cho việc làm quen môi trường và đọc lỗi."
+    ],
+    "mode": "rule_based+retrieval",
+    "resource_status": "ok",
+    "estimated_weeks": 2,
+    "milestones": [
+      {
+        "position": 1,
+        "title": "Chuẩn bị ứng dụng có sẵn",
+        "outcome": "Xác định cách chạy ứng dụng và phạm vi môi trường thực hành. Vì sao: Biết ứng dụng cần gì trước khi đóng gói, không viết lại theo framework khác. Dự kiến tuần 1 (90 phút).",
+        "tasks": [
+          {
+            "slug": "deploy-app-contract",
+            "title": "Mô tả ứng dụng cần triển khai",
+            "brief": "Chọn ứng dụng bạn đã có, bất kỳ ngôn ngữ hoặc framework nào. Nếu chưa có, dùng một trang HTML tĩnh. Ghi runtime, lệnh khởi động, cổng, đường dẫn kiểm tra và dữ liệu cần giữ. Chỉ thực hành trên máy local hoặc môi trường riêng được phép.",
+            "deliverable": "Tài liệu app-contract ghi runtime, start_command, port, health_path và persistent_data (none nếu không có).",
+            "estimated_minutes": 90,
+            "criteria": [
+              {
+                "id": "deploy-app-contract",
+                "label": "Mô tả ứng dụng cần triển khai",
+                "kind": "deployment",
+                "target": "app_contract",
+                "required": true
+              }
+            ],
+            "evidence_requirements": [
+              "Mô tả runtime, lệnh chạy và cổng của ứng dụng.",
+              "Đường dẫn kiểm tra và dữ liệu cần giữ."
+            ],
+            "hint_ladder": [
+              "Dùng ứng dụng hiện tại; không cần đổi framework.",
+              "Tìm lệnh chạy trong README và xác định cổng ứng dụng lắng nghe.",
+              "Ghi rõ start_command, port, health_path và persistent_data; chọn / nếu đó là trang kiểm tra thích hợp."
+            ],
+            "resources": [
+              {
+                "item_id": 5011,
+                "title": "Publishing and exposing ports",
+                "url": "https://docs.docker.com/get-started/docker-concepts/running-containers/publishing-ports",
+                "origin": "crawl:docker-official",
+                "excerpt": "a web application. Use the Docker CLI In this step, you will run a container and publish its port using the Docker CLI. Download and install Docker Desktop. In a terminal, run the following command to start a new container: $ docker run -d -p 8080:80 docker/welcome-to-docker The first 8080 refers to the host port. This is the port on your local machine that will be used to access the application running inside the container. The second 80 refers to the container port. This is the port that the application inside the container listens on for incoming connections. Hence, the command binds to port 8080 of the host to port 80 on the container system. Verify the published port by going to the Containers view of the Docker Desktop Dashboard. Open the website by either selecting the link in the Port(s) column of your container or visiting http://localhost:8080 in your browser."
+              },
+              {
+                "item_id": 5021,
+                "title": "What is Docker?",
+                "url": "https://docs.docker.com/get-started/docker-overview",
+                "origin": "crawl:docker-official",
+                "excerpt": "Get started Guides Manuals Reference What is Docker? Table of contents Docker is an open platform for developing, shipping, and running applications. Docker enables you to separate your applications from your infrastructure so you can deliver software quickly. With Docker, you can manage your infrastructure in the same ways you manage your applications. By taking advantage of Docker's methodologies for shipping, testing, and deploying code, you can significantly reduce the delay between writing code and running it in production. The Docker platform Docker provides the ability to package and run an application in a loosely isolated environment called a container. The isolation and security let you run many containers simultaneously on a given host. Containers are lightweight and contain everything needed to run the application, so you don't need to rely on what's installed on the host."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "position": 2,
+        "title": "Đóng gói",
+        "outcome": "Viết Dockerfile và kiểm tra artifact build. Vì sao: Tạo artifact có thể build lại từ cùng đầu vào. Dự kiến tuần 1 (90 phút).",
+        "tasks": [
+          {
+            "slug": "deploy-dockerfile",
+            "title": "Đóng gói ứng dụng bằng Dockerfile",
+            "brief": "Viết Dockerfile theo runtime đã chọn: base image có phiên bản, WORKDIR, COPY có chủ đích, USER không phải root và CMD hoặc ENTRYPOINT. Thêm .dockerignore để loại .env, .git và dữ liệu không cần. Tự build ở local; chỉ nộp cấu hình, lệnh và log đã bỏ secret, không nộp image hay credentials.",
+            "deliverable": "Dockerfile và .dockerignore, cùng lệnh docker build với image tag cụ thể.",
+            "estimated_minutes": 90,
+            "criteria": [
+              {
+                "id": "deploy-dockerfile",
+                "label": "Đóng gói ứng dụng bằng Dockerfile",
+                "kind": "deployment",
+                "target": "dockerfile",
+                "required": true
+              }
+            ],
+            "evidence_requirements": [
+              "Dockerfile và .dockerignore.",
+              "Lệnh build và kết quả do người học cung cấp, không phải xác minh của server."
+            ],
+            "hint_ladder": [
+              "Chọn image cho đúng runtime của ứng dụng.",
+              "Tách file cần COPY và loại .env bằng .dockerignore.",
+              "Kiểm tra WORKDIR, USER và CMD; dùng tag phiên bản khi build, không dùng latest làm bằng chứng release."
+            ],
+            "resources": [
+              {
+                "item_id": 5012,
+                "title": "Writing a Dockerfile",
+                "url": "https://docs.docker.com/get-started/docker-concepts/building-images/writing-a-dockerfile",
+                "origin": "crawl:docker-official",
+                "excerpt": ": RUN yarn install --production Finally, specify the default command to run by using the CMD instruction: CMD [ \"node\" , \"./src/index.js\" ] And with that, you should have the following Dockerfile: FROM node:22-alpine WORKDIR /app COPY . . RUN yarn install --production CMD [ \"node\" , \"./src/index.js\" ] This Dockerfile isn't production-ready yet It's important to note that this Dockerfile is not following all of the best practices yet (by design). It will build the app, but the builds won't be as fast, or the images as secure, as they could be. Keep reading to learn more about how to make the image maximize the build cache, run as a non-root user, and multi-stage builds. Additional resources To learn more about writing a Dockerfile, visit the following resources: Dockerfile reference Dockerfile best practices Base images Gordon"
+              },
+              {
+                "item_id": 5004,
+                "title": "Build and share a containerized application",
+                "url": "https://docs.docker.com/get-started/workshop/08_using_compose",
+                "origin": "crawl:docker-official",
+                "excerpt": "sion-controlled definition. Build an image So far, you have run a published image and used Compose to build and manage a development stack. Next, build an image of your own that packages the to-do application's frontend and API together. The repository contains a Dockerfile , which is a set of instructions for building the image. Replace <YOUR_DOCKER_USERNAME> with your Docker username, then run: $ docker build --tag <YOUR_DOCKER_USERNAME>/getting-started-todo-app . The --tag option gives the image a name. The username prefix identifies where the image will be stored on Docker Hub. The final . tells Docker to find the Dockerfile and application source in the current directory. Create a container from your image, as you did with the welcome image: $ docker run --detach --name todo --publish 8080:3000 <YOUR_DOCKER_USERNAME>/getting-started-todo-app Open http://localhost:8080 ."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "position": 3,
+        "title": "Cấu hình và chạy local",
+        "outcome": "Tách cấu hình khỏi image và tạo dịch vụ thực hành cô lập. Vì sao: Tách cấu hình và secret khỏi image, giới hạn cổng của môi trường thực hành. Dự kiến tuần 1–2 (180 phút).",
+        "tasks": [
+          {
+            "slug": "deploy-runtime-config",
+            "title": "Tách cấu hình và secret",
+            "brief": "Liệt kê biến cấu hình, tạo .env.example chỉ có tên và giá trị mẫu không nhạy cảm. Mô tả cách cấp secret lúc chạy và bảo đảm .env không được commit hoặc COPY vào image. Không dán API key, mật khẩu hoặc token thật vào bài nộp.",
+            "deliverable": ".env.example đã loại secret, quy tắc .gitignore/.dockerignore và hướng dẫn cấp cấu hình runtime.",
+            "estimated_minutes": 90,
+            "criteria": [
+              {
+                "id": "deploy-runtime-config",
+                "label": "Tách cấu hình và secret",
+                "kind": "deployment",
+                "target": "runtime_config",
+                "required": true
+              }
+            ],
+            "evidence_requirements": [
+              "Tên biến và placeholder.",
+              "Cách loại .env khỏi Git/image và cấp secret runtime."
+            ],
+            "hint_ladder": [
+              "Chỉ dùng placeholder trong bài nộp.",
+              "Phân biệt config công khai và secret.",
+              "Nêu biến nào bắt buộc, nguồn cấp lúc chạy và cách kiểm tra thiếu cấu hình mà không in giá trị secret."
+            ],
+            "resources": [
+              {
+                "item_id": 5003,
+                "title": "How Compose works",
+                "url": "https://docs.docker.com/compose/intro/compose-application-model",
+                "origin": "crawl:docker-official",
+                "excerpt": "to the frontend One persistent volume, attached to the backend Two networks services : frontend : image : example/webapp ports : - \"443:8043\" networks : - front-tier - back-tier configs : - httpd-config secrets : - server-certificate backend : image : example/database volumes : - db-data:/etc/data networks : - back-tier volumes : db-data : driver : flocker driver_opts : size : \"10GiB\" configs : httpd-config : external : true secrets : server-certificate : external : true networks : # The presence of these objects is sufficient to define them front-tier : {} back-tier : {} The docker compose up command starts the frontend and backend services, creates the necessary networks and volumes, and injects the configuration and secret into the frontend service. docker compose ps"
+              },
+              {
+                "item_id": 5011,
+                "title": "Publishing and exposing ports",
+                "url": "https://docs.docker.com/get-started/docker-concepts/running-containers/publishing-ports",
+                "origin": "crawl:docker-official",
+                "excerpt": "by either selecting the link in the Port(s) column of your container or visiting http://localhost:8080 in your browser. Use Docker Compose This example will launch the same application using Docker Compose: Create a new directory and inside that directory, create a compose.yaml file with the following contents: services : app : image : docker/welcome-to-docker ports : - 8080 : 80 The ports configuration accepts a few different forms of syntax for the port definition. In this case, you’re using the same HOST_PORT:CONTAINER_PORT used in the docker run command. Open a terminal and navigate to the directory you created in the previous step. Use the docker compose up command to start the application. Open your browser to http://localhost:8080 . Additional resources If you’d like to dive in deeper on this topic, be sure to check out the following resources: docker container port CLI reference"
+              }
+            ]
+          },
+          {
+            "slug": "deploy-compose",
+            "title": "Khởi chạy ứng dụng bằng Compose",
+            "brief": "Tạo compose.yaml sử dụng image đã build và tag cụ thể. Bind cổng thực hành vào 127.0.0.1, cấp biến môi trường lúc chạy, mount volume nếu ứng dụng cần dữ liệu bền vững. Không dùng privileged, host network hoặc Docker socket. Tự chạy trên máy bạn; hệ thống không thực thi cấu hình.",
+            "deliverable": "compose.yaml cùng lệnh docker compose config và docker compose up -d, đã bỏ dữ liệu nhạy cảm.",
+            "estimated_minutes": 90,
+            "criteria": [
+              {
+                "id": "deploy-compose",
+                "label": "Khởi chạy ứng dụng bằng Compose",
+                "kind": "deployment",
+                "target": "compose",
+                "required": true
+              }
+            ],
+            "evidence_requirements": [
+              "Service, image tag và mapping cổng localhost.",
+              "Cấu hình runtime và volume nếu cần."
+            ],
+            "hint_ladder": [
+              "Bắt đầu với một service cho ứng dụng.",
+              "Map 127.0.0.1:HOST_PORT:APP_PORT để chỉ truy cập local.",
+              "Kiểm tra compose config, khởi động rồi xem docker compose ps; trạng thái running chưa chứng minh healthy."
+            ],
+            "resources": [
+              {
+                "item_id": 5003,
+                "title": "How Compose works",
+                "url": "https://docs.docker.com/compose/intro/compose-application-model",
+                "origin": "crawl:docker-official",
+                "excerpt": "to the frontend One persistent volume, attached to the backend Two networks services : frontend : image : example/webapp ports : - \"443:8043\" networks : - front-tier - back-tier configs : - httpd-config secrets : - server-certificate backend : image : example/database volumes : - db-data:/etc/data networks : - back-tier volumes : db-data : driver : flocker driver_opts : size : \"10GiB\" configs : httpd-config : external : true secrets : server-certificate : external : true networks : # The presence of these objects is sufficient to define them front-tier : {} back-tier : {} The docker compose up command starts the frontend and backend services, creates the necessary networks and volumes, and injects the configuration and secret into the frontend service. docker compose ps"
+              },
+              {
+                "item_id": 5011,
+                "title": "Publishing and exposing ports",
+                "url": "https://docs.docker.com/get-started/docker-concepts/running-containers/publishing-ports",
+                "origin": "crawl:docker-official",
+                "excerpt": "by either selecting the link in the Port(s) column of your container or visiting http://localhost:8080 in your browser. Use Docker Compose This example will launch the same application using Docker Compose: Create a new directory and inside that directory, create a compose.yaml file with the following contents: services : app : image : docker/welcome-to-docker ports : - 8080 : 80 The ports configuration accepts a few different forms of syntax for the port definition. In this case, you’re using the same HOST_PORT:CONTAINER_PORT used in the docker run command. Open a terminal and navigate to the directory you created in the previous step. Use the docker compose up command to start the application. Open your browser to http://localhost:8080 . Additional resources If you’d like to dive in deeper on this topic, be sure to check out the following resources: docker container port CLI reference"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "position": 4,
+        "title": "Kiểm tra và quan sát",
+        "outcome": "Kiểm tra phản hồi ứng dụng, log và dữ liệu sau restart. Vì sao: Phân biệt container đang chạy với ứng dụng thực sự phản hồi. Dự kiến tuần 2 (90 phút).",
+        "tasks": [
+          {
+            "slug": "deploy-healthcheck",
+            "title": "Kiểm tra health và restart",
+            "brief": "Ghi lệnh curl đến localhost, mã HTTP/kết quả mong đợi và kết quả thực tế đã loại secret. Mô tả healthcheck, xem logs và thực hiện restart trong môi trường riêng. Nếu có dữ liệu bền vững, ghi cách kiểm tra dữ liệu vẫn tồn tại. Log người học nộp chỉ là bằng chứng tự cung cấp.",
+            "deliverable": "Runbook healthcheck có lệnh, expected, observed, logs, restart và after_restart; ghi rõ khi chưa chạy.",
+            "estimated_minutes": 90,
+            "criteria": [
+              {
+                "id": "deploy-healthcheck",
+                "label": "Kiểm tra health và restart",
+                "kind": "deployment",
+                "target": "healthcheck",
+                "required": true
+              }
+            ],
+            "evidence_requirements": [
+              "Lệnh kiểm tra cùng expected/observed.",
+              "Lệnh logs/restart và kiểm tra lại sau restart."
+            ],
+            "hint_ladder": [
+              "Dùng đường dẫn health đã chọn ở mốc đầu.",
+              "Phân biệt connection refused, HTTP lỗi và HTTP thành công.",
+              "Ghi thời điểm thử, lệnh curl, expected và observed; không thay lỗi thực tế bằng kết quả mong muốn."
+            ],
+            "resources": [
+              {
+                "item_id": 5003,
+                "title": "How Compose works",
+                "url": "https://docs.docker.com/compose/intro/compose-application-model",
+                "origin": "crawl:docker-official",
+                "excerpt": "stop, and configure your applications effortlessly. Key commands To start all the services defined in your compose.yaml file: $ docker compose up To stop and remove the running services: $ docker compose down If you want to monitor the output of your running containers and debug issues, you can view the logs with: $ docker compose logs To list all the services along with their current status: $ docker compose ps For a full list of all the Compose CLI commands, see the reference documentation . Illustrative example The following example illustrates the Compose concepts outlined above. The example is non-normative. Consider an application split into a frontend web application and a backend service."
+              },
+              {
+                "item_id": 5011,
+                "title": "Publishing and exposing ports",
+                "url": "https://docs.docker.com/get-started/docker-concepts/running-containers/publishing-ports",
+                "origin": "crawl:docker-official",
+                "excerpt": "by either selecting the link in the Port(s) column of your container or visiting http://localhost:8080 in your browser. Use Docker Compose This example will launch the same application using Docker Compose: Create a new directory and inside that directory, create a compose.yaml file with the following contents: services : app : image : docker/welcome-to-docker ports : - 8080 : 80 The ports configuration accepts a few different forms of syntax for the port definition. In this case, you’re using the same HOST_PORT:CONTAINER_PORT used in the docker run command. Open a terminal and navigate to the directory you created in the previous step. Use the docker compose up command to start the application. Open your browser to http://localhost:8080 . Additional resources If you’d like to dive in deeper on this topic, be sure to check out the following resources: docker container port CLI reference"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "position": 5,
+        "title": "Nâng phiên bản và quay lui",
+        "outcome": "Chuẩn bị release mới và rollback có thể lặp lại. Vì sao: Có đường quay về phiên bản đã biết hoạt động khi bản mới lỗi. Dự kiến tuần 2 (90 phút).",
+        "tasks": [
+          {
+            "slug": "deploy-rollback",
+            "title": "Diễn tập release và rollback",
+            "brief": "Đặt hai image tag old/new cố định, ghi lệnh cập nhật service và healthcheck sau deploy. Định nghĩa điều kiện rollback và lệnh quay lại tag cũ, sau đó kiểm tra lại. Nêu cách bảo toàn dữ liệu và giới hạn tương thích schema. Chỉ diễn tập local, không tự deploy production.",
+            "deliverable": "Runbook release/rollback có old_image, new_image, deploy, verify, rollback_trigger, rollback và data_safety.",
+            "estimated_minutes": 90,
+            "criteria": [
+              {
+                "id": "deploy-rollback",
+                "label": "Diễn tập release và rollback",
+                "kind": "deployment",
+                "target": "rollback",
+                "required": true
+              }
+            ],
+            "evidence_requirements": [
+              "Hai tag khác nhau và bước cập nhật.",
+              "Điều kiện quay lui, lệnh rollback và kiểm tra dữ liệu sau đó."
+            ],
+            "hint_ladder": [
+              "Giữ lại image phiên bản trước khi thay mới.",
+              "Định nghĩa tiêu chí lỗi dựa trên health và hành vi ứng dụng.",
+              "Quay lại tag cũ rồi kiểm tra; image rollback không tự khôi phục migration database."
+            ],
+            "resources": [
+              {
+                "item_id": 5242,
+                "title": "Images",
+                "url": "https://kubernetes.io/docs/concepts/containers/images",
+                "origin": "crawl:kubernetes-official",
+                "excerpt": "gistry.example/imagename , and possibly a port number as well; for example: fictional.registry.example:10443/imagename . If you don't specify a registry hostname, Kubernetes assumes that you mean the Docker public registry . You can change this behavior by setting a default image registry in the container runtime configuration. After the image name part you can add a tag or digest (in the same way you would when using with commands like docker or podman ). Tags let you identify different versions of the same series of images. Digests are a unique identifier for a specific version of an image. Digests are hashes of the image's content, and are immutable. Tags can be moved to point to different images, but digests are fixed. Image tags consist of lowercase and uppercase letters, digits, underscores ( _ ), periods ( . ), and dashes ( - ). A tag can be up to 128 characters long, and must"
+              },
+              {
+                "item_id": 5013,
+                "title": "What is a registry?",
+                "url": "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-registry",
+                "origin": "crawl:docker-official",
+                "excerpt": "lls Docker where to find the Dockerfile. Run the following command to list the newly created Docker image: docker images You will see output like the following: REPOSITORY                                 TAG       IMAGE ID       CREATED         SIZE <YOUR_DOCKER_USERNAME>/docker-quickstart   latest    476de364f70e   2 minutes ago   170MB Start a container to test the image by running the following command (swap out the username with your own username): docker run -d -p 8080:8080 <YOUR_DOCKER_USERNAME>/docker-quickstart You can verify if the container is working by visiting http://localhost:8080 with your browser. Use the docker tag command to tag the Docker image. Docker tags allow you to label and version your images. docker tag <YOUR_DOCKER_USERNAME>/docker-quickstart <YOUR_DOCKER_USERNAME>/docker-quickstart:1.0"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "limits": [
+      "Không chạy code, không kiểm chứng hành vi runtime; kết quả ghi rõ review tĩnh.",
+      "Không thay thế đánh giá của giảng viên/người chấm thật.",
+      "LLM chỉ soạn phản hồi; kết quả đạt/chưa đạt do rubric server-side quyết định."
+    ]
+  },
+  "coach": {
+    "ok": true,
+    "result": {
+      "answer": "Bắt đầu bằng việc viết **app-contract** cho ứng dụng Node.js của bạn — đây là bước đầu tiên và là deliverable của nhiệm vụ này:\n\n- **runtime**: Node.js (ghi phiên bản, ví dụ 20.x)\n- **start_command**: thường là `npm start` hoặc `node server.js`\n- **port**: cổng app lắng nghe (ví dụ 3000)\n- **health_path**: ví dụ `/` hoặc `/health`\n- **persistent_data**: `none` nếu không lưu gì, hoặc đường dẫn thư mục/DB cần giữ\n\nSau đó mới chạy thử local và kiểm tra bằng `curl http://localhost:3000/`. Bạn muốn mình giúp điền mẫu app-contract không?",
+      "mode": "llm",
+      "basis": "guidance",
+      "evidence_status": "none",
+      "citations": [],
+      "citation_status": "missing",
+      "history_used": false,
+      "limits": [
+        "Không chạy code của bạn; phản hồi dựa trên ngữ cảnh nhiệm vụ và tài liệu được truy xuất.",
+        "Citation hợp lệ chỉ chứng minh trích dẫn đúng nguồn, không chứng minh kết luận đúng."
+      ]
+    },
+    "error": null,
+    "steps": [
+      {
+        "seq": 1,
+        "tool": "search_resources",
+        "status": "succeeded",
+        "duration_ms": 147,
+        "summary": "Tra cứu tài liệu liên quan câu hỏi.",
+        "error_code": ""
+      },
+      {
+        "seq": 2,
+        "tool": "compose_feedback",
+        "status": "succeeded",
+        "duration_ms": 1507,
+        "summary": "Soạn phản hồi (llm).",
+        "error_code": ""
+      }
+    ]
+  },
+  "latency_s": 1.662
+}

@@ -1,0 +1,25 @@
+{
+  "two_consecutive_runs": true,
+  "scope": "Chrome -> Express -> PostgreSQL/FastAPI, real 283-resource artifacts, generation and agent LLM disabled",
+  "checks": [
+    "chat SSE HTTP 200",
+    "source detail click navigates to real course",
+    "assistant answer and source link persist on reload",
+    "journey start via quiz form",
+    "incomplete submission becomes needs_revision",
+    "coach answer and assessment persist after reload",
+    "zero page errors",
+    "zero HTTP 5xx"
+  ],
+  "harness_correction": "First run compared full message including timestamp/mode metadata; corrected to exact answer-body comparison. Failure log retained.",
+  "not_verified": [
+    "successful assessment progression",
+    "cancellation",
+    "real-model generation",
+    "social",
+    "PDF/admin",
+    "password reset"
+  ],
+  "cleanup": "ExitStack stopped API/Web and removed disposable PostgreSQL container",
+  "work": "/tmp/itlr-chat-journey-np1__dux"
+}

@@ -34,21 +34,29 @@ Sao chép từng `deploy/*.env.example` thành `deploy/{compose,postgres,web,api
 `600`, giá trị ngẫu nhiên riêng. Mật khẩu trong `DATABASE_URL` phải khớp `postgres.env` và
 được URL-encode. `POSTGRES_*` chỉ khởi tạo volume rỗng — đổi không có nghĩa là rotate mật
 khẩu DB đang chạy. Đặt `SITE_DOMAIN` và `APP_ORIGIN` nhất quán (HTTPS). Dùng image tag bất
-biến; ghim digest cho release có kiểm soát.
+biến. Compose ghim digest Caddy, PostgreSQL và Qdrant. Ghi digest API/Web
+vào manifest bàn giao và đối chiếu cả năm image trước khi promote.
+
+API chạy với root filesystem chỉ đọc. Jobs cần lưu dữ liệu dùng volume
+`/app/var`. Thư mục `/tmp` là tmpfs riêng của container.
 
 ```bash
-dc() { docker compose --env-file deploy/compose.env -f compose.production.yml "$@"; }
+export ITLR_STACK_FILE=compose.production.yml
+dc() { docker compose --env-file deploy/compose.env -f compose.production.yml -f compose.release.yml "$@"; }
 dc config --quiet          # luôn dùng --quiet để không in credential
-dc pull api web proxy postgres   # nếu dùng release images từ registry
-dc up -d postgres
+dc pull api web proxy postgres qdrant   # nếu dùng release images từ registry
+dc build release
+dc up -d --wait postgres qdrant
 dc run --rm --no-deps web node dist/db/migrate.js
-dc run --rm --no-deps web node dist/db/sync-courses.js
+dc run --rm --no-deps api python -m scripts.provision_qdrant
+dc run --rm --no-deps release --publish-current --sync-web
 dc up -d api web proxy
 dc ps
 ```
 
-Migration/sync là **job release tường minh**; restart Web không tự chạy. Chuẩn bị CSV bằng
-`scripts/export_web_catalog.py` trước khi sync (upsert, không xóa enrollment).
+Release job dùng catalog đi kèm phiên bản đã probe. Địa chỉ Qdrant mặc định trong mạng
+Compose là `http://qdrant:6333`. Web kiểm fingerprint của engine và catalog trong
+PostgreSQL tại `/ready`.
 
 Ghi chú quyền: Web chạy UID 1000 và cần đọc `var/data` + CSV. API chạy UID/GID `10001`
 (`USER itlr`) và mount `./var` read-write; trước khi `up` phải
@@ -67,9 +75,11 @@ curl --fail https://$SITE_DOMAIN/ready
 dc exec -T api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=8).status)"
 ```
 
-- Web `/health` = liveness; `/ready` = PostgreSQL. Không chứng minh RAG readiness.
+- Web `/health` kiểm liveness. Web `/ready` kiểm schema, publication đang chờ và digest
+  tài nguyên crawl trong PostgreSQL so với engine đang phục vụ. Với release có receipt,
+  endpoint còn đối chiếu version và manifest.
 - API `/live` = liveness; `/ready` (và `/health` tương thích) trả `engine`, `items`, `cf`,
-  `artifacts{version,manifest_sha256}`; fingerprint chỉ đổi sau reload thành công. So với
+  `artifacts{version,manifest_sha256,catalog_sha256}`. Fingerprint chỉ đổi sau reload thành công. So với
   release manifest đã duyệt, không đọc `CURRENT.json` thay thế.
 - Kiểm HTTPS, cookie `Secure`, CSRF, client IP sau proxy và SSE qua endpoint công khai trước
   khi promote.
@@ -104,16 +114,28 @@ kiểm account/progress/catalog. Không chạy `pg_restore --clean`, không ghi 
 không `docker compose down -v`. Backup/restore 15 bảng đã drill trong staging (§11.3); restore
 trên VM thật chưa thực hiện.
 
+Trên host phục hồi, nạp collection Qdrant từ release đã kiểm hash trong bản backup.
+Dùng cache encoder đúng revision và chạy API với quyền ghi file khóa trong thư mục
+gốc artifacts. Đối chiếu version và manifest của API với marker trong PostgreSQL,
+kiểm Web `/ready`, search và chat trước khi mở traffic. Khi cần rollback, kiểm
+tương tự với release trước đó. [Nạp lại collection](qdrant/README.md)
+
 ## 7. Release và rollback
 
-Giữ image tag cũ, cặp backup DB/var và version artifacts trước đó. Đổi index/catalog cần
-maintenance window: stop Web → build/probe/activate → reload/restart API → export + sync CSV
-→ start Web → kiểm provenance. Không có transaction xuyên dịch vụ; bước lỗi thì giữ Web dừng
-và phục hồi cặp khớp trước khi nhận traffic.
+Giữ cặp DB/var đã backup, tag API/Web và version artifacts trước. Trong cửa sổ bảo trì:
 
-- Rollback code: đổi `API_IMAGE`/`WEB_IMAGE` về tag cũ rồi recreate. Rollback artifacts:
-  `versioning.rollback()` + reload. Rollback code **không** hoàn tác schema/dữ liệu — phải
-  restore backup đã test.
+```bash
+dc stop proxy web api
+dc build release
+dc run --rm --no-deps --env-from-file deploy/api.env release --force-build --sync-web &&
+  dc up -d --wait api web proxy
+```
+
+Coordinator phục hồi receipt dang dở khi chạy lại. Rollback dữ liệu dùng cùng lệnh
+release với `--rollback --sync-web`; khởi động lại API/Web và kiểm `/ready` trước khi
+mở traffic. Khi rollback code, chọn lại cặp image tương thích với schema hoặc khôi
+phục cặp backup đã kiểm thử sang DB/volume mới.
+
 - Trước khi promote: Docker build, restore drill, luồng PostgreSQL thật, browser/SSE, chất
   lượng RAG và đo tải phải PASS trên staging Linux.
 

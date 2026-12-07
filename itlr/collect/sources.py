@@ -29,6 +29,7 @@ class Source:
     lang: str = "en"
     type_label: str = "Tài liệu"
     level_label: str = "Trung cấp"
+    category: str = ""
     max_items_per_run: int = 25
     # API
     list_url: str | None = None
@@ -58,6 +59,7 @@ class Source:
             "type_label": self.type_label,
             "level_label": self.level_label,
             "extras_json": _json.dumps({
+                "category": self.category,
                 "max_items_per_run": self.max_items_per_run,
                 "list_url": self.list_url,
                 "feed_url": self.feed_url,

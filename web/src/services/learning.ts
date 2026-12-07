@@ -1,3 +1,4 @@
+import type { QueryFn } from "../db/pool";
 import { z } from "zod";
 
 export const trackSchema = z.enum(["python", "web", "devops"]);
@@ -42,7 +43,7 @@ export const progressSchema = z.object({
 }).strict().refine(v => v.status === "completed" ? v.progress === 100 : v.status === "saved" ? v.progress === 0 : v.progress < 100);
 
 export interface LearningResource {
-  item_id: number; title: string; description: string | null; topics: string | null; level: string | null;
+  item_id: number; title: string; description?: string | null; topics: string | null; level: string | null;
   progress: number | null; status: string | null; link?: string | null; platform?: string | null;
 }
 const plans = {
@@ -69,24 +70,108 @@ const pythonStages = [
   [/\/tutorial\/modules\.html/i, /\/tutorial\/errors\.html/i, /\/library\/functions\.html|python functions/i, /\/tutorial\/(?:classes|venv)\.html/i, /python (?:modules|errors)/i],
   [/\/library\/csv\.html/i, /\/library\/json\.html/i, /\/library\/pathlib\.html/i, /\/tutorial\/inputoutput\.html/i, /\/library\/(?:unittest|doctest)\.html|python (?:testing|project)/i],
 ];
+const beginner = /beginner|cơ bản|basic|intro/i;
+const advanced = /advanced|nâng cao/i;
+
 function pythonRank(resource: LearningResource, stage: number) {
   const text = `${resource.title} ${resource.link || ""}`;
   return pythonStages[stage].findIndex(pattern => pattern.test(text));
 }
 
-export function buildRoadmap(track: Track, level: string, resources: LearningResource[]) {
+export interface RoadmapOptions {
+  goal?: string;
+  weeklyMinutes?: number;
+  assessment?: { skills: Array<{ id: string; label: string; score: number; total: number; stage: number }> };
+}
+
+const practicePlans: Record<Track, Array<{ practice: string; deliverable: string }>> = {
+  python: [
+    { practice: "Viết hàm tính tổng chi tiêu từ một danh sách; thử danh sách rỗng và dữ liệu sai kiểu.", deliverable: "Một file Python kèm ba đầu vào, đầu ra mong đợi và kết quả tự chạy." },
+    { practice: "Tách chương trình thành hàm và module; đọc file CSV, xử lý file thiếu và dòng không hợp lệ.", deliverable: "Các module cùng ví dụ dữ liệu và giải thích cách xử lý lỗi." },
+    { practice: "Hoàn thiện công cụ xử lý CSV/JSON theo mục tiêu; viết kiểm thử cho luồng đúng và lỗi, rồi ghi README.", deliverable: "Mã nguồn, kiểm thử và hướng dẫn tái hiện; ghi rõ bước nào chưa chạy." },
+  ],
+  web: [
+    { practice: "Dựng trang có biểu mẫu, label rõ ràng và bố cục dùng được trên màn hình nhỏ; thử điều hướng bằng bàn phím.", deliverable: "HTML/CSS, ảnh hai kích thước màn hình và ghi chú kiểm tra bàn phím." },
+    { practice: "Dùng JavaScript xử lý form và gọi HTTP; hiển thị trạng thái đang tải, rỗng và lỗi mà không mất dữ liệu người dùng.", deliverable: "Trang tương tác kèm ba tình huống thành công, mất mạng và dữ liệu không hợp lệ." },
+    { practice: "Kết nối giao diện với backend bạn chọn; kiểm tra dữ liệu phía server, quyền truy cập và hành vi sau reload.", deliverable: "Một tính năng hoàn chỉnh kèm bước tái hiện, kiểm thử và hướng dẫn chạy local." },
+  ],
+  devops: [
+    { practice: "Trong thư mục thực hành riêng, dùng Git tạo nhánh và commit; xem log tiến trình, quyền file và cổng ứng dụng.", deliverable: "Nhật ký lệnh đã bỏ thông tin nhạy cảm, giải thích kết quả và cách quay lại commit cũ." },
+    { practice: "Đóng gói ứng dụng có sẵn bằng Docker; tách cấu hình khỏi image, tránh chép secret và chỉ mở cổng local.", deliverable: "Dockerfile, .dockerignore và cấu hình chạy với giá trị mẫu; ghi lệnh build và lỗi thực tế nếu có." },
+    { practice: "Triển khai vào môi trường local riêng, kiểm tra health và log; diễn tập restart rồi quay về phiên bản trước.", deliverable: "Runbook deploy/healthcheck/rollback với expected và observed; không coi running là healthy." },
+  ],
+};
+
+export function buildRoadmap(track: Track, level: string, resources: LearningResource[], options: RoadmapOptions = {}) {
+  const weeklyMinutes = Number.isFinite(options.weeklyMinutes)
+    ? Math.min(2400, Math.max(60, Math.round(options.weeklyMinutes!))) : 300;
+  const goal = (options.goal || "").trim().slice(0, 240);
+  const normalizedGoal = goal.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const project = /\bdeploy(?:ment)?\b|trien khai|\bdocker\b|\bdevops\b/.test(normalizedGoal)
+    ? "deploy-app" : /chi tieu|expenses?/.test(normalizedGoal) ? "expense-api" : null;
+  let elapsed = 0;
+
   const used = new Set<number>();
   return plans[track].map((step, index) => {
     const candidates = resources.filter(r => !used.has(r.item_id) && step.terms.test(`${r.title} ${r.topics || ""}`) && (track !== "python" || pythonRank(r, index) >= 0));
     candidates.sort((a, b) => {
       if (track === "python") return pythonRank(a, index) - pythonRank(b, index) || a.item_id - b.item_id;
-      const rank = (r: LearningResource) => /beginner|cơ bản|basic|intro/i.test(`${r.level} ${r.title}`) ? 0 : /advanced|nâng cao/i.test(`${r.level} ${r.title}`) ? 2 : 1;
+      const rank = (r: LearningResource) => beginner.test(`${r.level} ${r.title}`) ? 0 : advanced.test(`${r.level} ${r.title}`) ? 2 : 1;
       const target = index === 0 ? 0 : index === 1 ? 1 : 2;
       return Math.abs(rank(a) - target) - Math.abs(rank(b) - target) || a.item_id - b.item_id;
     });
     // Leave resources for later prerequisites when the real catalog is still small.
     const selected = candidates.slice(0, track === "python" || candidates.length > 3 ? 2 : 1);
     selected.forEach(r => used.add(r.item_id));
-    return { title: step.title, outcome: step.outcome, prerequisite: index ? plans[track][index - 1].title : "Không yêu cầu", suggestion: index === 0 && level === "intermediate" ? "Ôn nhanh nền tảng trước khi tiếp tục." : "Học theo thứ tự và tự kiểm tra đầu ra.", resources: selected };
+    const weakSkills = (options.assessment?.skills || []).filter(skill => skill.stage === index
+      && Number.isFinite(skill.score) && Number.isFinite(skill.total)
+      && skill.total > 0 && skill.score >= 0 && skill.score < skill.total);
+    const reinforce = weakSkills.length > 0 || (!options.assessment && level === "beginner" && index === 0);
+    const estimatedMinutes = [180, 240, 360][index] + (reinforce ? 90 : 0);
+    const firstWeek = Math.floor(elapsed / weeklyMinutes) + 1;
+    elapsed += estimatedMinutes;
+    const lastWeek = Math.ceil(elapsed / weeklyMinutes);
+    return {
+      title: step.title, outcome: step.outcome,
+      prerequisite: index ? plans[track][index - 1].title : "Không yêu cầu",
+      suggestion: weakSkills.length
+        ? `Cần củng cố: ${weakSkills.map(skill => skill.label).join(", ")}. Làm bài thực hành trước khi chuyển chặng.`
+        : index === 0 && level === "intermediate" ? "Ôn nhanh nền tảng và tự kiểm tra đầu ra trước khi tiếp tục."
+          : "Học theo thứ tự và tự kiểm tra đầu ra.",
+      resources: selected, ...practicePlans[track][index], estimatedMinutes,
+      focus: reinforce ? "reinforce" as const : "practice" as const,
+      schedule: `Tuần ${firstWeek}${lastWeek > firstWeek ? `–${lastWeek}` : ""}`,
+      goalContext: goal ? `Áp dụng đầu ra chặng này vào mục tiêu: ${goal}` : "Chọn một ví dụ nhỏ và lưu lại kết quả tự thực hành.",
+      projectUrl: index === 2 && project ? `/journey?new=1&project=${project}` : null,
+    };
   });
+}
+
+/** Two picks per earlier stage can overlap this stage. Keep four more to
+ * distinguish the small-catalog one-pick rule even after removing those IDs. */
+export async function loadRoadmapResources(q: QueryFn, userId: number, track: Track) {
+  const params: unknown[] = [userId];
+  const bind = (value: string) => "$" + params.push(value);
+  const rank = track === "python" ? "" :
+    `CASE WHEN difficulty ~* ${bind(beginner.source)} THEN 0 WHEN difficulty ~* ${bind(advanced.source)} THEN 2 ELSE 1 END`;
+  const branches = plans[track].map((step, index) => {
+    const topic = bind(step.terms.source);
+    let priority = `abs((${rank}) - ${index})`;
+    let matches = "";
+    if (track === "python") {
+      const patterns = pythonStages[index].map(pattern => bind(pattern.source));
+      priority = "CASE " + patterns.map((p, i) => `WHEN heading ~* ${p} THEN ${i}`).join(" ") + " END";
+      matches = ` AND heading ~* ANY(ARRAY[${patterns.join(",")}]::text[])`;
+    }
+    return `(SELECT item_id FROM eligible WHERE subject ~* ${topic}${matches}
+             ORDER BY ${priority}, item_id LIMIT ${index * 2 + 4})`;
+  });
+  return q<LearningResource>(`WITH eligible AS MATERIALIZED (
+    SELECT item_id, title || ' ' || coalesce(topics,'') AS subject,
+           title || ' ' || link AS heading, coalesce(level,'') || ' ' || title AS difficulty
+      FROM courses_available WHERE origin LIKE 'crawl:%' AND link ~ '^https?://'
+  ), chosen AS (${branches.join(" UNION ")})
+  SELECT c.item_id, c.title, c.topics, c.level, c.link, c.platform, e.progress, e.status
+    FROM chosen JOIN courses_available c USING (item_id)
+    LEFT JOIN enrollments e ON e.course_id=c.item_id AND e.user_id=$1`, params);
 }
