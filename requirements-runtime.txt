@@ -28,6 +28,6 @@ filelock>=4.3.0
 # Build/security floor và observability
 setuptools>=84.1.0
 prometheus-client>=0.20
-opentelemetry-api>=1.25,<1.46
+opentelemetry-api>=1.25,<1.47
 opentelemetry-sdk>=1.25,<1.46
 opentelemetry-exporter-otlp-proto-http>=1.25,<1.46
